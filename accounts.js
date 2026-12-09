@@ -1,0 +1,10 @@
+/* EduQR 7.2 individual accounts. Server decides approval; no shared student data. */
+const EduQRAccess=(()=>{
+ const states=['pending','active','blocked'];
+ async function status(client){const {data,error}=await client.rpc('eduqr72_access_request');if(error||!data||!states.includes(data.status)||typeof data.admin!=='boolean')throw Error('Não foi possível verificar a autorização.');return data}
+ async function requireActive(client){const p=await status(client);if(p.status!=='active'){const e=Error(p.status==='pending'?'Cadastro aguardando liberação do administrador.':'Seu acesso está bloqueado.');e.accessDenied=true;throw e}return p}
+ async function signup(client,email,password,redirect){email=String(email||'').trim();if(!email||!email.includes('@')||typeof password!=='string'||password.length<8)throw Error('Informe e-mail válido e senha de pelo menos 8 caracteres.');const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirect}});if(error)throw Error(error.message);return {session:!!data?.session}}
+ async function list(client){const p=await requireActive(client);if(!p.admin)throw Error('Acesso administrativo necessário.');const {data,error}=await client.rpc('eduqr72_access_list');if(error||!Array.isArray(data)||data.some(x=>!x.id||typeof x.email!=='string'||!states.includes(x.status)))throw Error('Não foi possível consultar os cadastros.');return data}
+ async function set(client,id,expected,active){const p=await requireActive(client);if(!p.admin||!id||!states.includes(expected)||typeof active!=='boolean')throw Error('Operação não autorizada.');const {data,error}=await client.rpc('eduqr72_access_set',{p_id:id,p_expected:expected,p_status:active?'active':'blocked'});if(error||data!==true)throw Error('Alteração não confirmada. Atualize a lista.');return true}
+ return {status,requireActive,signup,list,set};
+})();
