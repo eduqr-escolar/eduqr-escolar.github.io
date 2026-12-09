@@ -8,5 +8,6 @@ const EduQR73PortalClient=(()=>{
  if(!resp.ok)throw Error('Consulta experimental indisponível.');
  const report=EduQR73Portal.validate(await resp.json());if(report.year!==year)throw Error('Ano da consulta divergente');return report
  }
- return {read};
+ function config(key,origin){if(!EduQR73Session.safeOrigin(origin)||!EduQR73Session.valid(key))throw Error('Use chave pública e origem de teste.');return {url:testURL,key}}
+ return {read,config};
 })();
