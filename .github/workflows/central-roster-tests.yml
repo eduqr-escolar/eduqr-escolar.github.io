@@ -1,0 +1,17 @@
+name: Testes do cadastro central
+on:
+  push:
+    branches: [eduqr72-cadastro-central]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  central-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/central-rules.test.cjs
