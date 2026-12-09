@@ -1,0 +1,9 @@
+/* Experimental adapter, no credentials. Caller must supply an isolated authenticated Supabase client.
+   Not yet wired into production modules. */
+const EduQR73Cloud=(()=>{
+ function fail(result){if(result.error)throw Error(result.error.message||'Falha na consulta');return result.data}
+ async function context(client){const {data,error}=await client.auth.getUser();if(error||!data?.user)throw Error('Entre na sua conta');const id=data.user.id;const member=fail(await client.from('eduqr73_members').select('user_id,name,role,active').eq('user_id',id).maybeSingle());if(!member?.active)throw Error('Conta não autorizada ou bloqueada');const owner=fail(await client.rpc('eduqr73_school_owner'));if(!owner)throw Error('Escola indisponível');const assignments=fail(await client.from('eduqr73_assignments').select('subject,turma,year').eq('teacher',id));return {id,nome:member.name,role:member.role,active:true,schoolOwner:owner,assignments}}
+ async function roster(client,year,turma,subject){if(!Number.isInteger(year)||!turma||!subject)throw Error('Selecione ano, turma e disciplina');const rows=fail(await client.rpc('eduqr73_roster',{p_year:year,p_turma:turma,p_subject:subject}));if(!Array.isArray(rows))throw Error('Cadastro indisponível');return rows.map(({id,nome,turma})=>({id,nome,turma}))}
+ async function setActive(client,id,active){const p=await context(client);if(p.role!=='admin'||p.id===id)throw Error('Ação não autorizada');const rows=fail(await client.from('eduqr73_members').update({active:!!active}).eq('user_id',id).eq('role','teacher').select('user_id,active'));if(rows.length!==1)throw Error('Professor não encontrado');return rows[0]}
+ return {context,roster,setActive};
+})();
