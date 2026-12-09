@@ -1,0 +1,18 @@
+const test=require('node:test'),assert=require('node:assert/strict'),R=require('../central-rules.js');
+const central='central',owner='teacher',classes=['1ª Série A'],s={id:'abc-1',nome:'Aluno Teste',turma:classes[0]},origin='https://example.com',path='/estudante.html';
+test('importa com ID original e sem matrícula',()=>{const p=R.plan([],[s],classes,central);assert.equal(p.added,1);assert.deepEqual(p.students,[{...s,matricula:'',centralOwner:central}])});
+test('reimportar não duplica',()=>{const a=R.plan([],[s],classes,central);const b=R.plan(a.students,[s],classes,central);assert.equal(b.added,0);assert.equal(b.updated,0);assert.deepEqual(a.students,b.students)});
+test('atualiza nome sem alterar ID',()=>{const a=R.plan([],[s],classes,central);const b=R.plan(a.students,[{...s,nome:'Aluno Corrigido'}],classes,central);assert.equal(b.updated,1);assert.equal(b.students[0].id,s.id)});
+test('homônimo local bloqueado sem alterar original',()=>{const a=[{...s,id:'local'}];assert.throws(()=>R.plan(a,[s],classes,central));assert.equal(a[0].id,'local')});
+test('colisão ID local bloqueada',()=>assert.throws(()=>R.plan([s],[s],classes,central)));
+test('duplicação na origem bloqueada',()=>assert.throws(()=>R.plan([],[s,s],classes,central)));
+test('turma não selecionada bloqueada',()=>assert.throws(()=>R.plan([],[s],['2ª Série A'],central)));
+test('transferência bloqueada',()=>{const a=R.plan([],[s],classes,central);assert.throws(()=>R.plan(a.students,[{...s,turma:'2ª Série A'}],['2ª Série A'],central))});
+test('QR oficial reconhecido na conta vinculada',()=>{const a=R.plan([],[s],classes,central);assert.equal(R.decode(origin+path+'#o=central&s=abc-1',origin,path,owner,central,a.students),s.id)});
+test('QR oficial reconhecido pelo administrador',()=>assert.equal(R.decode(origin+path+'#o=central&s=abc-1',origin,path,central,central,[s]),s.id));
+test('QR de outra conta rejeitado',()=>{const a=R.plan([],[s],classes,central);assert.equal(R.decode(origin+path+'#o=other&s=abc-1',origin,path,owner,central,a.students),null)});
+test('QR de estudante não importado rejeitado',()=>assert.equal(R.decode(origin+path+'#o=central&s=abc-1',origin,path,owner,central,[]),null));
+test('origem externa rejeitada',()=>assert.equal(R.decode('https://evil.example'+path+'#o=central&s=abc-1',origin,path,owner,central,[s]),null));
+test('cartão legado do administrador preservado',()=>assert.equal(R.decode('EDUQR:abc-1',origin,path,central,central,[s]),s.id));
+test('cartão legado local preservado',()=>assert.equal(R.decode('EDUQR:abc-1',origin,path,owner,central,[s]),s.id));
+test('cartão legado sem origem não aceito para registro central de outro professor',()=>{const a=R.plan([],[s],classes,central);assert.equal(R.decode('EDUQR:abc-1',origin,path,owner,central,a.students),null)});
