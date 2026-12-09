@@ -1,0 +1,208 @@
+# EduQR 2027 — referência técnica da versão 7.2 Simplificada
+
+**Data da consolidação:** 09/12/2026  
+**Versão oficial:** 7.2 (uso individual)  
+**Aplicação:** https://eduqr-escolar.github.io/  
+**Código:** https://github.com/eduqr-escolar/eduqr-escolar.github.io  
+**Base inspecionada:** branch `main`, última alteração funcional conhecida `fd9bee3d1dda437570b275337d8077074eca369f`; testes de regressão adicionados em `ef3e839e17f5ce129ddbb544cc29edd54c8ca78f`.
+
+Este documento é a referência permanente para alterações futuras. O código da branch main e as migrações efetivamente aplicadas são a fonte de verdade técnica. Os itens descritos como implementados foram identificados no código, não necessariamente validados em produção. Não contém dados de estudantes, credenciais, senhas ou cópias do banco.
+
+## 1. Decisões de produto
+
+- Manter o nome EduQR 2027 e a versão 7.2 Simplificada. Não migrar para 7.3 ou 8.0 sem solicitação explícita.
+- Priorizar a experiência individual do professor; manter os dados existentes e a identificação ECIT Gertrudes Leite / Professor Mielle Cunha no boletim.
+- A interface deve permanecer simples, responsiva, em português brasileiro, adequada a computador e celular.
+- Controle de atividades por QR e notas escolares são módulos distintos. A correção de provas integra-se ao módulo de notas, não às notas opcionais de atividades QR.
+- Melhorias funcionais devem preservar os identificadores existentes, compatibilidade dos cartões, notas salvas, rascunhos, publicações, históricos e regras de sincronização.
+- A ideia anterior de vários professores com acessos individuais, atualização comum e administrador limitado à criação/liberação/bloqueio de login fica registrada como proposta, não funcionalidade confirmada. Não introduzir painel administrativo ou alteração de autenticação sem pedido específico e validação de segurança.
+
+## 2. Arquitetura e execução
+
+Aplicação estática HTML/CSS/JavaScript, publicada por GitHub Pages, sem etapa de build identificada. Backend Supabase (Auth, Postgres, RPC e RLS). O navegador acessa a API com a chave pública configurada em config.js. Nunca colocar service_role, segredo de servidor, senha ou dados pessoais no repositório público. A câmera requer HTTPS e autorização do usuário.
+
+Dependências observadas no painel: supabase-js 2.49.4, qrcodejs 1.0.0, html5-qrcode 2.3.8 via CDN. A correção OMR possui código próprio de geometria, reconhecimento e alinhamento. Verificar dependências das páginas antes de atualizar bibliotecas. O modo PWA usa manifest.json, sw.js e os ícones PNG.
+
+### Mapa dos arquivos principais (inspecionados ou referenciados pelo código)
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| index.html | Tela inicial, login, navegação, estudantes, atividades, painel de leitura QR, cartões, relatórios, lixeira. |
+| brand.js | Nome permanente EduQR 2027 e versão 7.2. |
+| config.js | Configuração pública do backend; não registrar o conteúdo aqui. |
+| cloud.js | Autenticação, sessão, armazenamento local, sincronização com revisão e tratamento de conflitos. |
+| merge.js | Mesclagem de estado base/local/remoto. |
+| validate.js | Validação de dados de backup. |
+| settings.js | Configurações, exportação de backup completo e restauração protegida. |
+| estudante.html | Portal individual de consulta de atividades e notas publicadas. |
+| notas.html | Tela de notas bimestrais, anual e impressão do boletim. |
+| grades.js | Filtros, carregamento de estudantes, rascunhos, publicação, exportação, limpeza e impressão. |
+| grade-rules.js | Regras puras de notas, recuperação, médias, arredondamento, prova final. |
+| grade-report.js | Dados e classificação do boletim anual por turma/disciplina. |
+| grade-export.js | Geração de planilha XLSX do módulo de notas. |
+| school-calendar.js | Bimestres SEE-PB 2026 e data em America/Fortaleza. |
+| provas.html | Interface de configuração, câmera, revisão, nota e resultados OMR. |
+| exam-demo.js | Fluxo principal de correção, seleção do estudante, persistência do gabarito/UI, captura, feedback visual e integração. |
+| exam-omr.js | Classificação de marcações, pontuação, geometria U1 e cores de correção. |
+| exam-align.js | Alinhamento de imagens e perspectiva. |
+| exam-universal.js | Cartão universal U1. |
+| exam-compact.js | Cartão universal compacto U2. |
+| exam-transfer.js | Planejamento e validação da transferência de notas, sem gravação direta. |
+| exam-cloud.js | Carregamento da turma e notas; salvamento/reabertura de provas; lançamento com revisão. |
+| exam-backup.js | Validação e planejamento de backup de avaliações. |
+| exam-fixture.js / beta3-demonstracao.html | Recursos de demonstração/testes fictícios; não misturar com dados reais. |
+| gabaritos.html / exam-library.js | Biblioteca de modelos em branco/amostras; PNG e impressão. |
+| manifest.json / sw.js / icon.svg / logo-192.png / logo-512.png | Instalação PWA, cache, identidade visual. |
+| schema.sql / portal-migration.sql / grades-migration.sql / exam-migration.sql | Esquemas e migrações históricas; não reaplicar indiscriminadamente. |
+| tests/regressao-72.cjs | 26 verificações automatizadas das regras principais. |
+
+O mapa abrange os arquivos centrais encontrados; não é inventário integral de todas as revisões históricas ou migrações adicionais.
+
+## 3. Módulo de atividades
+
+### Estudantes
+- Cadastro com identificador estável (UUID), nome, turma e matrícula opcional no modelo interno; não eliminar o campo de dados sem migração compatível.
+- Busca e filtragem por turma/nome; importação de lista colada com nome e matrícula opcional separados por ponto e vírgula ou tabulação. Prévia, tratamento de linhas inválidas e duplicidades, edição, transferência e exclusão em lote.
+- Turmas fixadas no código: 1ª série A–E, 2ª e 3ª séries A–D, além de Prova Final. Alterar em conjunto com os módulos dependentes quando solicitado.
+- A importação direta de arquivo Excel não foi comprovada nesta inspeção; distinguir de colar dados vindos de Excel.
+
+### Atividades e painel
+- Cadastro por título, turma, disciplina, bimestre e data; edição e duplicação entre turmas, sem copiar notas/registros; bloqueio de duplicidades equivalentes.
+- Seleção de atividade para registrar conclusão manualmente ou pelo QR individual; desfazer conclusão e nota opcional 0–10.
+- Registro identificado por `atividadeId|estudanteId` com data e nota.
+- Não registrar estudante de outra turma; impedir dupla conclusão. Leitor ignora repetição imediata do mesmo código (2,5 s), utiliza câmera traseira, 10 fps, vibração e som opcional.
+- Cartões QR antigos `EDUQR:<id>` continuam compatíveis. Cartões novos contêm URL do portal com identificadores de conta e estudante no fragmento, verificados pelo leitor.
+- Relatórios filtrados, exportação CSV de atividades, cartões individuais e impressão.
+- Lixeira com restauração e exclusão definitiva; exclusão permanente requer confirmação e sincronização, preserva registros ativos; restauração verifica dependências e duplicidades.
+
+## 4. Módulo de notas e boletim
+
+Filtros: ano (2000–2100), turma, disciplina, período (1–4 ou anual), quantidade de avaliações (2 ou 3). O usuário prefere a opção “Mais de uma (3 avaliações)”. Seleções devem ser preservadas após F5 dentro da sessão.
+
+Modelo de notas por professor, estudante, ano e disciplina:
+```json
+{
+  "1": {"count": 3, "ex": [{"n": 7, "r": null}, {"n": 4, "r": 6}, {"n": 8, "r": null}]},
+  "final": null
+}
+```
+As chaves 1–4 representam bimestres; n = avaliação, r = recuperação. Null = ausência de nota, distinto de zero. Valores de 0 a 10. Recuperação só é habilitada quando a nota original é inferior a 6; prevalece a maior entre avaliação e recuperação.
+
+### Regras atuais do código (não alterar sem validação pedagógica)
+- Média bimestral: média aritmética das 2 ou 3 notas efetivas, somente quando todas existirem.
+- Arredondamento matemático a uma casa decimal em cada etapa: 5,95 → 6,0.
+- MQB: média aritmética dos quatro bimestres completos, arredondada a uma casa.
+- MQB ≥ 6,0: aprovação direta. MQB inferior a 6,0: prova final habilitada; sem nota da final, resultado pendente.
+- MPA após prova final: arredondar 0,6 × MQB + 0,4 × nota final; aprovação se MPA ≥ 5,0.
+- Notas incompletas não devem ser classificadas como reprovação. A nota mínima necessária na final considera a regra de arredondamento do código.
+- O código cita Resolução CEE/PB 230/2025 e Diretrizes 2026. A vigência e conformidade normativa não foram verificadas nesta auditoria; conferir no sistema oficial da rede antes de mudar critérios.
+
+### Fluxo e saídas
+- Salvar rascunhos, publicar rascunhos já salvos ou retirar publicação; o portal exibe somente notas publicadas.
+- Limpar notas do período/da prova final selecionada mediante confirmação; só grava ao salvar rascunhos; não apaga outros períodos nem notas publicadas.
+- Exportação XLSX de notas por turma/disciplinas no módulo de notas, distinta da exportação CSV de atividades.
+- Boletim anual por turma e disciplina: estudante, quatro médias bimestrais, MQB, prova final, MPA, situação final. Ordenação alfabética e contagem de aprovados/reprovados/pendentes/incompletos.
+- Boletim anual: somente impressão/salvar como PDF pelo navegador; CSS @page A4 paisagem, margem 10 mm, logo, identificação institucional e do professor. Preservar layout para impressão. A função interna filename ainda usa extensão .xlsx que é removida ao imprimir; não confundir com botão de Excel no boletim.
+- Validação física: conferir legibilidade, logo, cabeçalho e paginação em turmas grandes; uma folha para toda turma não está comprovada.
+
+### Calendário atual (somente 2026)
+| Bimestre | Início | Fim |
+| --- | --- | --- |
+| 1 | 10/02/2026 | 23/04/2026 |
+| 2 | 24/04/2026 | 23/07/2026 |
+| 3 | 24/07/2026 | 07/10/2026 |
+| 4 | 08/10/2026 | 23/12/2026 |
+
+Fora das datas previstas, o calendário retorna seleção vazia. Não extrapolar automaticamente para 2027; atualizar com o calendário oficial quando solicitado.
+
+## 5. Correção de provas — OMR
+
+- Configuração: título, turma, disciplina, ano, 1–50 questões, alternativas A–E, valor total maior que 0 e até 10, bimestre, número de avaliações e destino (Av. 1–3, Rec. 1–3 ou final).
+- Gabarito oficial aceita A–E e questão anulada (*). O estudante é selecionado em lista suspensa de pendentes; o QR universal não identifica estudante nem prova individual.
+- Último gabarito salvo em localStorage por conta; estado de sessão e filtros em sessionStorage. Início da correção exige gabarito completo e contexto válido.
+- U1 (800 × 1080 normalizado) e U2 compacto (800 × altura variável) com quatro marcadores pretos; códigos `EDUQR:OMR:U1:<n>:ABCDE` e `EDUQR:OMR:U2:<n>:ABCDE`. PNG gerado em escala 2×; sem cabeçalho nem dados pessoais; manter proporções no Word e preservar marcadores.
+- U2 é o formato preferido da interface; U1 continua presente na biblioteca. A câmera utiliza guia de alinhamento, detecção automática e QR; captura manual e alinhamento manual são alternativas.
+- Loop de captura automática a cada 90 ms; análise reduz resolução para lado máximo de 1600 px; captura-fonte limita maior dimensão a 2000 px. Testar velocidade e precisão antes de mudar.
+- Leitura por densidade de pixels escuros no interior da bolha. Classificação: segunda maior densidade ≥ 0,65 = X (múltipla marcação); maior < 0,12 = branco; maior ≥ 0,65 e segunda < 0,20 = alternativa única; outros casos = ? (conferir).
+- Múltiplas marcações e brancos não pontuam em questões normais; questão oficialmente anulada pontua para todos. Questão ambígua exige revisão antes de confirmar.
+- Nota = acertos / número de questões × valor total, arredondada a duas casas decimais na correção; médias pedagógicas usam uma casa. Não confundir as duas precisões.
+- Foto normalizada com círculos verdes para acertos, vermelhos para erros/brancos/múltiplas marcas/anuladas e laranja para dúvida; legenda AN identifica questão oficialmente anulada com pontuação preservada. A imagem deve ficar visível imediatamente, fora do painel recolhível de revisão.
+- Confirmar estudante, nota e avaliação antes de registrar. A gravação salva o resultado da avaliação e tenta lançar a nota como rascunho no destino correto; notas existentes não são sobrescritas automaticamente. Há mecanismo de tentativa de lançamento pendente.
+- A aplicação valida contexto de turma/ano/disciplina/período e coluna; verifica habilitação de recuperação e final; arquivos fictícios não lançam notas reais.
+- Histórico técnico, resultados e restauração de avaliação existem no código, embora a preferência seja uma interface simplificada sem histórico/avançados em destaque. Não remover a persistência necessária para recuperar uma sessão sem decisão explícita.
+- Não há evidência de armazenamento da fotografia em banco: o código guarda a imagem atual em memória e persiste resultados/configuração; não prometer recuperação de fotos antigas.
+
+## 6. Persistência, sincronização e segurança
+
+| Objeto | Responsabilidade |
+| --- | --- |
+| eduqr_state | owner (UUID), payload JSONB de estudantes/atividades/registros/lixeira, revision. |
+| eduqr_grades | owner + student_id + year + subject (chave), draft, published, revision. |
+| eduqr_exams | owner + id, config, results, revision, updated_at. |
+| eduqr_portal_access | owner + student_id, code_hash SHA-256 do código individual. |
+
+As políticas RLS encontradas nos SQL limitam acesso autenticado ao owner. A implementação efetiva no Supabase precisa de auditoria separada; a leitura de código não comprova a configuração do banco publicado.
+
+RPCs observadas: eduqr_save (revisão otimista), eduqr_portal_manage (emitir/revogar), eduqr_portal_read e eduqr_grades_read (consulta individual protegida), eduqr_restore_backup (restauração chamada pelo cliente; definição/migração específica não examinada).
+
+- Login por e-mail e senha Supabase Auth. Uma conta não deve visualizar dados de outra.
+- Estado de atividades: localStorage `eduqr-v1:<owner>`, sufixos :dirty, :base, :rev. Sincronização após 900 ms, revisão otimista e mesclagem base/local/remoto. Conflito não resolvido preserva dados locais; exportar backup. Saída bloqueada se alterações não sincronizadas.
+- Preferências de UI por conta: sessionStorage `eduqr-ui:<owner>`, `eduqr-notas-ui:<owner>`, `eduqr-provas-ui:<owner>`. Último gabarito: localStorage `eduqr-last-key:<owner>`. Não trocar chaves sem migração ou compatibilidade. sessionStorage é adequado para F5 na mesma aba, não garante persistência após fechar.
+- Portal: segredo aleatório de 96 bits (24 caracteres hex), armazenado como hash no banco; código entregue separadamente do QR, emissão revoga o anterior. O portal consulta dados individuais e notas publicadas, sem escrever registros.
+- Backup geral JSON v2 (`eduqr-backup`), vinculado ao proprietário, inclui estado e notas, não credenciais/códigos de acesso. Restauração substitui estado mediante confirmação, recupera somente notas ausentes como rascunho, preserva notas existentes. Backup de avaliações é tratado separadamente.
+- Backups reais contêm dados pessoais e notas; guardar em local protegido. Não colocar dados reais, fotos ou senhas em GitHub, testes ou documentação.
+- Nenhuma alteração de esquema, RLS, Auth, dados reais ou configurações do Supabase foi executada durante esta consolidação.
+
+## 7. PWA, publicação e identidade visual
+
+Nome/versionamento em brand.js e manifest.json. Cache observado: `eduqr72-web-v30` no sw.js. Estratégia de rede primeiro para recursos de mesma origem, fallback de cache; remove caches EduQR antigos na ativação. Não prometer funcionamento totalmente offline: bibliotecas externas, autenticação, notas e portal podem exigir rede.
+Ao alterar arquivos funcionais, revisar a lista de cache e incrementar a revisão do cache quando necessário sem mudar a versão de produto 7.2; testar instalação, atualização e uso offline. Publicação GitHub Pages deve ser verificada após mudanças; commit não comprova deploy.
+Identidade: azul #173b58, fundo #f1f5f9, logo PNG e nome EduQR 2027. Não substituir logo ou identificação institucional sem pedido.
+
+## 8. Testes de regressão e critérios de aceite
+
+Executar na raiz do repositório com Node.js:
+```sh
+node tests/regressao-72.cjs
+```
+As 26 verificações de lógica passaram na inspeção anterior (09/12/2026). Incluem médias, arredondamento, recuperação, zero/ausência, aprovação, prova final, classificação de marcações, questões anuladas, visualização de feedback, QR/limite de questões e proteção de notas existentes. Não são testes end-to-end nem de banco/câmera.
+
+| Cenário | Aceite | Situação |
+| --- | --- | --- |
+| Médias e regras OMR/transferência | 26 testes passam | Verificado na lógica |
+| Login, RLS e isolamento | Conta A não acessa B, incluindo tentativas via API | Pendente |
+| Importação/edição/transferência | Sem duplicidades ou perda de vínculos | Pendente teste real |
+| QR individual | Correto registra uma vez; turma/conta inválida rejeitada | Pendente |
+| Gabarito oficial | Último gabarito reaparece após F5; conta diferente não herda | Pendente |
+| Seleções | F5 mantém turma, disciplina, bimestre, destino e contexto válido | Pendente |
+| Captura automática | U2 alinhado dispara; QR inválido/desalinhado não confirma | Pendente |
+| Leitura real | A–E, branco, múltipla e dúvida com diferentes luzes e celulares | Pendente |
+| Foto corrigida | Visível antes de abrir revisão, legenda e círculos corretos | Pendente |
+| Lançamento | Estudante/destino correto, nota existente preservada, retry sem duplicação | Pendente |
+| Notas/portal | Publicação e retirada corretas, sem expor rascunhos | Pendente |
+| PDF | A4 paisagem, logo, nomes, médias legíveis e sem cortes | Pendente |
+| XLSX | Abre no Excel, linhas/valores correspondem às notas | Pendente |
+| Offline/sincronização | Alterações locais e conflitos preservados; retorno online seguro | Pendente |
+| Backup/lixeira | Restauração preserva notas atuais e purga não afeta dados ativos | Pendente |
+| PWA | Atualização de cache sem apagar dados; teste celular/desktop | Pendente |
+
+## 9. Últimas alterações e questões abertas
+
+- 04/12/2026: boletim anual A4 paisagem com logo; retirada do Excel do boletim; identificação Professor Mielle Cunha.
+- 08/12/2026: anulação automática de marcações múltiplas.
+- 09/12/2026: identificação ECIT Gertrudes Leite restaurada; médias a uma casa decimal; círculos coloridos na foto; foto corrigida fora da revisão.
+- 09/12/2026: testes de regressão adicionados.
+- Pontos para verificar sem alteração automática: velocidade de leitura física; persistência após fechar a aba versus F5; interface realmente simplificada; compatibilidade dos cartões U1/U2; impressão com turmas grandes; calendário 2027; consistência da média estatística de correções (report() usa toFixed(2), distinta da média pedagógica); importação de arquivo Excel versus lista colada; migrações efetivamente aplicadas.
+- README histórico descrevia EduQR 5.0 e endereço antigo. A referência vigente é este documento e a branch main.
+
+## 10. Procedimento para futuras modificações
+
+1. Ler este documento e recuperar o arquivo atual no GitHub antes de editar; conferir commits posteriores à data desta referência.
+2. Definir exatamente o pedido, os arquivos afetados, as regras e dados que devem permanecer. Não reescrever a aplicação do zero.
+3. Para alterações de banco/autenticação, inspecionar esquema vigente, preparar migração reversível e testar com dados fictícios; evitar operação destrutiva ou credenciais públicas.
+4. Fazer alteração localizada, preservar contratos/chaves e executar a regressão. Adicionar testes para novas regras e realizar teste manual quando necessário.
+5. Verificar diff, revisar cache PWA se necessário e registrar commit com descrição objetiva; confirmar deploy separadamente.
+6. Atualizar este documento com data, mudanças, arquivos, critérios de validação, testes realizados e limitações. Registrar o commit funcional de referência.
+7. Informar ao professor o que realmente foi alterado, o que foi testado e o que ainda depende de verificação. Não declarar câmera, impressão ou banco validados sem teste correspondente.
+
+**Estado desta consolidação:** documentação baseada no código do repositório e nas decisões de produto já estabelecidas. Nenhuma funcionalidade, configuração ou dado escolar foi modificado neste trabalho de documentação.
