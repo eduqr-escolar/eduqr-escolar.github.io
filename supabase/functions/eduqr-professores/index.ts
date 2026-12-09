@@ -17,12 +17,14 @@ Deno.serve(async(req)=>{
  const page=Number(b.page||1);if(!Number.isInteger(page)||page<1)return respond(400,{error:"Página inválida"});
  const {data,error}=await api.auth.admin.listUsers({page,perPage:50});
  if(error)throw error;
- return respond(200,{users:data.users.filter(u=>u.id!==adminId).map(u=>({id:u.id,email:u.email,blocked:!!u.banned_until&&Date.parse(u.banned_until)>Date.now()})),more:data.users.length===50});
+ return respond(200,{users:data.users.filter(u=>u.id!==adminId).map(u=>({id:u.id,email:u.email,name:u.user_metadata?.name||null,blocked:!!u.banned_until&&Date.parse(u.banned_until)>Date.now()})),more:data.users.length===50});
  }
  if(b.action==="create"){
+ const name=typeof b.name==="string"?b.name.trim().replace(/\s+/g," "):"";
+ if(name.length<2||name.length>120)return respond(400,{error:"Informe o nome do professor (2 a 120 caracteres)"});
  const email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12||password.length>128)return respond(400,{error:"Informe e-mail válido e senha inicial de 12 a 128 caracteres"});
- const {data,error}=await api.auth.admin.createUser({email,password,email_confirm:true});
+ const {data,error}=await api.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{name}});
  if(error)return respond(400,{error:"Cadastro não concluído. Confira e-mail e requisitos de senha."});
  return respond(200,{id:data.user.id});
  }
