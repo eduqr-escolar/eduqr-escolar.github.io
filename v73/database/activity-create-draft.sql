@@ -17,6 +17,7 @@ begin
  if pg_catalog.jsonb_typeof(v->'activities') is distinct from 'array' or pg_catalog.jsonb_typeof(v->'records') is distinct from 'object' then raise exception 'Registros inválidos'; end if;
  select x into prior from pg_catalog.jsonb_array_elements(v->'activities') x where x->>'id'=p_id limit 1;
  if prior is not null then if prior=a then return prior; else raise exception 'Identificador já utilizado'; end if; end if;
+ if coalesce(v->'trash','{}'::jsonb) ? ('activity-'||p_id) then raise exception 'Identificador arquivado'; end if;
  if pg_catalog.jsonb_array_length(v->'activities')>=20000 then raise exception 'Limite de atividades'; end if;
  update public.eduqr_state set payload=pg_catalog.jsonb_set(v,'{activities}',(v->'activities')||pg_catalog.jsonb_build_array(a)),revision=revision+1 where owner=u;
  return a;
