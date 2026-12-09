@@ -30,15 +30,8 @@ async function importCentral(owner){
  const d=await centralCall({action:"roster",classes});
  if(user?.id!==owner||dirty||busy)throw Error("Sessão ou registros alterados. Tente novamente.");
  if(d.centralOwner!==CENTRAL_OWNER||!Array.isArray(d.students))throw Error("Cadastro inválido.");
- const next=JSON.parse(JSON.stringify(db.students));
- for(const s of d.students){
- if(!/^[a-zA-Z0-9-]{1,100}$/.test(s.id)||!classes.includes(s.turma)||!s.nome.trim())throw Error("Cadastro central inválido.");
- const old=next.find(x=>x.id===s.id);
- if(old&&old.centralOwner!==CENTRAL_OWNER)throw Error("Identificador já utilizado em cadastro local. Solicite revisão ao administrador.");
- if(next.some(x=>x.id!==s.id&&x.turma===s.turma&&normalName(x.nome)===normalName(s.nome)))throw Error("Existe cadastro local com nome coincidente. Nenhum registro foi alterado. Solicite revisão ao administrador.");
- if(old&&old.turma!==s.turma)throw Error("Transferência detectada. Solicite revisão para preservar o histórico.");
- if(old)Object.assign(old,{nome:s.nome});else next.push({...s,centralOwner:CENTRAL_OWNER});
- }
+ const plan=CentralRules.plan(db.students,d.students,classes,CENTRAL_OWNER),next=plan.students;
+ if(!plan.added&&!plan.updated){msg("Cadastro já atualizado. Nenhum registro duplicado.");return;}
  // Não apagar registros nem remover automaticamente estudantes transferidos/desvinculados.
  const before=db.students;db.students=next;if(!save()){db.students=before;throw Error("Não foi possível salvar a importação.");}
  await syncCloud(true);
