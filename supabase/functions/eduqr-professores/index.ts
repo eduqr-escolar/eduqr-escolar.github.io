@@ -13,6 +13,22 @@ Deno.serve(async(req)=>{
  const {data:{user},error:authError}=await api.auth.getUser(token);
  if(authError||!user||user.id!==adminId||user.banned_until&&Date.parse(user.banned_until)>Date.now())return respond(403,{error:"Acesso restrito"});
  const b=await req.json();
+ if(b.action==="check")return respond(200,{admin:true});
+ if(b.action==="delete"){
+ const id=typeof b.id==="string"?b.id:"";
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)||id.toLowerCase()===adminId.toLowerCase())return respond(400,{error:"Conta protegida ou inválida"});
+ const {data:{user:target},error:targetError}=await api.auth.admin.getUserById(id);
+ if(targetError||!target||!target.email||b.confirmEmail!==target.email)return respond(400,{error:"Confirmação incorreta"});
+ // Preserve school records: refuse destructive account removal when records exist.
+ for(const table of ["eduqr_state","eduqr_grades","eduqr_exams","eduqr_portal_access"]){
+ const {count,error}=await api.from(table).select("owner",{count:"exact",head:true}).eq("owner",id);
+ if(error||count===null)return respond(503,{error:"Não foi possível verificar os registros da conta."});
+ if(count>0)return respond(409,{error:"A conta possui registros escolares. Exclusão bloqueada para preservar os dados."});
+ }
+ const {error:deleteError}=await api.auth.admin.deleteUser(id);
+ if(deleteError)return respond(400,{error:"Não foi possível excluir a conta."});
+ return respond(200,{ok:true});
+ }
  if(b.action==="list"){
  const page=Number(b.page||1);if(!Number.isInteger(page)||page<1)return respond(400,{error:"Página inválida"});
  const {data,error}=await api.auth.admin.listUsers({page,perPage:50});
