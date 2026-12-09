@@ -1,0 +1,9 @@
+/* Annual enrollment, explicit year and class. No transfer within the same year. */
+const EduQR73Enrollment=(()=>{
+ function validate(x){if(!x||typeof x.id!=='string'||!/^[a-zA-Z0-9-]{1,100}$/.test(x.id)||!Number.isInteger(x.year)||x.year<2000||x.year>2100||!EduQR73Students.classes.includes(x.turma))throw Error('Confira estudante, ano e turma');return {id:x.id,year:x.year,turma:x.turma}}
+ async function admin(client){const p=await EduQR73Cloud.context(client);if(p.role!=='admin'||p.id!==p.schoolOwner)throw Error('Acesso administrativo necessário')}
+ function plan(history,input){const x=validate(input);if(!Array.isArray(history)||history.some(e=>validate(e).id!==x.id)||new Set(history.map(e=>e.year)).size!==history.length)throw Error('Histórico inválido');const old=history.find(e=>e.year===x.year);if(old&&old.turma!==x.turma)throw Error('Transferência dentro do mesmo ano indisponível');return {entry:x,exists:!!old}}
+ async function history(client,id){await admin(client);const q=await client.rpc('eduqr73_enrollment_history',{p_student:id});if(q.error||!Array.isArray(q.data))throw Error(q.error?.message||'Histórico indisponível');const rows=q.data.map(validate);if(rows.some(x=>x.id!==id)||new Set(rows.map(x=>x.year)).size!==rows.length)throw Error('Histórico inválido');return rows.sort((a,b)=>b.year-a.year)}
+ async function save(client,input){const x=validate(input);const old=await history(client,x.id);if(plan(old,x).exists)return x;const q=await client.rpc('eduqr73_enroll_student',{p_student:x.id,p_year:x.year,p_turma:x.turma});if(q.error)throw Error(q.error.message||'Matrícula não confirmada');const out=validate(q.data);if(out.id!==x.id||out.year!==x.year||out.turma!==x.turma)throw Error('Matrícula não confirmada');return out}
+ return {validate,plan,history,save};
+})();
