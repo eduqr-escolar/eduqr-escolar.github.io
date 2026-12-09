@@ -1,4 +1,18 @@
-# EduQR 5.0
+# EduQR 2027 — versão 7.2 Simplificada
+
+Aplicação individual de controle de atividades escolares por QR Code, correção de provas e notas — ECIT Gertrudes Leite.
+
+- **Aplicação:** https://eduqr-escolar.github.io/
+- **Referência técnica vigente:** [Documentação oficial da versão 7.2](docs/EDUQR-7.2.md) (consolidada em 09/12/2026).
+- **Testes de regressão:** `node tests/regressao-72.cjs` (26 verificações).
+- **Manutenção:** preservar a versão 7.2, dados e regras existentes; consultar e atualizar a documentação antes e depois de mudanças funcionais.
+- **Atenção:** os registros abaixo são históricos. Não utilizar o endereço antigo ou reaplicar migrações sem conferir o ambiente atual.
+
+---
+
+## Histórico de implantação e versões anteriores
+
+### EduQR 5.0 (histórico)
 
 Sistema de controle de atividades escolares por QR Code – ECIT Gertrudes Leite.
 
