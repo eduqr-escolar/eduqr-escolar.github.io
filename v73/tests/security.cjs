@@ -1,0 +1,12 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const root=path.join(__dirname,'../..'),ctx=vm.createContext({});
+for(const file of ['v73/pilot-session.js','v73/integration/portal.js','v73/integration/portal-client.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+const S=vm.runInContext('EduQR73Session',ctx),P=vm.runInContext('EduQR73PortalClient',ctx);
+assert.equal(S.safeOrigin('https://eduqr-escolar.github.io'),false);
+assert.equal(S.safeOrigin('null'),false);
+assert.equal(S.safeOrigin('http://example.invalid'),false);
+assert.equal(S.safeOrigin('http://localhost:8080'),true);
+assert.throws(()=>P.config('secret','http://localhost:8080'));
+assert.throws(()=>P.config('sb_publishable_test','https://eduqr-escolar.github.io'));
+assert.equal(P.config('sb_publishable_test','http://localhost:8080').url,S.url);
+console.log('7 verificações de isolamento do portal aprovadas');
