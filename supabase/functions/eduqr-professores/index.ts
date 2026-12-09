@@ -5,7 +5,7 @@ Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return respond(405,{error:"Método inválido"});
  try{
- const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,adminId=Deno.env.get("EDUQR_ADMIN_ID");
+ const url=Deno.env.get("SUPABASE_URL")!,key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,adminId=Deno.env.get("EDUQR_ADMIN_ID") || "b1a0fe87-851d-4954-a628-a96521b107e4";
  if(!url||!key||!adminId)return respond(503,{error:"Administração não configurada"});
  const token=req.headers.get("Authorization")?.match(/^Bearer (.+)$/i)?.[1];
  if(!token)return respond(401,{error:"Sessão necessária"});
@@ -25,12 +25,6 @@ Deno.serve(async(req)=>{
  const {data,error}=await api.auth.admin.createUser({email,password,email_confirm:true});
  if(error)return respond(400,{error:"Cadastro não concluído. Confira e-mail e requisitos de senha."});
  return respond(200,{id:data.user.id});
- }
- if(b.action==="block"||b.action==="unblock"){
- if(typeof b.id!=="string"||! /^[0-9a-f-]{36}$/i.test(b.id)||b.id===adminId)return respond(400,{error:"Conta inválida"});
- const {error}=await api.auth.admin.updateUserById(b.id,{ban_duration:b.action==="block"?"876000h":"none"});
- if(error)throw error;
- return respond(200,{ok:true});
  }
  return respond(400,{error:"Ação inválida"});
  }catch{return respond(500,{error:"Operação não concluída"});}
