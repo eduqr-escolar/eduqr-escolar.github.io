@@ -1,0 +1,8 @@
+/* Isolated 7.3 activity adapter. No direct access to administrator state. */
+const EduQR73Activities=(()=>{
+ function context(activity){const c={year:Number(activity?.year),turma:activity?.turma,subject:activity?.disciplina};if(!Number.isInteger(c.year)||c.year<2000||c.year>2100||!c.turma||!c.subject||!activity?.id)throw Error('Atividade inválida');return c}
+ async function open(client,owner,activity){const c=context(activity);const p=await EduQR73Academic.authorize(client,owner,c);const students=await EduQR73Academic.loadRoster(client,owner,c);return {owner,schoolOwner:p.schoolOwner,activity:{...activity},students}}
+ function resolve(raw,session){raw=String(raw||'').trim();let id;const prefix='https://eduqr-escolar.github.io/estudante.html#o='+encodeURIComponent(session.schoolOwner)+'&s=';if(raw.startsWith(prefix)){try{id=decodeURIComponent(raw.slice(prefix.length))}catch{throw Error('QR inválido')}}else if(raw.startsWith('EDUQR:'))id=raw.slice(6);else throw Error('QR inválido ou de outra escola');const s=session.students.find(x=>x.id===id);if(!s)throw Error('Estudante não pertence à turma');return s}
+ async function mark(client,session,raw){const s=resolve(raw,session),c=context(session.activity);await EduQR73Academic.verifyStudent(client,session.owner,c,s.id);const q=await client.rpc('eduqr73_mark_activity',{p_activity:session.activity.id,p_student:s.id,p_year:c.year,p_turma:c.turma,p_subject:c.subject});if(q.error)throw Error(q.error.message||'Não foi possível registrar');if(!['created','exists'].includes(q.data))throw Error('Registro não confirmado');return {student:s,created:q.data==='created'}}
+ return {context,open,resolve,mark};
+})();

@@ -1,0 +1,7 @@
+/* Pure presentation helpers. Never grant access based on a QR code alone. */
+const EduQR73Portal=(()=>{
+ function validate(report){if(!report||typeof report.nome!=='string'||typeof report.turma!=='string'||!Array.isArray(report.atividades)||!Array.isArray(report.notas)||!Array.isArray(report.disciplinas))throw Error('Consulta indisponível ou código inválido');return report}
+ function subjects(report){validate(report);return [...new Set(report.disciplinas.filter(s=>typeof s==='string'&&s.trim()))].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
+ function view(report,subject='all',year=null,bim='all'){const catalog=subjects(report);if(subject!=='all'&&!catalog.includes(subject))throw Error('Disciplina indisponível');const allow=s=>catalog.includes(s)&&(subject==='all'||s===subject);const activities=report.atividades.filter(a=>allow(a.disciplina)&&(year===null||a.year===year)&&(bim==='all'||String(a.bimestre)===String(bim)));const grades=report.notas.filter(g=>allow(g.subject)&&(year===null||g.year===year)&&g.notes&&typeof g.notes==='object'&&!Array.isArray(g.notes));const done=activities.filter(a=>a.concluida===true).length;return {activities,grades,total:activities.length,done,pending:activities.length-done,percent:activities.length?Math.round(done/activities.length*100):0}}
+ return {validate,subjects,view};
+})();
