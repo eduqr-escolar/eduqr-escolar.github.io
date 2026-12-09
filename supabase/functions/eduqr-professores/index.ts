@@ -15,9 +15,23 @@ Deno.serve(async(req)=>{
  const b=await req.json();
  const classes=[...Array.from("ABCDE",x=>"1ª Série "+x),...Array.from("ABCD",x=>"2ª Série "+x),...Array.from("ABCD",x=>"3ª Série "+x),"Prova Final"];
  const allowed=(v:unknown):string[]=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==="string"&&classes.includes(x)))]:[];
+ if(b.action==="verify_card"){
+   if(user.id===adminId)return respond(400,{error:"A conta central não precisa desta consulta."});
+   if(typeof b.student!=="string"||!/^[a-zA-Z0-9-]{1,100}$/.test(b.student)||typeof b.class!=="string"||!classes.includes(b.class))return respond(400,{error:"Cartão inválido"});
+   const {data:{user:fresh},error:authCheck}=await api.auth.admin.getUserById(user.id);
+   if(authCheck||!fresh||fresh.banned_until&&Date.parse(fresh.banned_until)>Date.now()||!allowed(fresh.app_metadata?.eduqr_classes).includes(b.class))return respond(403,{error:"Turma não autorizada"});
+   const {data,error}=await api.from("eduqr_state").select("payload").eq("owner",adminId).maybeSingle();
+   if(error||!Array.isArray(data?.payload?.students))return respond(503,{error:"Cadastro central indisponível"});
+   const found=data.payload.students.filter((s:any)=>s.id===b.student);
+   if(found.length!==1||found[0].turma!==b.class)return respond(403,{error:"Estudante não pertence à turma atual"});
+   return respond(200,{ok:true});
+ }
  if(b.action==="roster"){
    if(user.id===adminId)return respond(400,{error:"O administrador já possui o cadastro central."});
-   const authorized=allowed(user.app_metadata?.eduqr_classes);
+   const {data:{user:fresh},error:authCheck}=await api.auth.admin.getUserById(user.id);
+   if(authCheck||!fresh||fresh.banned_until&&Date.parse(fresh.banned_until)>Date.now())return respond(403,{error:"Acesso restrito"});
+   const authorized=allowed(fresh.app_metadata?.eduqr_classes);
+   if(!Array.isArray(b.classes)||b.classes.some((x:unknown)=>typeof x!=="string"||!classes.includes(x)))return respond(400,{error:"Seleção inválida"});
    const selected=allowed(b.classes);
    if(selected.some(x=>!authorized.includes(x)))return respond(403,{error:"Turma não autorizada"});
    if(!selected.length)return respond(200,{authorized,students:[],centralOwner:adminId});
