@@ -1,0 +1,2 @@
+/* Capture URL fragment before third-party scripts load, then erase it. */
+const takeEduQRInvite=(()=>{let raw=location.hash.slice(1);try{history.replaceState(null,'',location.pathname)}catch{raw=''}return ()=>{const p=Object.fromEntries(new URLSearchParams(raw));raw='';return p}})();
