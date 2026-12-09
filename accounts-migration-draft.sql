@@ -7,6 +7,7 @@ revoke all on schema eduqr72_private from public,anon,authenticated;
 grant usage on schema eduqr72_private to authenticated;
 create table eduqr72_private.accounts(
  user_id uuid primary key references auth.users(id) on delete cascade,
+ name text not null default '',
  status text not null check(status in ('pending','active','blocked')),
  admin boolean not null default false,
  created_at timestamptz not null default now(),
@@ -26,15 +27,15 @@ create function eduqr72_private.request_access() returns jsonb language plpgsql 
 declare u uuid:=auth.uid(); result jsonb;
 begin
  if u is null or not exists(select 1 from auth.users x where x.id=u and x.email_confirmed_at is not null and x.email is not null) then raise exception 'Confirme seu e-mail e entre novamente'; end if;
- insert into eduqr72_private.accounts(user_id,status) values(u,'pending') on conflict(user_id) do nothing;
+ -- Accounts are provisioned only by the administrator's server function.
  select pg_catalog.jsonb_build_object('status',a.status,'admin',a.admin) into result from eduqr72_private.accounts a where a.user_id=u;
- return result;
+ return coalesce(result,pg_catalog.jsonb_build_object('status','blocked','admin',false));
 end; $$;
 create function eduqr72_private.list_access() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare result jsonb;
 begin
  if not eduqr72_private.admin() then raise exception 'Acesso administrativo necessário'; end if;
- select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id',a.user_id,'email',u.email,'status',a.status) order by a.created_at),'[]'::jsonb) into result from eduqr72_private.accounts a join auth.users u on u.id=a.user_id where not a.admin;
+ select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id',a.user_id,'email',u.email,'name',a.name,'status',a.status) order by a.created_at),'[]'::jsonb) into result from eduqr72_private.accounts a join auth.users u on u.id=a.user_id where not a.admin;
  return result;
 end; $$;
 create function eduqr72_private.set_access(p_id uuid,p_expected text,p_status text) returns boolean language plpgsql security definer set search_path='' as $$
@@ -77,4 +78,21 @@ revoke all on function public.eduqr_portal_manage(text,text) from public,anon,au
 grant execute on function public.eduqr_portal_manage(text,text) to authenticated;
 
 -- Student read endpoints remain unchanged: blocking professor login does not revoke existing individual student codes.
+-- Service role only. No callable provisioning for authenticated or anon.
+create function public.eduqr72_service_allowed(p_actor uuid,p_target uuid)
+returns boolean language sql stable security invoker set search_path='' as $$
+ select exists(select 1 from eduqr72_private.accounts a where a.user_id=p_actor and a.admin and a.status='active')
+ and (p_target is null or (p_target<>p_actor and exists(select 1 from eduqr72_private.accounts t where t.user_id=p_target and not t.admin)))
+$$;
+create function public.eduqr72_service_provision(p_actor uuid,p_id uuid,p_name text)
+returns boolean language plpgsql security invoker set search_path='' as $$
+begin
+ if not public.eduqr72_service_allowed(p_actor,null) or p_id is null or p_id=p_actor or p_name is null or length(trim(p_name)) not between 1 and 150 or not exists(select 1 from auth.users where id=p_id and email_confirmed_at is not null) then raise exception 'Operação não autorizada'; end if;
+ insert into eduqr72_private.accounts(user_id,name,status,admin) values(p_id,trim(p_name),'active',false);
+ return true;
+end; $$;
+grant usage on schema eduqr72_private to service_role;
+grant select,insert on eduqr72_private.accounts to service_role;
+revoke all on function public.eduqr72_service_allowed(uuid,uuid),public.eduqr72_service_provision(uuid,uuid,text) from public,anon,authenticated;
+grant execute on function public.eduqr72_service_allowed(uuid,uuid),public.eduqr72_service_provision(uuid,uuid,text) to service_role;
 commit;
