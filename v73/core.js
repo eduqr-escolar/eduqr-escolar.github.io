@@ -1,0 +1,12 @@
+/* EduQR 7.3: independent teacher workspaces; shared roster prototype.
+   No real authentication or database access in this module. */
+const EduQRShared=(()=>{
+ const origin='https://eduqr-escolar.github.io';
+ function scope(profile,turma,subject){return !!profile?.active&&(profile.role==='admin'||profile.role==='teacher'&&Array.isArray(profile.assignments)&&profile.assignments.some(a=>a.turma===turma&&a.subject===subject))}
+ function roster(profile,students,turma,subject){if(!scope(profile,turma,subject))throw Error('Turma ou disciplina não autorizada');return students.filter(s=>s.turma===turma).map(s=>({id:s.id,nome:s.nome,turma:s.turma}))}
+ function resolve(raw,schoolOwner,profile,students,turma,subject){const allowed=roster(profile,students,turma,subject);const prefix=origin+'/estudante.html#o='+encodeURIComponent(schoolOwner)+'&s=';raw=String(raw).trim();let id;if(raw.startsWith(prefix)){try{id=decodeURIComponent(raw.slice(prefix.length).replace(/\+/g,' '))}catch{throw Error('QR inválido')}}else if(raw.startsWith('EDUQR:'))id=raw.slice(6);else throw Error('QR de outra escola ou formato inválido');const s=allowed.find(s=>s.id===id);if(!s)throw Error('Estudante não pertence à turma autorizada');return s}
+ function teacher(admin,people,form){if(!admin?.active||admin.role!=='admin')throw Error('Somente o administrador');const nome=String(form.nome||'').trim(),email=String(form.email||'').trim().toLowerCase(),assignments=form.assignments;if(!nome||!/^\S+@\S+\.\S+$/.test(email)||people.some(p=>p.email===email)||!Array.isArray(assignments)||!assignments.length||assignments.some(a=>!a.turma||!a.subject))throw Error('Confira os dados e as atribuições');return {id:'demo-'+(people.length+1),nome,email,role:'teacher',active:true,assignments:assignments.map(a=>({...a}))}}
+ function toggle(admin,p){if(!admin?.active||admin.role!=='admin'||p.role!=='teacher')throw Error('Somente o administrador');p.active=!p.active}
+ function workspaceKey(p,subject){if(!p?.active||!p.id||!(p.role==='admin'||p.assignments.some(a=>a.subject===subject)))throw Error('Disciplina não autorizada');return JSON.stringify([p.id,subject])}
+ return {scope,roster,resolve,teacher,toggle,workspaceKey};
+})();
