@@ -1,2 +1,2 @@
-/* Deliberately no production fallback. Pilot modules are read-only until server policies are verified. */
-window.EDUQR_CONFIG={url:'https://nzobevplynnsawsanpba.supabase.co',key:''};
+/* No credentials or production fallback. Public test key comes from same-tab pilot session. */
+window.EDUQR_CONFIG=EduQR73Session.safeOrigin(location.origin)?EduQR73Session.config(sessionStorage):{url:'',key:''};

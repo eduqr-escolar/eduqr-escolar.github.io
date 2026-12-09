@@ -1,0 +1,8 @@
+/* One-shot QR capture. No image saved, no automatic activity write. */
+const EduQR73Camera=(()=>{
+ function create({video,canvas,media,decode,onRead,onError,requestFrame,cancelFrame}){let stream=null,frame=null,generation=0,active=false;function stop(){generation++;active=false;if(frame!==null){cancelFrame(frame);frame=null}if(stream){for(const t of stream.getTracks())t.stop();stream=null}video.srcObject=null;video.hidden=true}
+ async function start(){stop();const ticket=generation;let acquired;try{if(!media?.getUserMedia)throw Error('Câmera indisponível neste navegador');acquired=await media.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(ticket!==generation){acquired.getTracks().forEach(t=>t.stop());return}stream=acquired;video.srcObject=stream;video.hidden=false;await video.play();if(ticket!==generation)return;active=true;function tick(){frame=null;if(!active||ticket!==generation)return;try{if(video.readyState>=2&&video.videoWidth&&video.videoHeight){const scale=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight));canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));const g=canvas.getContext('2d',{willReadFrequently:true});g.drawImage(video,0,0,canvas.width,canvas.height);const im=g.getImageData(0,0,canvas.width,canvas.height),qr=decode(im.data,im.width,im.height,{inversionAttempts:'attemptBoth'});if(qr?.data){stop();onRead(qr.data);return}}frame=requestFrame(tick)}catch(e){stop();onError(e.message||'Não foi possível ler o QR')}}frame=requestFrame(tick)}catch(e){if(ticket===generation){stop();onError(e.message||'Não foi possível abrir a câmera')}}}
+ return {start,stop};
+ }
+ return {create};
+})();
