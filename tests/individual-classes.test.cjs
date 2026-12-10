@@ -1,0 +1,16 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),R=require('../classes.js');
+const empty=()=>({students:[],activities:[],records:{}});
+test('new teacher starts with no classes',()=>assert.deepEqual(R.list(empty(),'teacher'),[]));
+test('admin retains 14 predefined classes',()=>assert.equal(R.list(empty(),R.admin).length,14));
+test('class creation does not mutate existing state',()=>{const s=empty(),n=R.add(s,'teacher','  8º   Ano A  ');assert.equal(s.classes,undefined);assert.deepEqual(R.list(n,'teacher'),['8º Ano A'])});
+test('separate accounts can use same class name independently',()=>{const a=R.add(empty(),'a','Turma A'),b=empty();assert.deepEqual(R.list(b,'b'),[]);assert.deepEqual(R.list(a,'a'),['Turma A'])});
+test('duplicates rejected ignoring case',()=>assert.throws(()=>R.add(R.add(empty(),'teacher','Turma A'),'teacher','turma a')));
+test('reserved names rejected',()=>{for(const n of ['Todas','Selecione','<script>',''])assert.throws(()=>R.add(empty(),'teacher',n))});
+test('existing roster and activities preserved',()=>assert.deepEqual(R.list({...empty(),students:[{turma:'1ª Série A'}],activities:[{turma:'2ª Série B'}]},'teacher'),['1ª Série A','2ª Série B']));
+test('trash classes retained',()=>assert.deepEqual(R.list({...empty(),trash:{x:{item:{turma:'Turma Antiga'}}}},'teacher'),['Turma Antiga']));
+const ctx=vm.createContext({EduQRClasses:R});vm.runInContext(fs.readFileSync('merge.js','utf8')+'\n'+fs.readFileSync('validate.js','utf8'),ctx);
+test('concurrent independent class creations merged',()=>{const a=empty(),b=R.add(a,'teacher','A'),c=R.add(a,'teacher','B');const m=ctx.mergeState(a,b,c);assert.equal(m.conflicts.length,0);assert.equal(JSON.stringify(m.value.classes),'["A","B"]')});
+test('backup accepts custom classes and rejects reserved ones',()=>{assert.equal(ctx.validateBackup({...empty(),classes:['Turma X']},[]),true);assert.equal(ctx.validateBackup({...empty(),classes:['Todas']},[]),false)});
+test('custom class with valid student accepted in backup',()=>assert.equal(ctx.validateBackup({...empty(),classes:['Turma X'],students:[{id:'x',nome:'Teste',matricula:'',turma:'Turma X'}]},[]),true));
+test('main inline scripts parse',()=>{for(const path of ['index.html','notas.html','provas.html']){const html=fs.readFileSync(path,'utf8');for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1],{filename:path})}});
+test('all changed JS files parse',()=>{for(const p of ['classes.js','nav-icons.js','merge.js','validate.js','cloud.js','grades.js','exam-cloud.js','exam-demo.js','sw.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p})});
