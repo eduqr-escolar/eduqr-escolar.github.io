@@ -20,6 +20,7 @@ function lessonView(){
  function selectClasses(classes){$('lessonClasses').querySelectorAll('input').forEach(x=>x.checked=classes.includes(x.value))}
  const previous=Array.isArray(uiPrefs.lessonClasses)?uiPrefs.lessonClasses:[];
  selectClasses(previous.filter(c=>available.includes(c)));
+ $('lessonClasses').onchange=()=>{if(user.id===EduQRClasses.admin)return;const chosen=[...$('lessonClasses').querySelectorAll('input:checked')].map(x=>x.value);const linked=[...new Set(chosen.map(c=>EduQRClasses.subject(db,user.id,c)).filter(Boolean))];if(linked.length===1)$('lessonFormSubject').value=linked[0]};
  $('lessonCancel').onclick=()=>lessonView();
  $('lessonForm').onsubmit=e=>{e.preventDefault();try{
   const chosen=[...$('lessonClasses').querySelectorAll('input:checked')].map(x=>x.value);
