@@ -66,3 +66,17 @@ test('shared interface blocks local records before confirmation',()=>{const html
 
 test('shared deletion uses the authenticated owner and RLS',()=>{const sql=fs.readFileSync('sql/delete-own-class.sql','utf8');assert.match(sql,/security invoker/i);assert.match(sql,/u uuid:=auth.uid\(\)/);assert.match(sql,/where owner=u for update/);assert.match(sql,/where owner=u and revision=rev/);assert.doesNotMatch(sql,/delete\s+from\s+public\./i);assert.match(sql,/Turma possui registros vinculados/)});
 test('both account types use the same online deletion endpoint',()=>{const html=fs.readFileSync('index.html','utf8'),fn=html.split('async function deleteClass(name)')[1].split('function activitySubject(')[0];assert.match(fn,/client.rpc\('eduqr_delete_class'/);assert.doesNotMatch(fn,/EduQRClasses.admin|EduQRClasses.remove\(/);assert.match(fn,/user\?\.id!==owner/)});
+
+const panelHtml=fs.readFileSync('index.html','utf8');
+const refreshSource=panelHtml.split('function refresh(){')[1].split('\n')[0];
+function panelHarness(active){
+ const nodes=Object.fromEntries(['stats','scanSection','rosterSection','openCamera','rosterExport','panelActivity','roster'].map(k=>[k,{hidden:true,disabled:true,value:'',innerHTML:''}]));
+ const rosterRows=active?[{id:'s1',nome:'Aluno concluído'},{id:'s2',nome:'Aluno pendente'}]:[];
+ const c=vm.createContext({$:id=>nodes[id],EduQRActivityFilters:AF,db:{activities:sample},panelFilters:{turma:'1A',subject:'Sociologia',period:'1'},selected:active?'a':'',current:()=>active?sample[0]:null,scanner:null,stop:()=>{},roster:()=>rosterRows,rec:id=>id==='s1'?{date:'2026-12-10',nota:'8'}:null,esc:String});
+ vm.runInContext('function refresh(){'+refreshSource,c);
+ c.refresh();return nodes;
+}
+test('reader and roster visible even before activity selection',()=>{const n=panelHarness(false);assert.equal(n.scanSection.hidden,false);assert.equal(n.rosterSection.hidden,false);assert.equal(n.openCamera.disabled,false);assert.equal(n.rosterExport.disabled,true);assert.match(n.roster.innerHTML,/Selecione uma atividade acima/)});
+test('selected activity restores completed and pending students with grade controls',()=>{const n=panelHarness(true);assert.equal(n.rosterExport.disabled,false);assert.match(n.roster.innerHTML,/Aluno concluído/);assert.match(n.roster.innerHTML,/Aluno pendente/);assert.match(n.roster.innerHTML,/Concluída/);assert.match(n.roster.innerHTML,/Pendente/);assert.match(n.roster.innerHTML,/value="8"/);assert.match(n.stats.innerHTML,/50%/)});
+test('panel renders reader and roster without hidden attribute',()=>{const fn=panelHtml.split('function painel(){')[1].split('\n')[0];assert.match(fn,/<section id="scanSection">/);assert.match(fn,/<section id="rosterSection">/)});
+test('camera without activity guides user rather than opening unsafe scan',async()=>{const msgs=[];let scrolled=false;const source=panelHtml.split('async function startScan(){')[1].split('\n')[0];const c=vm.createContext({user:{id:'teacher'},panelChanging:false,current:()=>null,msg:v=>msgs.push(v),$:()=>({scrollIntoView:()=>{scrolled=true}})});vm.runInContext('async function startScan(){'+source,c);await c.startScan();assert.match(msgs[0],/Selecione uma atividade/);assert.equal(scrolled,true)});
