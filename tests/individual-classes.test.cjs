@@ -34,3 +34,15 @@ test('empty initialized administrator registry stays empty',()=>assert.deepEqual
 test('admin deletion merges without restoring legacy names',()=>{const a=empty(),b={...a,classes:[...R.legacy,'Turma X']},c={...a,classRegistryInitialized:true,classes:R.legacy.filter(n=>n!=='1ª Série A')};const m=ctx.mergeState(a,b,c,R.admin);assert.equal(m.conflicts.length,0);assert.equal(m.value.classRegistryInitialized,true);assert.ok(!R.list(m.value,R.admin).includes('1ª Série A'));assert.ok(R.list(m.value,R.admin).includes('Turma X'))});
 test('admin deletion conflicts with concurrent added student in the deleted class',()=>{const a=empty(),b={...a,classes:R.legacy,students:[{id:'x',turma:'1ª Série A'}]},c={...a,classRegistryInitialized:true,classes:R.legacy.filter(n=>n!=='1ª Série A')};assert.ok(ctx.mergeState(a,b,c,R.admin).conflicts.length)});
 test('backup validates explicit registry flag',()=>{assert.equal(ctx.validateBackup({...empty(),classRegistryInitialized:true,classes:[]},[]),true);assert.equal(ctx.validateBackup({...empty(),classRegistryInitialized:'yes'},[]),false)});
+
+const AF=require('../activity-filters.js');
+const sample=[{id:'a',turma:'1A',disciplina:'Sociologia',bimestre:'1',titulo:'A',data:'2026-01-01'},{id:'b',turma:'1A',disciplina:'Sociologia',bimestre:'2',titulo:'B',data:'2026-05-01'},{id:'c',turma:'2A',disciplina:'Sociologia',bimestre:'1',titulo:'C',data:'2026-02-01'},{id:'d',turma:'1A',disciplina:'Geografia',bimestre:'1',titulo:'D',data:'2026-02-01'}];
+test('activity list stays empty without all three filters',()=>{for(const f of [{},{turma:'1A'},{turma:'1A',subject:'Sociologia'},{turma:'1A',subject:'Sociologia',period:'Todos'}])assert.deepEqual(AF.rows(sample,f),[])});
+test('activities restricted to exact class subject and term',()=>assert.deepEqual(AF.rows(sample,{turma:'1A',subject:'Sociologia',period:'1'}).map(x=>x.id),['a']));
+test('changing term excludes previous selection',()=>assert.equal(AF.selected(sample,{turma:'1A',subject:'Sociologia',period:'2'},'a'),''));
+test('switching class excludes previous selection',()=>assert.equal(AF.selected(sample,{turma:'2A',subject:'Sociologia',period:'1'},'a'),''));
+test('linked discipline and current term default automatically',()=>assert.deepEqual(AF.normalize(sample,['1A','2A'],{turma:'1A'},()=> 'Sociologia','4'),{turma:'1A',subject:'Sociologia',period:'4'}));
+test('saved valid filters and selection are retained',()=>{const f=AF.normalize(sample,['1A'],AF.fromActivity(sample[0]),()=> 'Sociologia','4');assert.equal(AF.selected(sample,f,'a'),'a');assert.equal(f.period,'1')});
+test('deleted class resets selection',()=>{const f=AF.normalize(sample,[],AF.fromActivity(sample[0]),()=> 'Sociologia','4');assert.equal(f.turma,'');assert.equal(AF.selected(sample,f,'a'),'')});
+test('historical discipline remains accessible',()=>{const f=AF.normalize(sample,['1A'],AF.fromActivity(sample[3]),()=> 'Sociologia','4');assert.equal(AF.selected(sample,f,'d'),'d')});
+test('activity helper syntax',()=>new vm.Script(fs.readFileSync('activity-filters.js','utf8')));
