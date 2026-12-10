@@ -46,3 +46,16 @@ test('saved valid filters and selection are retained',()=>{const f=AF.normalize(
 test('deleted class resets selection',()=>{const f=AF.normalize(sample,[],AF.fromActivity(sample[0]),()=> 'Sociologia','4');assert.equal(f.turma,'');assert.equal(AF.selected(sample,f,'a'),'')});
 test('historical discipline remains accessible',()=>{const f=AF.normalize(sample,['1A'],AF.fromActivity(sample[3]),()=> 'Sociologia','4');assert.equal(AF.selected(sample,f,'d'),'d')});
 test('activity helper syntax',()=>new vm.Script(fs.readFileSync('activity-filters.js','utf8')));
+
+const cameraSource=fs.readFileSync('index.html','utf8').split('function centerCameraPreview(')[1].split('async function startScan(')[0];
+function cameraHarness(mobile=true,readyState=1){
+ const queue=[],scrolls=[],listeners={};const instance={};
+ const reader={isConnected:true,querySelector:()=>({readyState,addEventListener:(n,fn)=>listeners[n]=fn}),scrollIntoView:o=>scrolls.push(o)};
+ const c=vm.createContext({window:{matchMedia:()=>({matches:mobile})},requestAnimationFrame:fn=>queue.push(fn),$:()=>reader,page:'Painel',selected:'a',scanGeneration:3,scanner:instance,panelChanging:false});
+ vm.runInContext('function centerCameraPreview('+cameraSource,c);
+ return {c,reader,instance,scrolls,listeners,flush:()=>{while(queue.length)queue.shift()()}};
+}
+test('mobile preview centers after layout',()=>{const h=cameraHarness();h.c.centerCameraPreview(3,'a',h.instance);assert.equal(h.scrolls.length,0);h.flush();assert.equal(h.scrolls.length,1);assert.equal(h.scrolls[0].block,'center')});
+test('desktop preview does not scroll automatically',()=>{const h=cameraHarness(false);h.c.centerCameraPreview(3,'a',h.instance);h.flush();assert.equal(h.scrolls.length,0)});
+test('closed or changed camera does not move page',()=>{const h=cameraHarness();h.c.centerCameraPreview(3,'a',h.instance);h.c.scanGeneration++;h.flush();assert.equal(h.scrolls.length,0)});
+test('late video metadata recenters only while same scan is active',()=>{const h=cameraHarness(true,0);h.c.centerCameraPreview(3,'a',h.instance);h.flush();assert.equal(h.scrolls.length,1);h.listeners.loadedmetadata();h.flush();assert.equal(h.scrolls.length,2);h.c.selected='b';h.listeners.loadedmetadata();h.flush();assert.equal(h.scrolls.length,2)});
