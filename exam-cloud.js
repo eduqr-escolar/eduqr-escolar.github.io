@@ -15,5 +15,6 @@ const ExamCloud=(()=>{
  async function previewBackup(p){const id=await auth(),rows=await allExams();return ExamBackup.plan(p,id,rows.map(x=>x.id))}
  async function importBackup(p){const id=await auth(),plan=await previewBackup(p);let inserted=0,skipped=plan.filter(x=>x.status==='preservada').length;for(const x of plan){if(x.status!=='recuperável')continue;try{await auth();const q=await client.from('eduqr_exams').insert({owner:id,...x.row});if(q.error){if(q.error.code==='23505'){skipped++;continue}throw q.error}inserted++}catch(e){return {inserted,skipped,error:e.message||String(e)}}}return {inserted,skipped,error:null}}
  async function classes(){const id=await auth();return EduQRClasses.cloud(client,id)}
- return {classes,connect,load,saveExam,history,restore,apply,exportBackup,previewBackup,importBackup};
+ async function classState(){const id=await auth();return EduQRClasses.stateCloud(client,id)}
+ return {classState,classes,connect,load,saveExam,history,restore,apply,exportBackup,previewBackup,importBackup};
 })();
