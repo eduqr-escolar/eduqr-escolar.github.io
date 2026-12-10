@@ -4,7 +4,7 @@ let client,user,context=null,rows=[],busy=false,changed=false;
 const controls=['year','class','subject','period','count'];
 function remember(){if(!user)return;try{sessionStorage.setItem('eduqr-notas-ui:'+user.id,JSON.stringify({fields:Object.fromEntries(controls.map(id=>[id,$(id).value])),loaded:!!context}))}catch{}}
 function restoreUI(){try{const p=JSON.parse(sessionStorage.getItem('eduqr-notas-ui:'+user.id)||'null');if(!p)return false;for(const id of controls)if(typeof p.fields?.[id]==='string')$(id).value=id==='count'&&!['2','3'].includes(p.fields[id])?'3':p.fields[id];return p.loaded===true}catch{return false}}
-const classes=[1,2,3].flatMap(n=>Array.from(n===1?'ABCDE':'ABCD',c=>n+'ª Série '+c)).concat('Prova Final');
+let classes=[];
 $('year').value=SchoolCalendar.date().slice(0,4);$('period').value=SchoolCalendar.period();
 $('class').replaceChildren(new Option('Selecione',''),...classes.map(t=>new Option(t,t)));
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -32,5 +32,5 @@ function printReport(){if(busy||!user||!context||context.period!=='annual'||$('r
 $('printReport').onclick=printReport;
 
 $('exportGrades').onclick=exportGrades;$('clearGrades').onclick=clearGrades;$('load').onclick=load;$('save').onclick=()=>action('save');$('publish').onclick=()=>action('publish');$('unpublish').onclick=()=>action('unpublish');
-(async()=>{try{const c=window.EDUQR_CONFIG;client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});const {data,error}=await client.auth.getUser();if(error||!data.user)throw Error('Entre primeiro no portal do professor.');user=data.user;EduQRSubjects.configure($('subject'),user.id);$('controls').hidden=false;say('Sessão autenticada. Selecione os filtros.');const resume=restoreUI();if(user.id===EduQRSubjects.admin)$('subject').value=EduQRSubjects.fixed;if(resume&&$('subject').value)await load();client.auth.onAuthStateChange((event,session)=>{if(!session||session.user.id!==user.id){clear();$('controls').hidden=true;say('Sessão encerrada. Volte ao portal do professor.')}})}catch(e){say(e.message||'Acesso indisponível.')}})();
+(async()=>{try{const c=window.EDUQR_CONFIG;client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});const {data,error}=await client.auth.getUser();if(error||!data.user)throw Error('Entre primeiro no portal do professor.');user=data.user;classes=await EduQRClasses.cloud(client,user.id);$('class').replaceChildren(new Option('Selecione',''),...classes.map(t=>new Option(t,t)));EduQRSubjects.configure($('subject'),user.id);$('controls').hidden=false;say('Sessão autenticada. Selecione os filtros.');const resume=restoreUI();if(user.id===EduQRSubjects.admin)$('subject').value=EduQRSubjects.fixed;if(resume&&$('subject').value)await load();client.auth.onAuthStateChange((event,session)=>{if(!session||session.user.id!==user.id){clear();$('controls').hidden=true;say('Sessão encerrada. Volte ao portal do professor.')}})}catch(e){say(e.message||'Acesso indisponível.')}})();
 })();
