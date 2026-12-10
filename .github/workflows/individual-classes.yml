@@ -1,7 +1,7 @@
 name: Testes de turmas individuais
 on:
   push:
-    branches: [eduqr72-turmas-individuais]
+    branches: [eduqr72-turmas-individuais, eduqr72-turma-disciplina]
   pull_request:
     branches: [main]
 permissions:
