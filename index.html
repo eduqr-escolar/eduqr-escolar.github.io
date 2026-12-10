@@ -20,9 +20,9 @@ function createClass(e){e.preventDefault();if(!user)return;try{const old=db,next
 function bindClass(name){if(!user)return;const value=$('classSubject').value;if(!value){msg('Selecione a disciplina no campo acima e clique em Definir disciplina.');$('classSubject').focus();return}if(!confirm('Vincular '+value+' à turma '+name+'? Os registros anteriores manterão suas disciplinas.'))return;try{const old=db;db=EduQRClasses.bind(db,user.id,name,value);if(!save()){db=old;return}render();msg('Disciplina vinculada. Registros anteriores preservados.')}catch(e){msg(e.message)}}
 async function deleteAdminClass(name){
  if(!user||user.id!==EduQRClasses.admin||busy||dirty||!navigator.onLine){msg('Sincronize os dados e conecte-se à internet antes de excluir.');return}
+ if(EduQRClasses.referenced(db,name)){msg('Turma possui estudantes, atividades ou itens na lixeira. Exclusão bloqueada.');return}
  const owner=user.id,rev=revision;
- if(!confirm('Excluir definitivamente a turma "'+name+'", seus estudantes, atividades, notas, avaliações e acessos QR vinculados? Esta operação não poderá ser desfeita pelo aplicativo. Exporte um backup antes de continuar, se necessário.'))return;
- if(prompt('Para confirmar a exclusão definitiva, digite EXCLUIR:')!=='EXCLUIR'){msg('Exclusão cancelada.');return}
+ if(!confirm('Excluir a turma vazia "'+name+'"? Nenhum registro escolar será removido.'))return;
  busy=true;$('view').inert=true;$('nav').inert=true;status('Excluindo turma...');
  let committed=false;
  try{
@@ -33,7 +33,7 @@ async function deleteAdminClass(name){
   if(studentFilter===name)studentFilter='';if(filterTurma===name)filterTurma='';if(selected&&!db.activities.some(a=>a.id===selected))selected='';
   for(const id of ['ct','rt','it'])if(uiPrefs[id]===name)delete uiPrefs[id];
   localStorage.setItem(activeKey,JSON.stringify(db));localStorage.setItem(activeKey+':base',JSON.stringify(base));localStorage.setItem(activeKey+':rev',String(revision));localStorage.removeItem(activeKey+':dirty');
-  render();status('Sincronizado · '+new Date().toLocaleTimeString('pt-BR'));msg('Turma excluída. '+q.data.students+' estudante(s), '+q.data.activities+' atividade(s), '+q.data.grades+' registro(s) de notas e '+q.data.exams+' avaliação(ões) removidos.');
+  render();status('Sincronizado · '+new Date().toLocaleTimeString('pt-BR'));msg('Turma vazia excluída. Nenhum registro escolar foi removido.');
  }catch(e){if(committed){render();status('Exclusão confirmada online; recarregue para atualizar o armazenamento local.');msg('Turma excluída online. Recarregue a página.')}else{status('Exclusão não confirmada. Sincronize antes de tentar novamente.');msg(e.message||'Não foi possível excluir a turma.')}}
  finally{busy=false;$('view').inert=false;$('nav').inert=false}
 }
