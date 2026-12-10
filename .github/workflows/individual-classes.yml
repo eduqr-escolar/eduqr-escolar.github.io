@@ -1,7 +1,7 @@
 name: Testes de turmas individuais
 on:
   push:
-    branches: [eduqr72-turmas-individuais, eduqr72-turma-disciplina, eduqr72-admin-excluir-turmas, eduqr72-filtros-painel, eduqr72-camera-centralizada, eduqr72-proteger-turmas-admin, eduqr72-proteger-turmas-professores, eduqr72-restaurar-leitor-painel]
+    branches: [eduqr72-turmas-individuais, eduqr72-turma-disciplina, eduqr72-admin-excluir-turmas, eduqr72-filtros-painel, eduqr72-camera-centralizada, eduqr72-proteger-turmas-admin, eduqr72-proteger-turmas-professores, eduqr72-restaurar-leitor-painel, eduqr72-registro-aulas]
   pull_request:
     branches: [main]
 permissions:
