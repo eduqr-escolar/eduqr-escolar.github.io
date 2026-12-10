@@ -1,0 +1,53 @@
+/* EduQR 7.2: visual refresh; no external dependencies. */
+@media screen {
+:root{--eduqr-navy:#173b58;--eduqr-deep:#051941;--eduqr-bg:#f1f5f9;--eduqr-border:#dce5ed;--eduqr-muted:#52677b}
+body{background:var(--eduqr-bg);color:var(--eduqr-navy);line-height:1.45}
+header{background:linear-gradient(120deg,var(--eduqr-deep),var(--eduqr-navy));padding:16px max(16px,calc((100% - 1100px)/2));font-size:13px;color:#e2e8f0}
+header .brand-lockup{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+header .brand-lockup img{width:52px;height:52px;object-fit:contain;flex:none}
+header h1{font-size:clamp(22px,4vw,28px);letter-spacing:-.035em;color:white;line-height:1.15}
+header [data-eduqr-version]{color:#cbd5e1;font-size:12px;margin:3px 0 0}
+main{max-width:1124px;padding:14px 12px 28px}
+section{border:1px solid var(--eduqr-border);border-radius:16px;padding:18px;margin:0 0 12px;box-shadow:0 2px 8px #173b5808;min-width:0}
+h2{font-size:18px;letter-spacing:-.02em;line-height:1.3;margin-bottom:14px}
+label{font-size:14px;font-weight:600}
+input,select,textarea,button{border-radius:10px;border-color:#becddb}
+input,select,textarea{background:#fff;color:var(--eduqr-navy)}
+button{font-weight:600;transition:background-color .12s,border-color .12s}
+button.alt{border-color:var(--eduqr-border)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #458bc2;outline-offset:2px}
+#cloud{padding:14px 16px}
+#cloud:has(#cloudActions:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+#cloud:has(#cloudActions:not([hidden])) h2{grid-column:1/-1;margin:0;font-size:14px;color:var(--eduqr-muted)}
+#cloudActions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#cloudActions .teacher-account{flex:1 1 210px;min-width:0;margin:0;overflow-wrap:anywhere}
+#teacherIdentity{font-size:17px;color:var(--eduqr-deep)}
+#cloudActions button{font-size:13px;min-height:44px;margin:0}
+#cloudStatus{font-size:13px;margin:2px 0;color:var(--eduqr-muted);overflow-wrap:anywhere}
+nav{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;background:var(--eduqr-bg);padding:4px 0 12px}
+nav:empty{display:none}
+nav button{min-height:82px;padding:10px 5px;border-radius:13px;border:1px solid var(--eduqr-border);box-shadow:0 2px 4px #173b5808;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+nav button svg{width:24px;height:24px;flex:none}
+nav button[aria-current="page"]{border-color:var(--eduqr-navy);background:var(--eduqr-navy);color:white}
+nav button.alt{background:#fff;color:var(--eduqr-navy)}
+#panelChoices .activity-filters{gap:12px}
+#stats{margin-top:14px}
+#stats .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#stats .stat{background:#f1f5f9;color:var(--eduqr-navy);border:1px solid #e2e8f0;border-radius:12px;padding:12px;font-size:13px;font-weight:600}
+#stats .stat:nth-child(2){background:#f0fdf4;color:#166534;border-color:#d1e9d9}
+#stats .stat:nth-child(3){background:#fffbeb;color:#92400e;border-color:#f4e5ba}
+#stats .stat b{font-size:27px;line-height:1.2;margin-top:5px;font-variant-numeric:tabular-nums}
+#stats p,#roster p{color:var(--eduqr-muted);font-size:14px}
+#openCamera{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:11px 18px}
+#openCamera svg{flex:none}
+#scanSection label{display:flex;align-items:center;gap:8px;font-weight:400}
+#scanSummary{font-size:13px;color:var(--eduqr-muted)}
+#reader:empty{display:none}
+#roster .line{border-color:#e2e8f0;gap:10px;padding:12px 0}
+#roster .line button{min-height:44px}
+#roster .line small.ok{color:#166534}
+#roster .line span{overflow-wrap:anywhere}
+@media(max-width:1000px){nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:640px){header{padding:12px 14px}header .brand-lockup img{width:46px;height:46px}main{padding:10px 10px 20px}section{padding:14px;border-radius:14px}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:static}nav button{min-height:70px;font-size:12px;padding:8px 4px}#cloud:has(#cloudActions:not([hidden])){grid-template-columns:1fr}#cloudActions .teacher-account{flex-basis:100%}#stats .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#openCamera{width:100%;min-height:54px}#scanSection>button.alt{width:100%}#panelChoices .activity-filters{gap:4px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+}
