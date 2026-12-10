@@ -1,6 +1,7 @@
 function validateBackup(d,turmas){
  const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x), str=x=>typeof x==='string', id=x=>str(x)&&/^[a-zA-Z0-9-]{1,100}$/.test(x)&&!['constructor','prototype'].includes(x), date=x=>str(x)&&Number.isFinite(Date.parse(x));
  if(!obj(d)||!Array.isArray(d.students)||!Array.isArray(d.activities)||!obj(d.records))return false;
+ if(d.lessons!==undefined&&(!Array.isArray(d.lessons)||typeof EduQRLessons==='undefined'||!d.lessons.every(EduQRLessons.valid)||new Set(d.lessons.map(r=>r.id)).size!==d.lessons.length))return false;
  if(d.classRegistryInitialized!==undefined&&typeof d.classRegistryInitialized!=='boolean')return false;
  if(d.classes!==undefined&&(!Array.isArray(d.classes)||d.classes.some(x=>typeof EduQRClasses!=='undefined'?!EduQRClasses.valid(x):!turmas.includes(x))||new Set(d.classes).size!==d.classes.length))return false;
  if(d.classSubjects!==undefined&&(!Array.isArray(d.classSubjects)||d.classSubjects.some(r=>!obj(r)||!str(r.name)||!str(r.subject)||!r.subject.trim()||r.subject.length>100||!(d.classes||[]).includes(r.name))||new Set(d.classSubjects.map(r=>r.name)).size!==d.classSubjects.length))return false;
