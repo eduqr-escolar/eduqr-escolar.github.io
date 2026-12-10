@@ -7,6 +7,7 @@ const EduQRNavIcons={
  "Correção de provas":'<path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/>',
  "Notas":'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h2M14 18h2"/>',
  "Relatórios":'<rect x="3" y="13" width="4" height="8" rx="1"/><rect x="10" y="3" width="4" height="18" rx="1"/><rect x="17" y="8" width="4" height="13" rx="1"/>',
+ "Registro de aulas":'<path d="M4 3h7a3 3 0 0 1 3 3v15a4 4 0 0 0-4-2H4zM14 6a3 3 0 0 1 3-3h3v16h-3a4 4 0 0 0-3 2"/>',
  "Configurações":'<path d="m10 3-.7 2.2-2 .9-2.1-.9-2 3.4 1.6 1.5v2.8l-1.6 1.5 2 3.4 2.1-.9 2 .9.7 2.2h4l.7-2.2 2-.9 2.1.9 2-3.4-1.6-1.5v-2.8l1.6-1.5-2-3.4-2.1.9-2-.9L14 3z"/><circle cx="12" cy="12" r="3"/>'
 };
 function eduqrNavIcon(name){return '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(EduQRNavIcons[name]||'')+'</svg>'}

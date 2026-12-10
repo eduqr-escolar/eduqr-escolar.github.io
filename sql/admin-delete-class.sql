@@ -26,6 +26,7 @@ begin
  if exists(select 1 from jsonb_array_elements(coalesce(old_state->'students','[]'::jsonb)) a where a->>'turma'=p_name)
  or exists(select 1 from jsonb_array_elements(coalesce(old_state->'activities','[]'::jsonb)) a where a->>'turma'=p_name)
  or exists(select 1 from jsonb_each(coalesce(old_state->'trash','{}'::jsonb)) t where t.value->'item'->>'turma'=p_name)
+ or exists(select 1 from jsonb_array_elements(coalesce(old_state->'lessons','[]'::jsonb)) l where (l->'classes') ? p_name)
  or exists(select 1 from public.eduqr_exams where owner=u and config->>'turma'=p_name)
  then raise exception 'Turma possui registros vinculados. Exclusão bloqueada.'; end if;
  next_state:=old_state||jsonb_build_object(
