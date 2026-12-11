@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #teacherIdentity{font-size:17px;color:var(--eduqr-deep)}
 #cloudActions button{font-size:13px;min-height:44px;margin:0}
 #cloudStatus{font-size:13px;margin:2px 0;color:var(--eduqr-muted);overflow-wrap:anywhere}
-nav{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;background:var(--eduqr-bg);padding:4px 0 12px}
+nav{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;background:var(--eduqr-bg);padding:4px 0 12px}
 nav:empty{display:none}
 nav button{min-height:82px;padding:10px 5px;border-radius:13px;border:1px solid var(--eduqr-border);box-shadow:0 2px 4px #173b5808;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
 nav button svg{width:24px;height:24px;flex:none}
@@ -52,5 +52,7 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 @media(max-width:1000px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){header{padding:12px 14px}header .brand-lockup img{width:46px;height:46px}main{padding:10px 10px 20px}section{padding:14px;border-radius:14px}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:static}nav button{min-height:70px;font-size:12px;padding:8px 4px}#cloud:has(#cloudActions:not([hidden])){grid-template-columns:1fr}#cloudActions .teacher-account{flex-basis:100%}#stats .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#openCamera{width:100%;min-height:54px}#scanSection>button.alt{width:100%}#panelChoices .activity-filters{gap:4px}}
 .panel-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px}.panel-tabs button{margin:0;min-height:48px;font-size:14px}.panel-tabs button[aria-pressed="true"]{background:#173b58;color:white}#reportTable td,#reportTable th{white-space:nowrap}#reportTable td:first-child{white-space:normal;min-width:140px}@media(max-width:640px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav button{font-size:11px}.panel-tabs button{font-size:12px;padding:8px 5px}}
+.class-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1000px){nav button:last-child{grid-column:span 2}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 }
