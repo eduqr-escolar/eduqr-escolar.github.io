@@ -1,7 +1,7 @@
 name: Testes de turmas individuais
 on:
   push:
-    branches: [eduqr72-turmas-individuais, eduqr72-turma-disciplina, eduqr72-admin-excluir-turmas, eduqr72-filtros-painel, eduqr72-camera-centralizada, eduqr72-proteger-turmas-admin, eduqr72-proteger-turmas-professores, eduqr72-restaurar-leitor-painel, eduqr72-registro-aulas, eduqr72-tipos-aulas, eduqr72-grupos-series, eduqr72-icone-celular, eduqr72-ordem-menu, eduqr72-design-painel, eduqr72-bloquear-professores, eduqr72-corrigir-leitor-mobile, eduqr72-relatorios-painel, eduqr72-cartoes-em-turmas, eduqr72-camera-gabarito, eduqr72-qr-hibrido]
+    branches: [eduqr72-turmas-individuais, eduqr72-turma-disciplina, eduqr72-admin-excluir-turmas, eduqr72-filtros-painel, eduqr72-camera-centralizada, eduqr72-proteger-turmas-admin, eduqr72-proteger-turmas-professores, eduqr72-restaurar-leitor-painel, eduqr72-registro-aulas, eduqr72-tipos-aulas, eduqr72-grupos-series, eduqr72-icone-celular, eduqr72-ordem-menu, eduqr72-design-painel, eduqr72-bloquear-professores, eduqr72-corrigir-leitor-mobile, eduqr72-relatorios-painel, eduqr72-cartoes-em-turmas, eduqr72-camera-gabarito, eduqr72-qr-hibrido, eduqr72-atualizar-app]
   pull_request:
     branches: [main]
 permissions:
