@@ -53,8 +53,21 @@ function qrRegion(image,cx,cy,radius){
  for(let j=0;j<h;j++){const start=((y+j)*image.width+x)*4;data.set(image.data.subarray(start,start+w*4),j*w*4)}
  return {data,width:w,height:h,x,y};
 }
-function decodeQRRegion(image,region,code){
- const q=jsQR(region.data,region.width,region.height,{inversionAttempts:'dontInvert'});if(q?.data!==code||!q.location)return null;
+function contrastQR(region){
+ const histogram=new Uint32Array(256),data=region.data,n=region.width*region.height;
+ for(let i=0;i<data.length;i+=4)histogram[(data[i]*77+data[i+1]*150+data[i+2]*29)>>8]++;
+ let lo=0,hi=255,a=0,b=0;const cut=Math.max(1,Math.floor(n*.04));
+ while(lo<255&&(a+=histogram[lo])<cut)lo++;
+ while(hi>0&&(b+=histogram[hi])<cut)hi--;
+ if(hi-lo<12||hi-lo>180)return null;
+ const out=new Uint8ClampedArray(data.length),gain=255/(hi-lo);
+ for(let i=0;i<data.length;i+=4){const v=(((data[i]*77+data[i+1]*150+data[i+2]*29)>>8)-lo)*gain;out[i]=out[i+1]=out[i+2]=v;out[i+3]=255}
+ return out;
+}
+function decodeQRRegion(image,region,code,enhance=false){
+ let q=jsQR(region.data,region.width,region.height,{inversionAttempts:'dontInvert'});
+ if(q?.data!==code&&enhance){const adjusted=contrastQR(region);if(adjusted)q=jsQR(adjusted,region.width,region.height,{inversionAttempts:'dontInvert'})}
+if(q?.data!==code||!q.location)return null;
  const location={};for(const [key,p] of Object.entries(q.location))location[key]=p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?{x:p.x+(region.x||0),y:p.y+(region.y||0)}:p;
  return {...q,location};
 }
@@ -62,19 +75,24 @@ function locateExamQR(image,code,hint=null,previous=null,full=true){
  const regions=[];
  if(previous?.length===4&&previous.every(p=>p.every(Number.isFinite))){const xs=previous.map(p=>p[0]),ys=previous.map(p=>p[1]);regions.push(qrRegion(image,(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,Math.max(40,Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*1.15)))}
  if(hint)regions.push(qrRegion(image,hint.x,hint.y,Math.max(48,hint.size*1.35)));
- for(const region of regions){if(!region)continue;const q=decodeQRRegion(image,region,code);if(q)return q}
+ for(const region of regions){if(!region)continue;const q=decodeQRRegion(image,region,code,full);if(q)return q}
  return full?decodeQRRegion(image,image,code):null;
 }
 function findQRMarkers(image,f,code,hint=null,previous=null,full=true){
  const qr=locateExamQR(image,code,hint,previous,full);if(qr?.data!==code)return {found:null,identified:false};
  const corners=['topLeftCorner','topRightCorner','bottomRightCorner','bottomLeftCorner'].map(key=>[qr.location?.[key]?.x,qr.location?.[key]?.y]);const outline=corners.every(p=>p.every(Number.isFinite))?corners:null;const p=qrMarkerPrediction(qr,f,image.width,image.height,code);if(!p)return {found:null,identified:true,outline};
- const found=p.expected.map((q,i)=>alignedMarkers(image,[q],p.scales[i],Math.max(12,p.scales[i]*3.2))?.[0]);
+ const found=p.expected.map((q,i)=>{const size=p.scales[i],tolerance=Math.max(12,size*3.2);return alignedMarkers(image,[q],size,tolerance)?.[0]||alignedMarkers(image,[q],size,tolerance,markerThreshold(image,q,size))?.[0]});
  return {found:found.every(Boolean)&&new Set(found.map(p=>p.join(','))).size===4?found:null,identified:true,outline};
 }
-function alignedMarkers(image,expected,size,tolerance){
+function markerThreshold(image,point,size){
+ const r=qrRegion(image,point[0],point[1],Math.max(12,size*3));if(!r)return 330;
+ let min=765,max=0;for(let i=0;i<r.data.length;i+=4){const v=r.data[i]+r.data[i+1]+r.data[i+2];min=Math.min(min,v);max=Math.max(max,v)}
+ return max-min<75?330:Math.max(180,Math.min(570,min+(max-min)*.40));
+}
+function alignedMarkers(image,expected,size,tolerance,threshold=330){
  const {width:w,height:h,data}=image;if(!Number.isFinite(size)||size<5||![1,4].includes(expected.length))return null;
  const out=[];for(const [cx,cy] of expected){const reach=Math.ceil(tolerance+size*.9),x0=Math.max(0,Math.floor(cx-reach)),y0=Math.max(0,Math.floor(cy-reach)),x1=Math.min(w,Math.ceil(cx+reach+1)),y1=Math.min(h,Math.ceil(cy+reach+1)),rw=x1-x0,rh=y1-y0;if(rw<1||rh<1)return null;
- const seen=new Uint8Array(rw*rh),q=new Int32Array(rw*rh);let best=null,dist=Infinity;const dark=i=>{const p=((y0+Math.floor(i/rw))*w+x0+i%rw)*4;return data[p]+data[p+1]+data[p+2]<330};
+ const seen=new Uint8Array(rw*rh),q=new Int32Array(rw*rh);let best=null,dist=Infinity;const dark=i=>{const p=((y0+Math.floor(i/rw))*w+x0+i%rw)*4;return data[p]+data[p+1]+data[p+2]<threshold};
  for(let i=0;i<seen.length;i++){if(seen[i]||!dark(i))continue;seen[i]=1;q[0]=i;let a=0,b=1,l=rw,t=rh,r=0,bot=0,sx=0,sy=0;while(a<b){const k=q[a++],x=k%rw,y=Math.floor(k/rw);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);bot=Math.max(bot,y);sx+=x;sy+=y;for(const j of [x?k-1:-1,x<rw-1?k+1:-1,y?k-rw:-1,y<rh-1?k+rw:-1])if(j>=0&&!seen[j]&&dark(j)){seen[j]=1;q[b++]=j}}
  const bw=r-l+1,bh=bot-t+1,px=x0+sx/b,py=y0+sy/b,d=Math.hypot(px-cx,py-cy);if(l===0||t===0||r===rw-1||bot===rh-1||bw<size*.45||bh<size*.45||bw>size*1.9||bh>size*1.9||bw/bh<.65||bw/bh>1.5||b/(bw*bh)<.65||d>tolerance)continue;if(d<dist){best=[px,py];dist=d}}
  if(!best)return null;out.push(best)}return out
@@ -90,9 +108,9 @@ function cameraOverlay(state,qrPoints=null,markers=null,k=1){
  const valid=p=>Array.isArray(p)&&p.length===4&&p.every(q=>q.length===2&&q.every(Number.isFinite))&&Number.isFinite(k)&&k>0;
  for(const [el,p] of [[polygon,qrPoints],[border,markers]]){if(!el)continue;el.setAttribute('points',valid(p)?p.map(([x,y])=>(x/k)+','+(y/k)).join(' '):'');}
 }
-function autoTick(){const v=$('camera'),g=guideBounds;if(!stream||busy||reading||!exam||!g||!v.videoWidth||v.readyState<2||document.hidden||!autoCanvas)return;if(v.currentTime===autoFrameTime)return;autoFrameTime=v.currentTime;try{const f=ExamCompact.geometry(exam.n),k=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight));const aw=Math.round(v.videoWidth*k),ah=Math.round(v.videoHeight*k);if(autoCanvas.width!==aw||autoCanvas.height!==ah){autoCanvas.width=aw;autoCanvas.height=ah}const ctx=autoCanvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,autoCanvas.width,autoCanvas.height);const image=ctx.getImageData(0,0,autoCanvas.width,autoCanvas.height),sx=g.width/f.width,sy=g.height/f.height,expected=f.markers.map(([x,y])=>[(g.left+x*sx)*k,(g.top+y*sy)*k]),size=20*sx*k,tol=Math.max(8,size*1.8);const now=performance.now();if(now-autoQRAt>=140){autoQRAt=now;const full=now-autoFullAt>=650;if(full)autoFullAt=now;autoQRFound=findQRMarkers(image,f,ExamCompact.code(exam.n),{x:(g.left+400*sx)*k,y:(g.top+80*sy)*k,size:120*sx*k},autoQRFound?.outline,full)}const hybrid=autoQRFound?.found;let found=null;if(hybrid)found=hybrid;if(!found)found=alignedMarkers(image,expected,size,tol);
+function autoTick(){const v=$('camera'),g=guideBounds;if(!stream||busy||reading||!exam||!g||!v.videoWidth||v.readyState<2||document.hidden||!autoCanvas)return;if(v.currentTime===autoFrameTime)return;autoFrameTime=v.currentTime;try{const f=ExamCompact.geometry(exam.n),k=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight));const aw=Math.round(v.videoWidth*k),ah=Math.round(v.videoHeight*k);if(autoCanvas.width!==aw||autoCanvas.height!==ah){autoCanvas.width=aw;autoCanvas.height=ah}const ctx=autoCanvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,autoCanvas.width,autoCanvas.height);const image=ctx.getImageData(0,0,autoCanvas.width,autoCanvas.height),sx=g.width/f.width,sy=g.height/f.height,expected=f.markers.map(([x,y])=>[(g.left+x*sx)*k,(g.top+y*sy)*k]),size=20*sx*k,tol=Math.max(8,size*1.8);const now=performance.now();let fresh=false;if(now-autoQRAt>=140){fresh=true;autoQRAt=now;const full=now-autoFullAt>=650;if(full)autoFullAt=now;autoQRFound=findQRMarkers(image,f,ExamCompact.code(exam.n),{x:(g.left+400*sx)*k,y:(g.top+80*sy)*k,size:120*sx*k},autoQRFound?.outline,full)}const hybrid=autoQRFound?.found;let found=null;if(hybrid){if(fresh)found=hybrid;else{const localSize=Math.hypot(hybrid[0][0]-hybrid[1][0],hybrid[0][1]-hybrid[1][1])*20/760;found=alignedMarkers(image,hybrid,localSize,Math.max(8,localSize*1.5))}}if(!found)found=alignedMarkers(image,expected,size,tol);
  if(!found){autoLast=null;autoSince=0;cameraOverlay(autoQRFound?.identified?'found':'search',autoQRFound?.outline,null,k);cameraMessage(autoQRFound?.identified?'QR Code localizado. Mostre o gabarito inteiro, incluindo as bordas.':'Aponte para o QR Code central, mantendo todo o gabarito visível.');$('cameraGuide').classList.remove('aligned');return}
- if(!stableAlignment(autoLast,found,Math.max(3,size*.40)))autoSince=now;autoLast=found;cameraOverlay(autoQRFound?.identified?'found':'search',autoQRFound?.outline,found,k);cameraMessage('Gabarito localizado. Mantenha o celular firme.');if(now-autoSince<220||now-autoAttempt<350)return;autoAttempt=now;
+ if(!stableAlignment(autoLast,found,Math.max(3,size*.40)))autoSince=now;autoLast=found;cameraOverlay('ready',autoQRFound?.outline,found,k);cameraMessage('Gabarito localizado. Mantenha o celular firme.');if(now-autoSince<220||now-autoAttempt<350)return;autoAttempt=now;
  const normalized=ExamAlign.warp(image,found,f),qr=locateExamQR(normalized,ExamCompact.code(exam.n),{x:400,y:80,size:120},null,true);if(qr?.data!==ExamCompact.code(exam.n)){cameraMessage('Alinhado. Melhore a iluminação ou a nitidez do QR Code.');return}
  const marks=ExamCompact.read(normalized,exam.n);cameraOverlay('capture',autoQRFound?.outline,found,k);if(!cards.has(cameraStudent)||results.has(cameraStudent)||$('studentChoice').value!==cameraStudent)throw Error('Estudante alterado.');$('cameraHint').textContent='Capturando automaticamente...';const sid=cameraStudent;resetSource();source=image;points=found;sourceExam=exam.id;sourceStudent=sid;$('discardPhoto').hidden=false;showRecognition(normalized,marks);stopCamera();scorePreview()
  }catch(e){autoLast=null;autoSince=0;$('cameraHint').textContent='Ajuste a posição ou use Capturar manualmente.';cameraOverlay('search')}}
