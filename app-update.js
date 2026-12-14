@@ -4,7 +4,7 @@ const status=document.getElementById('appUpdateStatus');
 const say=t=>{status.textContent=t};
 let updating=false;
 function blocked(){const page=location.pathname;
- if(page.endsWith('/provas.html'))return typeof busy!=='undefined'&&(busy||reading||stream||source||launchPending.size||$('editPanel')&&!$('editPanel').hidden);
+ if(page.endsWith('/provas.html'))return typeof busy!=='undefined'&&(busy||reading||(typeof keyLibraryBusy!=='undefined'&&keyLibraryBusy)||stream||source||launchPending.size||$('editPanel')&&!$('editPanel').hidden);
  if(page.endsWith('/notas.html'))return typeof busy!=='undefined'&&(busy||changed);
  return typeof busy!=='undefined'&&(busy||dirty||scanner||scanOpening||panelChanging||portalBusy);
 }
