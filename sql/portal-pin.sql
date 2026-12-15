@@ -50,3 +50,60 @@ update public.eduqr_portal_access set failed_attempts=v_attempts,locked_until=ca
 return false;
 end $$;
 revoke all on function eduqr_private.portal_verify(uuid,text,text) from public,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.eduqr_portal_manage(p_student text, p_hash text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_owner uuid:=auth.uid();
+begin
+ if v_owner is null or not eduqr_private.teacher_allowed() then raise exception 'Acesso bloqueado ou sessão inválida' using errcode='42501'; end if;
+ if p_hash is null then delete from public.eduqr_portal_access where owner=v_owner and student_id=p_student; return true; end if;
+ if p_hash !~ '^[0-9a-f]{64}$' then raise exception 'Invalid hash'; end if;
+ if not exists(select 1 from public.eduqr_state s cross join lateral pg_catalog.jsonb_array_elements(s.payload->'students') x where s.owner=v_owner and x->>'id'=p_student) then return false; end if;
+ insert into public.eduqr_portal_access(owner,student_id,code_hash) values(v_owner,p_student,p_hash) on conflict(owner,student_id) do update set code_hash=excluded.code_hash,pin_mode=false,failed_attempts=0,locked_until=null;
+ return true;
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.eduqr_portal_read(p_owner uuid, p_student text, p_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_payload jsonb; v_student jsonb; v_activities jsonb;
+begin
+ if not eduqr_private.portal_verify(p_owner,p_student,p_code) then return null; end if;
+ select s.payload into v_payload from public.eduqr_portal_access a join public.eduqr_state s on s.owner=a.owner
+ where a.owner=p_owner and a.student_id=p_student;
+ if v_payload is null then return null; end if;
+ select x into v_student from pg_catalog.jsonb_array_elements(v_payload->'students') x where x->>'id'=p_student limit 1;
+ if v_student is null then return null; end if;
+ select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+  'titulo',a->>'titulo','disciplina',a->>'disciplina','bimestre',a->>'bimestre','data',a->>'data',
+  'concluida', (v_payload->'records') ? ((a->>'id')||'|'||p_student),
+  'nota', (v_payload->'records'->((a->>'id')||'|'||p_student))->>'nota',
+  'conclusao', (v_payload->'records'->((a->>'id')||'|'||p_student))->>'date'
+ ) order by a->>'data',a->>'titulo'),'[]'::jsonb) into v_activities
+ from pg_catalog.jsonb_array_elements(v_payload->'activities') a where a->>'turma'=v_student->>'turma';
+ return pg_catalog.jsonb_build_object('nome',v_student->>'nome','turma',v_student->>'turma','atividades',v_activities);
+end; $function$
+;
+CREATE OR REPLACE FUNCTION public.eduqr_grades_read(p_owner uuid, p_student text, p_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare outdata jsonb;
+begin
+ if not eduqr_private.portal_verify(p_owner,p_student,p_code) then return null; end if;
+ if not exists(select 1 from public.eduqr_portal_access a join public.eduqr_state s on s.owner=a.owner
+ where a.owner=p_owner and a.student_id=p_student
+ and exists(select 1 from pg_catalog.jsonb_array_elements(s.payload->'students') x where x->>'id'=p_student)) then return null; end if;
+ select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('year',g.year,'subject',g.subject,'notes',g.published) order by g.year desc,g.subject),'[]'::jsonb) into outdata
+ from public.eduqr_grades g where g.owner=p_owner and g.student_id=p_student and g.published is not null;
+ return outdata;
+end; $function$
+;
