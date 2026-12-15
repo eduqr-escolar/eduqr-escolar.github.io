@@ -1,25 +1,25 @@
-/* Tema 5: acabamento exclusivamente visual, sem alterar layout, câmera ou impressão. */
+/* Tema 1 (Azul institucional): acabamento exclusivamente visual, sem alterar layout, câmera ou impressão. */
 @media screen {
-:root{--eduqr-navy:#134e4a;--eduqr-deep:#172554;--eduqr-bg:#edf5f8;--eduqr-border:#d6e6e8;--eduqr-muted:#52677b;--eduqr-accent:#0f766e}
+:root{--eduqr-navy:#173b58;--eduqr-deep:#173b58;--eduqr-bg:#eff4f9;--eduqr-border:#d6e1ec;--eduqr-muted:#52677b;--eduqr-accent:#2563eb}
 body{background:var(--eduqr-bg);color:var(--eduqr-navy)}
-header{background:linear-gradient(120deg,#172554 0%,#134e6f 50%,#0f766e 100%);color:#fff}
+header{background:#173b58;color:#fff}
 header h1,header a{color:#fff}
-header [data-eduqr-version]{color:#ccfbf1}
-header small{color:#e0f2f1}
-main section{background:#fff;border-radius:16px;box-shadow:0 3px 14px #134e4a0c}
-input,select,textarea{background:#fff;color:#134e4a;border-color:#bfd6d7;border-radius:10px}
+header [data-eduqr-version]{color:#dbeafe}
+header small{color:#e0eaf4}
+main section{background:#fff;border-radius:16px;box-shadow:0 3px 14px #173b580c}
+input,select,textarea{background:#fff;color:#173b58;border-color:#b8c8d6;border-radius:10px}
 button{border-radius:10px}
 button:not(.alt):not(.secondary):not(.danger):not(:disabled){background-color:var(--eduqr-accent);border-color:var(--eduqr-accent);color:#fff}
-button.alt,button.secondary{background:#e0f2f1;color:#134e4a;border-color:#c5e4e1}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0d9488;outline-offset:2px}
+button.alt,button.secondary{background:#e0eaf4;color:#173b58;border-color:#c5d7ed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 nav{background:var(--eduqr-bg)}
-nav button.alt{background:#fff;color:#0f766e;border-color:#d6e6e8}
-nav button[aria-current="page"],.panel-tabs button[aria-pressed="true"]{background:#0f766e;color:#fff;border-color:#0f766e}
-#teacherIdentity{color:#172554}
-#stats .stat{background:#eef7f7;border-color:#d6e6e8}
+nav button.alt{background:#fff;color:#2563eb;border-color:#d6e1ec}
+nav button[aria-current="page"],.panel-tabs button[aria-pressed="true"]{background:#2563eb;color:#fff;border-color:#2563eb}
+#teacherIdentity{color:#173b58}
+#stats .stat{background:#eff4f9;border-color:#d6e1ec}
 #stats .stat:nth-child(2){background:#f0fdf4;color:#166534;border-color:#d1e9d9}
 #stats .stat:nth-child(3){background:#fffbeb;color:#92400e;border-color:#f4e5ba}
-td,th{border-bottom-color:#d6e6e8}
-thead th{background:#eaf5f5;color:#134e4a}
-#keyLibrary{background:#f0f8f8;border-radius:12px}
+td,th{border-bottom-color:#d6e1ec}
+thead th{background:#e6eef7;color:#173b58}
+#keyLibrary{background:#f0f5fa;border-radius:12px}
 }
