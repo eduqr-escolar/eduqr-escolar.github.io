@@ -27,7 +27,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;background:var(--eduqr-bg);padding:4px 0 12px}
 nav:empty{display:none}
 nav button{min-height:82px;padding:10px 5px;border-radius:13px;border:1px solid var(--eduqr-border);box-shadow:0 2px 4px #173b5808;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
-nav button svg{width:24px;height:24px;flex:none}
+/* Model 6: iOS-inspired tiles, scoped to the six main navigation icons. */
+#nav button svg{width:48px;height:48px;box-sizing:border-box;padding:11px;flex:none;border-radius:13px;color:#fff;background:linear-gradient(145deg,var(--nav-icon-light),var(--nav-icon-dark));box-shadow:inset 0 1px 1px #ffffff40,0 3px 7px #173b5826}
+#nav button:nth-child(1){--nav-icon-light:#4388ff;--nav-icon-dark:#1d4ed8}
+#nav button:nth-child(2){--nav-icon-light:#24b8a7;--nav-icon-dark:#0f766e}
+#nav button:nth-child(3){--nav-icon-light:#a78bfa;--nav-icon-dark:#6d28d9}
+#nav button:nth-child(4){--nav-icon-light:#fb923c;--nav-icon-dark:#c2410c}
+#nav button:nth-child(5){--nav-icon-light:#22b8df;--nav-icon-dark:#0e7490}
+#nav button:nth-child(6){--nav-icon-light:#94a3b8;--nav-icon-dark:#475569}
+#nav button{min-height:92px}
+@media(max-width:640px){#nav button svg{width:44px;height:44px;padding:10px;border-radius:12px}#nav button{min-height:84px}}
+
 nav button[aria-current="page"]{border-color:var(--eduqr-navy);background:var(--eduqr-navy);color:white}
 nav button.alt{background:#fff;color:var(--eduqr-navy)}
 #panelChoices .activity-filters{gap:12px}
