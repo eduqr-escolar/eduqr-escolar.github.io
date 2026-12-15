@@ -64,5 +64,15 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 @media(max-width:640px){header{padding:12px 14px}header .brand-lockup img{width:46px;height:46px}main{padding:10px 10px 20px}section{padding:14px;border-radius:14px}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:static}nav button{min-height:70px;font-size:12px;padding:8px 4px}#cloud:has(#cloudActions:not([hidden])){grid-template-columns:1fr}#cloudActions .teacher-account{flex-basis:100%}#stats .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#openCamera{width:100%;min-height:54px}#scanSection>button.alt{width:100%}#panelChoices .activity-filters{gap:4px}}
 .panel-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}.panel-tabs button{margin:0;min-height:48px;font-size:14px}.panel-tabs button[aria-pressed="true"]{background:#173b58;color:white}#reportTable td,#reportTable th{white-space:nowrap}#reportTable td:first-child{white-space:normal;min-width:140px}@media(max-width:640px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}nav button{font-size:11px}.panel-tabs button{font-size:12px;padding:8px 5px}}
 .class-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pedagogicalSummary .summary-scope{font-size:13px;color:var(--eduqr-muted);margin:0 0 12px}
+#pedagogicalSummary .summary-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#pedagogicalSummary .summary-tile{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid #dce5ed;background:#f8fafc;border-radius:12px;min-width:0;color:#173b58;overflow-wrap:anywhere}
+#pedagogicalSummary .summary-tile svg{width:25px;height:25px;color:var(--summary-accent)}
+#pedagogicalSummary .summary-tile strong{font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--summary-accent)}
+#pedagogicalSummary .summary-tile span{font-size:12px;font-weight:600}
+#pedagogicalSummary .summary-tile small{font-size:11px;color:var(--eduqr-muted)}
+.summary-classes{--summary-accent:#2563eb}.summary-students{--summary-accent:#6d28d9}.summary-activities{--summary-accent:#0f766e}.summary-percent{--summary-accent:#166534}.summary-lessonDone{--summary-accent:#0e7490}.summary-exams{--summary-accent:#c2410c}
+@media(max-width:1000px){#pedagogicalSummary .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){#pedagogicalSummary .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 }
