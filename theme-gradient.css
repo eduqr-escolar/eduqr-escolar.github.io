@@ -22,4 +22,7 @@ nav button[aria-current="page"],.panel-tabs button[aria-pressed="true"]{backgrou
 td,th{border-bottom-color:#d6e1ec}
 thead th{background:#e6eef7;color:#173b58}
 #keyLibrary{background:#f0f5fa;border-radius:12px}
+/* Required fields: visual only, no impact on print or data. */
+input:required:invalid:not(:disabled):not([readonly]),select:required:invalid:not(:disabled),textarea:required:invalid:not(:disabled){border-color:#dc2626;background-color:#fef2f2;box-shadow:0 0 0 1px #dc2626}
+[data-required-group]:has(input[type=checkbox]:not(:disabled)):not(:has(input:checked)){border:1px solid #dc2626;background-color:#fef2f2;border-radius:10px}
 }
