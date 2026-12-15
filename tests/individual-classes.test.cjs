@@ -72,7 +72,8 @@ const refreshSource=panelHtml.split('function refresh(){')[1].split('\n')[0];
 function panelHarness(active){
  const nodes=Object.fromEntries(['stats','scanSection','rosterSection','openCamera','rosterExport','panelActivity','roster'].map(k=>[k,{hidden:true,disabled:true,value:'',innerHTML:''}]));
  const rosterRows=active?[{id:'s1',nome:'Aluno concluído'},{id:'s2',nome:'Aluno pendente'}]:[];
- const c=vm.createContext({$:id=>nodes[id],EduQRActivityFilters:AF,db:{activities:sample},panelFilters:{turma:'1A',subject:'Sociologia',period:'1'},selected:active?'a':'',current:()=>active?sample[0]:null,scanner:null,scanOpening:false,stop:()=>{},roster:()=>rosterRows,rec:id=>id==='s1'?{date:'2026-12-10',nota:'8'}:null,esc:String});
+ const c=vm.createContext({$:id=>nodes[id],user:{id:'t'},EduQRActivityFilters:AF,db:{activities:sample},panelFilters:{turma:'1A',subject:'Sociologia',period:'1'},selected:active?'a':'',current:()=>active?sample[0]:null,scanner:null,scanOpening:false,stop:()=>{},roster:()=>rosterRows,rec:id=>id==='s1'?{date:'2026-12-10',nota:'8'}:null,esc:String});
+ vm.runInContext(fs.readFileSync('pedagogical-summary.js','utf8'),c);
  vm.runInContext('function refresh(){'+refreshSource,c);
  c.refresh();return nodes;
 }
