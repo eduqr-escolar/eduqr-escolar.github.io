@@ -128,6 +128,7 @@ A seleção inicial usa a data da Paraíba (America/Fortaleza), incluindo o prim
 
 - Configuração: título, turma, disciplina, ano, 1–50 questões, alternativas A–E, valor total maior que 0 e até 10, bimestre, número de avaliações e destino (Av. 1–3, Rec. 1–3 ou final).
 - Gabarito oficial aceita A–E e questão anulada (*). O estudante é selecionado em lista suspensa de pendentes; o QR universal não identifica estudante nem prova individual.
+- Para criar um gabarito reutilizável, preencha as respostas, dê um nome e use **Salvar gabarito**. Abra **Gabaritos salvos** para carregar um modelo, salvar uma cópia ou excluir. O botão principal passa a **Salvar alterações** quando um gabarito existente está aberto.
 - Último gabarito salvo em localStorage por conta; estado de sessão e filtros em sessionStorage. Início da correção exige gabarito completo e contexto válido.
 - U1 (800 × 1080 normalizado) e U2 compacto (800 × altura variável) com quatro marcadores pretos; códigos `EDUQR:OMR:U1:<n>:ABCDE` e `EDUQR:OMR:U2:<n>:ABCDE`. PNG gerado em escala 2×; sem cabeçalho nem dados pessoais; manter proporções no Word e preservar marcadores.
 - U2 é o formato preferido da interface; U1 continua presente na biblioteca. A câmera utiliza guia de alinhamento, detecção automática e QR; captura manual e alinhamento manual são alternativas.
