@@ -77,7 +77,7 @@ O mapa abrange os arquivos centrais encontrados; não é inventário integral de
 
 ## 4. Módulo de notas e boletim
 
-Filtros: ano (2000–2100), turma, disciplina, período (1–4 ou anual), quantidade de avaliações (2 ou 3). O usuário prefere a opção “Mais de uma (3 avaliações)”. Seleções devem ser preservadas após F5 dentro da sessão.
+A planilha exibe os filtros de turma, disciplina e período (bimestres 1 a 4 ou anual). O ano é obtido pela data na Paraíba. A tela mantém três pares de colunas (avaliação e recuperação), preservando os registros existentes. Ao recarregar, os filtros do período são restaurados dentro do mesmo ano letivo.
 
 Modelo de notas por professor, estudante, ano e disciplina:
 ```json
@@ -89,9 +89,10 @@ Modelo de notas por professor, estudante, ano e disciplina:
 As chaves 1–4 representam bimestres; n = avaliação, r = recuperação. Null = ausência de nota, distinto de zero. Valores de 0 a 10. Recuperação só é habilitada quando a nota original é inferior a 6; prevalece a maior entre avaliação e recuperação.
 
 ### Regras atuais do código (não alterar sem validação pedagógica)
-- Média bimestral: média aritmética das 2 ou 3 notas efetivas, somente quando todas existirem.
+- A partir do ano letivo de 2027, a média bimestral considera somente as notas efetivas preenchidas. Uma, duas ou três avaliações contam com o mesmo peso. Sem lançamento, a média fica vazia. A nota zero é válida.
+- Até 2026, a média mantém a regra original de exigir as duas ou três notas previstas. Os campos que excedem a configuração histórica daquela linha ficam desabilitados.
 - Arredondamento matemático a uma casa decimal em cada etapa: 5,95 → 6,0.
-- MQB: média aritmética dos quatro bimestres completos, arredondada a uma casa.
+- MQB: média aritmética dos quatro bimestres com média disponível, arredondada a uma casa.
 - MQB ≥ 6,0: aprovação direta. MQB inferior a 6,0: prova final habilitada; sem nota da final, resultado pendente.
 - MPA após prova final: arredondar 0,6 × MQB + 0,4 × nota final; aprovação se MPA ≥ 5,0.
 - Notas incompletas não devem ser classificadas como reprovação. A nota mínima necessária na final considera a regra de arredondamento do código.
@@ -128,7 +129,7 @@ A seleção inicial usa a data da Paraíba (America/Fortaleza), incluindo o prim
 
 - A configuração da correção exibe turma, disciplina, bimestre, quantidade de questões (1–50), valor total (maior que 0 e até 10) e destino (Av. 1–3, Rec. 1–3 ou prova final). O gabarito aceita alternativas A–E.
 - Novas correções usam o ano da data na Paraíba e recebem um título automático com o destino, o bimestre (quando aplicável) e a disciplina. Avaliações já salvas continuam usando os dados originais.
-- O número de avaliações segue a planilha da turma e da disciplina no bimestre. Para um bimestre ainda sem registros, usa a quantidade escolhida em Notas quando a mesma planilha já foi carregada nessa aba. Nos demais casos, usa o padrão de três avaliações. Se houver registros com quantidades conflitantes no bimestre, a correção pede a conferência na planilha antes de criar uma nova avaliação.
+- A partir de 2027, a correção pode lançar notas nas três avaliações ou respectivas recuperações e preserva as notas existentes. Para anos anteriores, segue a quantidade registrada na planilha. Se não houver registro anterior, usa o padrão de três avaliações.
 - Gabarito oficial aceita A–E e questão anulada (*). O estudante é selecionado em lista suspensa de pendentes; o QR universal não identifica estudante nem prova individual.
 - Para criar um gabarito reutilizável, preencha as respostas, dê um nome e use **Salvar gabarito**. Abra **Gabaritos salvos** para carregar um modelo, salvar uma cópia ou excluir. O botão principal passa a **Salvar alterações** quando um gabarito existente está aberto.
 - Último gabarito salvo em localStorage por conta; estado de sessão e filtros em sessionStorage. Início da correção exige gabarito completo e contexto válido.
