@@ -105,7 +105,7 @@ As chaves 1–4 representam bimestres; n = avaliação, r = recuperação. Null 
 - Boletim anual: somente impressão/salvar como PDF pelo navegador; CSS @page A4 paisagem, margem 10 mm, logo, identificação institucional e do professor. Preservar layout para impressão. A função interna filename ainda usa extensão .xlsx que é removida ao imprimir; não confundir com botão de Excel no boletim.
 - Validação física: conferir legibilidade, logo, cabeçalho e paginação em turmas grandes; uma folha para toda turma não está comprovada.
 
-### Calendário atual (somente 2026)
+### Calendários escolares de 2026 e 2027
 | Bimestre | Início | Fim |
 | --- | --- | --- |
 | 1 | 10/02/2026 | 23/04/2026 |
@@ -113,7 +113,16 @@ As chaves 1–4 representam bimestres; n = avaliação, r = recuperação. Null 
 | 3 | 24/07/2026 | 07/10/2026 |
 | 4 | 08/10/2026 | 23/12/2026 |
 
-Fora das datas previstas, o calendário retorna seleção vazia. Não extrapolar automaticamente para 2027; atualizar com o calendário oficial quando solicitado.
+Para 2027, o aplicativo segue o quadro de bimestres letivos do Calendário Escolar da SEE-PB.
+
+| Bimestre | Início | Fim |
+| --- | --- | --- |
+| 1 | 11/02/2027 | 27/04/2027 |
+| 2 | 28/04/2027 | 22/07/2027 |
+| 3 | 23/07/2027 | 04/10/2027 |
+| 4 | 05/10/2027 | 22/12/2027 |
+
+A seleção inicial usa a data da Paraíba (America/Fortaleza), incluindo o primeiro e o último dia de cada bimestre. Fora desses intervalos, o bimestre pode ser selecionado manualmente. O mesmo calendário é usado em Atividades, Painel, Relatórios, Notas, Correção de provas e Registro de aulas.
 
 ## 5. Correção de provas — OMR
 
@@ -192,7 +201,7 @@ As 26 verificações de lógica passaram na inspeção anterior (09/12/2026). In
 - 08/12/2026: anulação automática de marcações múltiplas.
 - 09/12/2026: identificação ECIT Gertrudes Leite restaurada; médias a uma casa decimal; círculos coloridos na foto; foto corrigida fora da revisão.
 - 09/12/2026: testes de regressão adicionados.
-- Pontos para verificar sem alteração automática: velocidade de leitura física; persistência após fechar a aba versus F5; interface realmente simplificada; compatibilidade dos cartões U1/U2; impressão com turmas grandes; calendário 2027; consistência da média estatística de correções (report() usa toFixed(2), distinta da média pedagógica); importação de arquivo Excel versus lista colada; migrações efetivamente aplicadas.
+- Pontos para verificar sem alteração automática: velocidade de leitura física; persistência após fechar a aba versus F5; interface realmente simplificada; compatibilidade dos cartões U1/U2; impressão com turmas grandes; consistência da média estatística de correções (report() usa toFixed(2), distinta da média pedagógica); importação de arquivo Excel versus lista colada; migrações efetivamente aplicadas.
 - README histórico descrevia EduQR 5.0 e endereço antigo. A referência vigente é este documento e a branch main.
 
 ## 10. Procedimento para futuras modificações
