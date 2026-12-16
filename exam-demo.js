@@ -2,10 +2,16 @@
 const $=id=>document.getElementById(id),E=ExamOMR,U=UniversalCard,F=ExamFixture,say=t=>$('status').textContent=t;let exam=null,cards=new Map(),model=null,results=new Map(),current=null,reading=false,fixtureRows=[],fixtureContext=null,cloudMode=false,busy=false,examRevision=null,savedSignature=null,launchPending=new Set();
 const node=(tag,t)=>{const x=document.createElement(tag);if(t!==undefined)x.textContent=t;return x};
 function select(values,selected){const s=node('select');for(const [v,t] of values)s.append(new Option(t,v));s.value=selected;return s}
-function lockSetup(v){for(const id of ['title','class','subject','year','n','total','period','count','slot','makeKey','createExam'])$(id).disabled=v;for(const s of $('keys').querySelectorAll('select'))s.disabled=v}
+function lockSetup(v){for(const id of [...uiExamFields,'makeKey','createExam'])$(id).disabled=v;for(const s of $('keys').querySelectorAll('select'))s.disabled=v}
 let uiExamOwner=null,accountClasses=[],classState={};
 function linkedExamSubject(){if(uiExamOwner)EduQRClasses.selectSubject($('subject'),classState,uiExamOwner,$('class').value,$('subject').value)}
-$('class').addEventListener('change',linkedExamSubject);const uiExamFields=['title','class','subject','year','n','total','period','count','slot'];
+$('class').addEventListener('change',linkedExamSubject);const uiExamFields=['class','subject','n','total','period','slot'];
+let setupYear;
+
+function resetExamPeriod(day=SchoolCalendar.date()){
+ setupYear=Number(day.slice(0,4));
+ $('period').value=SchoolCalendar.period(day);
+}
 function keyValues(){return Array.from($('keys').querySelectorAll('select'),s=>s.value)}
 function validLastKey(a){return Array.isArray(a)&&a.length>=1&&a.length<=50&&a.every(v=>['','A','B','C','D','E','*'].includes(v))}
 let lastKeyMemory=[];
@@ -129,15 +135,107 @@ function storeLastKey(a){if(!validLastKey(a))return;lastKeyMemory=a.slice();try{
 async function recoverLastKey(){if(readLastKey().length)return;try{const history=await ExamCloud.history();const latest=history.find(x=>validLastKey(x.config?.key)&&x.config.key.every(Boolean));if(latest)storeLastKey(latest.config.key)}catch{}}
 function saveLastKey(){if(!cloudMode||!uiExamOwner||exam)return;storeLastKey(keyValues())}
 function resizeKey(a,n){return Array.from({length:n},(_,i)=>['A','B','C','D','E','*'].includes(a[i])?a[i]:'')}
-function rememberExamUI(){if(!cloudMode||!uiExamOwner)return;try{const p={fields:Object.fromEntries(uiExamFields.map(id=>[id,$(id).value])),key:Array.from($('keys').querySelectorAll('select'),s=>s.value),id:exam?.id||null,student:$('studentChoice').value};sessionStorage.setItem('eduqr-provas-ui:'+uiExamOwner,JSON.stringify(p))}catch{}}
+function rememberExamUI(){if(!cloudMode||!uiExamOwner)return;try{const p={fields:Object.fromEntries(uiExamFields.map(id=>[id,$(id).value])),key:Array.from($('keys').querySelectorAll('select'),s=>s.value),id:exam?.id||null,student:$('studentChoice').value,year:setupYear};sessionStorage.setItem('eduqr-provas-ui:'+uiExamOwner,JSON.stringify(p))}catch{}}
 function readExamUI(){try{return JSON.parse(sessionStorage.getItem('eduqr-provas-ui:'+uiExamOwner)||'null')}catch{return null}}
-function restoreExamFields(p){const last=readLastKey();if(!p){if(last.length){$('n').value=String(last.length);keyForm(last)}return;}for(const id of uiExamFields)if(typeof p.fields?.[id]==='string')$(id).value=p.fields[id];const saved=validLastKey(p.key)&&p.key.some(Boolean)?p.key:[];if(p.id&&saved.length)keyForm(saved);else if(last.length){if(!saved.length)$('n').value=String(last.length);keyForm(last)}else if(saved.length){keyForm(saved);storeLastKey(saved)}else keyForm([])}
+function restoreExamFields(p){const last=readLastKey();if(!p){if(last.length){$('n').value=String(last.length);keyForm(last)}return;}for(const id of uiExamFields)if(typeof p.fields?.[id]==='string'&&(id!=='period'||(Number(p.year??p.fields.year)===setupYear&&['1','2','3','4'].includes(p.fields[id]))))$(id).value=p.fields[id];const saved=validLastKey(p.key)&&p.key.some(Boolean)?p.key:[];if(p.id&&saved.length)keyForm(saved);else if(last.length){if(!saved.length)$('n').value=String(last.length);keyForm(last)}else if(saved.length){keyForm(saved);storeLastKey(saved)}else keyForm([])}
 $('keys').addEventListener('change',()=>{saveLastKey();syncKeyEditor();rememberExamUI()});document.addEventListener('change',rememberExamUI);document.addEventListener('input',rememberExamUI);window.addEventListener('pagehide',rememberExamUI);
 function drawModel(n){return ExamCompact.draw(n)}
 $('printFormat').onchange=()=>{if(!exam||busy)return;model=drawModel(exam.n);$('cards').replaceChildren(model)};
 function keyForm(previous=keyValues()){const n=Number($('n').value);E.layout(n);const values=resizeKey(previous,n);$('keys').replaceChildren();for(let i=0;i<n;i++){const l=node('label','Q'+(i+1)+' ');const field=select([['','—'],...Array.from('ABCDE',x=>[x,x]),['*','Anulada']],values[i]);field.required=true;l.append(field);$('keys').append(l)}syncKeyEditor()}
 $('makeKey').onclick=()=>{if(busy||reading)return;try{keyForm();say('Preencha o gabarito.')}catch(e){say(e.message)}};
-$('createExam').onclick=async()=>{if(busy||reading||keyLibraryBusy)return;busy=true;lockSetup(true);try{const n=Number($('n').value),total=Number($('total').value),year=Number($('year').value),key=Array.from($('keys').querySelectorAll('select'),s=>s.value);if(key.length!==n||key.some(k=>!k)||!Number.isInteger(year)||year<2000||year>2100)throw Error('Confira o gabarito e o ano.');E.score(key,key.map(()=>''),total);const turma=$('class').value,subject=(cloudMode?EduQRClasses.subject(classState,uiExamOwner,turma):'')||$('subject').value.trim(),slot=$('slot').value,count=Number($('count').value);if(!(cloudMode?accountClasses:F.classes).includes(turma)||!subject||!['1','2','3','r1','r2','r3','f'].includes(slot)||![2,3].includes(count)||(slot!=='f'&&Number(slot.replace('r',''))>count))throw Error('Confira turma, disciplina e coluna da nota.');const period=$('period').value,title=$('title').value.trim()||'Avaliação';if(!['1','2','3','4'].includes(period)||subject.length>100)throw Error('Confira período e disciplina.');const ctx={year,turma,subject,period:slot==='f'?'annual':period,count},loaded=cloudMode?await ExamCloud.load(ctx):F.rows(ctx),roster=new Map(loaded.map(r=>[r.s.id,r.s.nome])),nextModel=drawModel(n);if(exam&&!confirm('Criar nova prova? Confira se as correções e notas desta avaliação foram salvas.'))return;storeLastKey(key);closeEdit();launchPending.clear();examRevision=null;savedSignature=null;exam={id:crypto.randomUUID(),n,total,year,key,title,turma,subject,period,slot,count};stopCamera();resetSource();cards=roster;model=nextModel;results.clear();fixtureContext=ctx;fixtureRows=loaded;if(cloudMode){await ExamCloud.saveExam(exam,results,null).then(rev=>{examRevision=rev;savedSignature=JSON.stringify([exam,[]])});}clearTransfer();renderFixture();current=null;$('cards').replaceChildren(model);$('review').replaceChildren();$('identity').textContent='';$('confirmScore').disabled=true;for(const id of ['print','scan','report'])$(id).hidden=false;report();$('setup').hidden=true;$('scan').scrollIntoView({block:'start'});say('Selecione o estudante e fotografe o gabarito.');rememberExamUI()}catch(e){say(e.message)}finally{busy=false;lockSetup(false);pending();scorePreview()}};
+function examGradeCount(context,rows){
+ const {year,turma,subject,period}=context;
+ if(period==='annual')return 3;
+
+ const counts=new Set();
+ for(const row of rows){
+  const count=row.draft?.[period]?.count??row.stored?.published?.[period]?.count;
+  if(count!==undefined)counts.add(count);
+ }
+ if(counts.size>1)throw Error('A planilha tem quantidades diferentes de avaliações neste bimestre. Confira os lançamentos em Notas.');
+ const [savedCount]=counts;
+ if([2,3].includes(savedCount))return savedCount;
+ if(savedCount!==undefined)throw Error('Confira a configuração do bimestre em Notas.');
+
+ try{
+  const notes=JSON.parse(sessionStorage.getItem('eduqr-notas-ui:'+uiExamOwner)||'null');
+  const fields=notes?.fields;
+  if(notes?.loaded&&Number(fields?.year)===year&&fields.class===turma&&fields.subject===subject&&fields.period===period&&['2','3'].includes(fields.count)){
+   return Number(fields.count);
+  }
+ }catch{}
+ return 3;
+}
+
+$('createExam').onclick=async()=>{
+ if(busy||reading||keyLibraryBusy)return;
+ busy=true;
+ lockSetup(true);
+ try{
+  const day=SchoolCalendar.date(),year=Number(day.slice(0,4));
+  if(year!==setupYear){
+   resetExamPeriod(day);
+   throw Error('O ano letivo mudou. Confira o bimestre e inicie a correção novamente.');
+  }
+
+  const n=Number($('n').value),total=Number($('total').value),key=keyValues();
+  if(key.length!==n||key.some(k=>!k))throw Error('Preencha o gabarito de todas as questões.');
+  E.score(key,key.map(()=>''),total);
+
+  const turma=$('class').value;
+  const subject=(cloudMode?EduQRClasses.subject(classState,uiExamOwner,turma):'')||$('subject').value.trim();
+  const period=$('period').value,slot=$('slot').value;
+  if(!(cloudMode?accountClasses:F.classes).includes(turma)||!subject||subject.length>100)throw Error('Selecione a turma e a disciplina.');
+  if(!['1','2','3','4'].includes(period)||!['1','2','3','r1','r2','r3','f'].includes(slot))throw Error('Selecione o bimestre e o destino da nota.');
+
+  const ctx={year,turma,subject,period:slot==='f'?'annual':period};
+  const rosterRows=cloudMode?await ExamCloud.load(ctx):[];
+  ctx.count=examGradeCount(ctx,rosterRows);
+  if(slot!=='f'&&Number(slot.replace('r',''))>ctx.count)throw Error('A planilha deste bimestre tem apenas duas avaliações. Selecione um destino de 1 ou 2.');
+  const loaded=cloudMode?rosterRows:F.rows(ctx);
+  const nextModel=drawModel(n);
+  if(exam&&!confirm('Criar nova prova? Confira se as correções e notas desta avaliação foram salvas.'))return;
+
+  const destination=$('slot').selectedOptions[0].textContent;
+  const title=(slot==='f'?destination+' · '+subject:destination+' · '+period+'º bimestre · '+subject).slice(0,100);
+  const nextExam={id:crypto.randomUUID(),n,total,year,key,title,turma,subject,period,slot,count:ctx.count};
+  const nextResults=new Map();
+  const revision=cloudMode?await ExamCloud.saveExam(nextExam,nextResults,null):null;
+
+  storeLastKey(key);
+  closeEdit();
+  launchPending.clear();
+  exam=nextExam;
+  examRevision=revision;
+  savedSignature=cloudMode?JSON.stringify([exam,[]]):null;
+  stopCamera();
+  resetSource();
+  cards=new Map(loaded.map(r=>[r.s.id,r.s.nome]));
+  model=nextModel;
+  results=nextResults;
+  fixtureContext=ctx;
+  fixtureRows=loaded;
+  clearTransfer();
+  renderFixture();
+  current=null;
+  $('cards').replaceChildren(model);
+  $('review').replaceChildren();
+  $('identity').textContent='';
+  $('confirmScore').disabled=true;
+  for(const id of ['print','scan','report'])$(id).hidden=false;
+  report();
+  $('setup').hidden=true;
+  $('scan').scrollIntoView({block:'start'});
+  say('Selecione o estudante e fotografe o gabarito.');
+  rememberExamUI();
+ }catch(e){say(e.message)}
+ finally{
+  busy=false;
+  lockSetup(false);
+  pending();
+  scorePreview();
+ }
+};
 $('downloadPNG').onclick=()=>{if(!model||!exam)return;const filename='eduqr-universal-'+$('printFormat').value+'-'+exam.n+'-questoes.png';model.toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),a=node('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')};
 $('printCards').onclick=()=>{if(!model||!exam){say('Gere o gabarito antes de imprimir.');return}$('printDetails').open=true;requestAnimationFrame(()=>requestAnimationFrame(()=>window.print()))};
 function pending(){const s=$('studentChoice'),previous=s.value,available=[...cards].filter(([id])=>!results.has(id));s.replaceChildren(new Option('Selecione o estudante',''),...available.map(([id,name])=>new Option(name+' · '+id,id)));if(available.some(([id])=>id===previous))s.value=previous;s.disabled=!exam||!available.length||reading||busy||!!sourceStudent||!!cameraStudent;$('cameraStart').disabled=!exam||busy||reading||!!cameraStudent||!cards.has(s.value)||results.has(s.value);}
@@ -267,14 +365,14 @@ window.addEventListener('beforeunload',e=>{if(results.size&&savedSignature!==JSO
 const LOCAL_KEY='eduqr-omr-alpha61-fixtures';
 function localHistory(){try{const v=JSON.parse(localStorage.getItem(LOCAL_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
 function clearSession(){loadedKey=null;if($('keyEditor')){$('keyName').value='';keyStatus('');renderKeyLibrary()}launchPending.clear();updateRecovery();$('setup').hidden=false;closeEdit();examRevision=null;savedSignature=null;stopCamera();resetSource();$('fixtureHead').replaceChildren();$('fixtureBody').replaceChildren();$('results').replaceChildren();$('items').replaceChildren();$('cards').replaceChildren();$('sourcePreview').width=1;$('normalized').width=1;exam=null;cards.clear();results.clear();model=null;fixtureRows=[];fixtureContext=null;clearTransfer();for(const id of ['print','scan','report'])$(id).hidden=true;rememberExamUI()}
-async function restoreEvaluation(id){if(busy||reading)return;if(!id)return;if(exam&&!confirm('Abrir outra avaliação e encerrar a sessão atual?'))return;busy=true;try{const entry=cloudMode?await ExamCloud.restore(id):localHistory().find(x=>x.config.id===id);if(!entry)throw Error('Avaliação não encontrada.');const e=entry.config;E.layout(e.n);if(!Array.isArray(e.key)||e.key.length!==e.n||!(cloudMode?accountClasses:F.classes).includes(e.turma)||![2,3].includes(e.count)||!Number.isInteger(e.year)||!['1','2','3','4'].includes(e.period)||!['1','2','3','r1','r2','r3','f'].includes(e.slot))throw Error('Configuração inválida.');E.score(e.key,e.key.map(()=>''),e.total);const ctx={year:e.year,turma:e.turma,subject:e.subject,period:e.slot==='f'?'annual':e.period,count:e.count},loaded=cloudMode?await ExamCloud.load(ctx):F.rows(ctx),nextModel=drawModel(e.n),nextResults=new Map();for(const [sid,v] of Object.entries(entry.results||{})){const answers=v.details?.map(x=>x.answer);if(!Array.isArray(answers))throw Error('Resultado inválido.');nextResults.set(sid,E.score(e.key,answers,e.total))}closeEdit();launchPending.clear();stopCamera();resetSource();exam=e;examRevision=cloudMode?entry.revision:null;savedSignature=JSON.stringify([e,[...nextResults]]);fixtureContext=ctx;fixtureRows=loaded;cards=new Map(loaded.map(r=>[r.s.id,r.s.nome]));results=nextResults;if(cloudMode&&results.size){for(const x of ExamTransfer.plan(packet(),ctx,loaded))if(x.draft)launchPending.add(x.id)}model=nextModel;EduQRSubjects.configure($('subject'),uiExamOwner,e.subject,false,true);for(const [key,field] of [['title','title'],['turma','class'],['subject','subject'],['year','year'],['period','period'],['slot','slot'],['count','count'],['n','n'],['total','total']])$(field).value=e[key];keyForm();Array.from($('keys').querySelectorAll('select')).forEach((s,i)=>s.value=e.key[i]);$('cards').replaceChildren(model);for(const id of ['print','scan','report'])$(id).hidden=false;clearTransfer();renderFixture();report();$('setup').hidden=true;$('scan').scrollIntoView({block:'start'});say('Avaliação recuperada. Selecione o próximo estudante.');rememberExamUI()}catch(e){say(e.message)}finally{busy=false;pending();scorePreview()}};
+async function restoreEvaluation(id){if(busy||reading)return;if(!id)return;if(exam&&!confirm('Abrir outra avaliação e encerrar a sessão atual?'))return;busy=true;try{const entry=cloudMode?await ExamCloud.restore(id):localHistory().find(x=>x.config.id===id);if(!entry)throw Error('Avaliação não encontrada.');const e=entry.config;E.layout(e.n);if(!Array.isArray(e.key)||e.key.length!==e.n||!(cloudMode?accountClasses:F.classes).includes(e.turma)||![2,3].includes(e.count)||!Number.isInteger(e.year)||!['1','2','3','4'].includes(e.period)||!['1','2','3','r1','r2','r3','f'].includes(e.slot))throw Error('Configuração inválida.');E.score(e.key,e.key.map(()=>''),e.total);const ctx={year:e.year,turma:e.turma,subject:e.subject,period:e.slot==='f'?'annual':e.period,count:e.count},loaded=cloudMode?await ExamCloud.load(ctx):F.rows(ctx),nextModel=drawModel(e.n),nextResults=new Map();for(const [sid,v] of Object.entries(entry.results||{})){const answers=v.details?.map(x=>x.answer);if(!Array.isArray(answers))throw Error('Resultado inválido.');nextResults.set(sid,E.score(e.key,answers,e.total))}closeEdit();launchPending.clear();stopCamera();resetSource();exam=e;examRevision=cloudMode?entry.revision:null;savedSignature=JSON.stringify([e,[...nextResults]]);fixtureContext=ctx;fixtureRows=loaded;cards=new Map(loaded.map(r=>[r.s.id,r.s.nome]));results=nextResults;if(cloudMode&&results.size){for(const x of ExamTransfer.plan(packet(),ctx,loaded))if(x.draft)launchPending.add(x.id)}model=nextModel;EduQRSubjects.configure($('subject'),uiExamOwner,e.subject,false,true);for(const [key,field] of [['turma','class'],['subject','subject'],['period','period'],['slot','slot'],['n','n'],['total','total']])$(field).value=e[key];keyForm();Array.from($('keys').querySelectorAll('select')).forEach((s,i)=>s.value=e.key[i]);$('cards').replaceChildren(model);for(const id of ['print','scan','report'])$(id).hidden=false;clearTransfer();renderFixture();report();$('setup').hidden=true;$('scan').scrollIntoView({block:'start'});say('Avaliação recuperada. Selecione o próximo estudante.');rememberExamUI()}catch(e){say(e.message)}finally{busy=false;pending();scorePreview()}};
 
 
 
 $('presetTest').onclick=()=>{if(busy||reading||cloudMode){say('Utilize o modo demonstração para o teste.');return}$('n').value='10';$('total').value='10';keyForm();Array.from($('keys').querySelectorAll('select')).forEach((s,i)=>s.value='ABCDE'[i%5]);say('Gabarito de teste preparado. Confirme a prova e leia a amostra preenchida. A nota esperada é 10.');};
-$('newExam').onclick=()=>{if(busy||reading)return;if(results.size&&savedSignature!==JSON.stringify([exam,[...results]])&&!confirm('Há alterações não salvas. Encerrar esta avaliação?'))return;const last=exam?.key||readLastKey();clearSession();linkedExamSubject();if(last.length){$('n').value=String(last.length);keyForm(last);storeLastKey(last)}$('year').value=SchoolCalendar.date().slice(0,4);$('period').value=SchoolCalendar.period();rememberExamUI();say('Configure uma nova avaliação.');$('setup').scrollIntoView({block:'start'})};
+$('newExam').onclick=()=>{if(busy||reading)return;if(results.size&&savedSignature!==JSON.stringify([exam,[...results]])&&!confirm('Há alterações não salvas. Encerrar esta avaliação?'))return;const last=exam?.key||readLastKey();clearSession();linkedExamSubject();if(last.length){$('n').value=String(last.length);keyForm(last);storeLastKey(last)}resetExamPeriod();rememberExamUI();say('Configure uma nova avaliação.');$('setup').scrollIntoView({block:'start'})};
 $('n').onchange=()=>{try{keyForm();saveLastKey();rememberExamUI()}catch(e){say(e.message)}};
-$('year').value=SchoolCalendar.date().slice(0,4);$('period').value=SchoolCalendar.period();$('year').addEventListener('change',()=>{if(!exam){$('period').value=SchoolCalendar.period(SchoolCalendar.date(),$('year').value);rememberExamUI()}});
+resetExamPeriod();
 keyForm();
 (async()=>{let p=null;busy=true;lockSetup(true);$('setup').hidden=true;try{uiExamOwner=await ExamCloud.connect();classState=await ExamCloud.classState();accountClasses=EduQRClasses.list(classState,uiExamOwner);$('class').replaceChildren(new Option('Selecione',''),...accountClasses.map(t=>new Option(t,t)));EduQRSubjects.configure($('subject'),uiExamOwner);cloudMode=true;$('setup').hidden=false;p=readExamUI();await recoverLastKey();restoreExamFields(p);if($('keyLibrary')){renderKeyLibrary();await refreshKeyLibrary();}linkedExamSubject();say('Conta conectada. Configure a avaliação.')}catch(e){say('Entre no EduQR para corrigir provas reais.');}finally{busy=false;lockSetup(false)}if(cloudMode&&p?.id&&typeof p.id==='string'){try{await restoreEvaluation(p.id);if(exam?.id===p.id){pending();if(cards.has(p.student)&&!results.has(p.student))$('studentChoice').value=p.student;pending();scorePreview();rememberExamUI()}}catch(e){say('Não foi possível retomar a avaliação. Atualize a página e confira a conexão.')}}})();
 })();

@@ -126,7 +126,9 @@ A seleção inicial usa a data da Paraíba (America/Fortaleza), incluindo o prim
 
 ## 5. Correção de provas — OMR
 
-- Configuração: título, turma, disciplina, ano, 1–50 questões, alternativas A–E, valor total maior que 0 e até 10, bimestre, número de avaliações e destino (Av. 1–3, Rec. 1–3 ou final).
+- A configuração da correção exibe turma, disciplina, bimestre, quantidade de questões (1–50), valor total (maior que 0 e até 10) e destino (Av. 1–3, Rec. 1–3 ou prova final). O gabarito aceita alternativas A–E.
+- Novas correções usam o ano da data na Paraíba e recebem um título automático com o destino, o bimestre (quando aplicável) e a disciplina. Avaliações já salvas continuam usando os dados originais.
+- O número de avaliações segue a planilha da turma e da disciplina no bimestre. Para um bimestre ainda sem registros, usa a quantidade escolhida em Notas quando a mesma planilha já foi carregada nessa aba. Nos demais casos, usa o padrão de três avaliações. Se houver registros com quantidades conflitantes no bimestre, a correção pede a conferência na planilha antes de criar uma nova avaliação.
 - Gabarito oficial aceita A–E e questão anulada (*). O estudante é selecionado em lista suspensa de pendentes; o QR universal não identifica estudante nem prova individual.
 - Para criar um gabarito reutilizável, preencha as respostas, dê um nome e use **Salvar gabarito**. Abra **Gabaritos salvos** para carregar um modelo, salvar uma cópia ou excluir. O botão principal passa a **Salvar alterações** quando um gabarito existente está aberto.
 - Último gabarito salvo em localStorage por conta; estado de sessão e filtros em sessionStorage. Início da correção exige gabarito completo e contexto válido.
