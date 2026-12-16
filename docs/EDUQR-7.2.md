@@ -123,7 +123,7 @@ Para 2027, o aplicativo segue o quadro de bimestres letivos do Calendário Escol
 | 3 | 23/07/2027 | 04/10/2027 |
 | 4 | 05/10/2027 | 22/12/2027 |
 
-A seleção inicial usa a data da Paraíba (America/Fortaleza), incluindo o primeiro e o último dia de cada bimestre. Fora desses intervalos, o bimestre pode ser selecionado manualmente. O mesmo calendário é usado em Atividades, Painel, Relatórios, Notas, Correção de provas e Registro de aulas.
+A seleção inicial usa a data da Paraíba (America/Fortaleza), incluindo o primeiro e o último dia de cada bimestre. Fora desses intervalos, o bimestre pode ser selecionado manualmente. O mesmo calendário é usado em Atividades, Painel, Relatórios, Notas, Correção de provas e Registro de aulas. No Registro de aulas, o ano segue automaticamente a data da Paraíba e os filtros oferecem bimestre, grupo ou série e disciplina.
 
 ## 5. Correção de provas — OMR
 
