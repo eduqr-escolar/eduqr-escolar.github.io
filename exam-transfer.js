@@ -9,9 +9,10 @@ function plan(p,c,rows){validate(p);if(p.year!==c.year||p.turma!==c.turma||p.sub
  const by=new Map(rows.map(r=>[r.s.id,r])),out=[];
  for(const x of p.results){const row=by.get(x.student_id);if(!row){out.push({id:x.student_id,status:'Estudante não encontrado'});continue}
  const d=clone(row.draft),name=row.s.nome;let previous,reason;
- if(p.slot==='f'){const m=GradeRules.annual(d);previous=d.final;if(m===null||m>=6)reason='Prova final não habilitada';else d.final=x.grade}
- else{const rec=p.slot.startsWith('r'),i=Number(p.slot.replace('r',''))-1;if(![2,3].includes(c.count)||i>=c.count){out.push({name,id:x.student_id,status:'Coluna incompatível com a carga horária'});continue}
- const b=d[c.period]||{count:c.count,ex:Array.from({length:c.count},()=>({n:null,r:null}))};if(b.count!==c.count||!Array.isArray(b.ex)||b.ex.length!==c.count){out.push({name,id:x.student_id,status:'Carga horária incompatível'});continue}
+ if(p.slot==='f'){const m=GradeRules.annual(d,c.year);previous=d.final;if(m===null||m>=6)reason='Prova final não habilitada';else d.final=x.grade}
+ else{const rec=p.slot.startsWith('r'),i=Number(p.slot.replace('r',''))-1,count=GradeRules.usesEnteredGrades(c.year)?3:c.count;
+ if(![2,3].includes(count)||i>=count){out.push({name,id:x.student_id,status:'Coluna incompatível com a planilha'});continue}
+ const b=GradeRules.assessmentBlock(d[c.period],count,c.year);if(!b){out.push({name,id:x.student_id,status:'Configuração de notas incompatível'});continue}
  const e=b.ex[i];previous=e[rec?'r':'n'];if(rec&&(!GradeRules.valid(e.n)||e.n>=6))reason='Recuperação não habilitada';else if(!rec&&e.r!=null&&x.grade>=6)reason='Alteração invalidaria recuperação existente';else{e[rec?'r':'n']=x.grade;d[c.period]=b}}
  const status=reason|| (previous!=null?(previous===x.grade?'Nota já igual':'Nota existente preservada'):'Pronto para lançar');
  out.push({id:x.student_id,name,grade:x.grade,previous,status,draft:status==='Pronto para lançar'?d:null})
