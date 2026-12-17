@@ -37,7 +37,37 @@ controls.forEach(id=>$(id).addEventListener('change',()=>{invalidate();if(id==='
 window.addEventListener('beforeunload',e=>{if(changed){e.preventDefault();e.returnValue=''}});
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
 function cell(tr,text){const d=el('td',text);tr.append(d);return d}
-function makeInput(tr,value,change,label,disabled=false){const d=cell(tr),i=el('input');i.type='number';i.min='0';i.max='10';i.step='any';i.inputMode='decimal';i.value=value??'';i.setAttribute('aria-label',label);i.dataset.locked=disabled?'1':'0';i.disabled=disabled;i.oninput=()=>{change(R.parse(i.value));changed=true;refresh()};d.append(i);return i}
+function makeInput(tr,read,change,label,disabled=false){
+ const d=cell(tr),input=el('input');
+ input.type='number';
+ input.min='0';
+ input.max='10';
+ input.step='any';
+ input.inputMode='decimal';
+ input.value=read()??'';
+ input.setAttribute('aria-label',label);
+ input.dataset.locked=disabled?'1':'0';
+ input.disabled=disabled;
+
+ function display(){
+  const value=read();
+  if(value==null)input.value='';
+  else if(R.valid(value))input.value=R.round(value).toFixed(1);
+ }
+ input.onfocus=()=>{
+  const value=read();
+  if(R.valid(value)&&value!==R.round(value))input.value=String(value);
+ };
+ input.oninput=()=>{
+  change(R.parse(input.value));
+  changed=true;
+  refresh();
+ };
+ input.onblur=display;
+ display();
+ d.append(input);
+ return input;
+}
 function config(){
  const turma=$('class').value,subject=EduQRClasses.subject(classState,user.id,turma)||$('subject').value.trim(),period=$('period').value;
  if(!classes.includes(turma)||!subject||subject.length>100||!['1','2','3','4','annual'].includes(period))throw Error('Selecione turma, disciplina e período.');
@@ -55,7 +85,7 @@ function render(){const c=context;$('sheet').hidden=false;$('heading').textConte
    for(const k of ['1','2','3','4'])cell(tr,R.fmt(R.bim(row.draft[k],c.year)));
    row.mean=cell(tr);
    const mean=R.annual(row.draft,c.year);
-   makeInput(tr,row.draft.final,v=>{row.draft.final=v;row.dirty=true},'Prova final de '+row.s.nome,mean===null||mean>=6);
+   makeInput(tr,()=>row.draft.final,v=>{row.draft.final=v;row.dirty=true},'Prova final de '+row.s.nome,mean===null||mean>=6);
    row.final=cell(tr);
    row.outcome=cell(tr);
   }else{
@@ -66,14 +96,14 @@ function render(){const c=context;$('sheet').hidden=false;$('heading').textConte
     const entry=block?.ex[i];
     const enabled=!!entry;
     const set=(key,value)=>{entry[key]=value;row.draft[c.period]=block;row.dirty=true};
-    makeInput(tr,entry?.n,value=>{
+    makeInput(tr,()=>entry?.n,value=>{
      set('n',value);
      const allowed=R.valid(value)&&value<6;
      if(!allowed){entry.r=null;recovery.value=''}
      recovery.dataset.locked=allowed?'0':'1';
      recovery.disabled=!allowed;
     },'Avaliação '+(i+1)+' de '+row.s.nome,!enabled);
-    const recovery=makeInput(tr,entry?.r,value=>set('r',value),'Recuperação '+(i+1)+' de '+row.s.nome,!R.valid(entry?.n)||entry.n>=6);
+    const recovery=makeInput(tr,()=>entry?.r,value=>set('r',value),'Recuperação '+(i+1)+' de '+row.s.nome,!R.valid(entry?.n)||entry.n>=6);
    }
    row.mean=cell(tr);
   }
@@ -88,7 +118,7 @@ async function write(row,mode){const c=context,stored=row.stored;const key={owne
 async function action(mode){if(busy||!context)return;if(mode!=='save'&&changed){say('Salve os rascunhos antes de publicar ou retirar publicação.');return}const active=rows.filter(r=>mode==='save'?r.dirty:!!r.stored);if(!active.length){say('Nenhuma alteração disponível.');return}if(mode==='save'&&active.some(r=>!validDraft(r.draft))){say('Confira as notas: somente valores de 0 a 10; recuperação vinculada à avaliação inferior a 6.');return}if(mode!=='save'&&!confirm((mode==='publish'?'Publicar todos os bimestres e prova final já salvos de ':'Retirar todas as notas publicadas de ')+active.length+' estudante(s) desta turma, disciplina e ano?'))return;lock(true);let done=0;try{for(const row of active){await write(row,mode);done++}say(done+' registro(s) '+(mode==='save'?'salvo(s) como rascunho':mode==='publish'?'publicado(s)':'com publicação retirada')+'.')}catch(e){say('Operação interrompida após '+done+' registro(s). '+(e.message||'Erro de conexão.'))}finally{changed=rows.some(r=>r.dirty);refresh();lock(false)}}
 function clearGrades(){if(busy||!context)return;const c=context,annual=c.period==='annual';const active=rows.filter(row=>annual?row.draft.final!=null:row.draft[c.period]?.ex?.some(e=>e.n!=null||e.r!=null));if(!active.length){say('Não há notas preenchidas neste período.');return}const label=annual?'provas finais':('avaliações e recuperações do '+c.period+'º bimestre');if(!confirm('Limpar todas as '+label+' de '+active.length+' estudante(s) em '+c.turma+' · '+c.subject+' · '+c.year+'? Outros períodos e notas publicadas serão preservados. A limpeza só será gravada ao clicar em Salvar rascunhos.'))return;for(const row of active){if(annual)row.draft.final=null;else delete row.draft[c.period];row.dirty=true}changed=true;render();say('Notas limpas nesta tela. Clique em Salvar rascunhos para confirmar a gravação. As notas publicadas não foram alteradas.')}
 function exportGrades(){if(busy||!user||!context)return;if(!rows.length){say('Não há estudantes para exportar.');return}if(rows.some(r=>!validDraft(r.draft))){say('Confira as notas inválidas antes de exportar.');return}if(changed&&!confirm('Exportar as notas exibidas, incluindo alterações ainda não salvas?'))return;try{const bytes=GradeExport.workbook(context,rows),url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=el('a');a.href=url;a.download=GradeExport.filename(context);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);say('Planilha Excel exportada: '+rows.length+' estudante(s).'+(changed?' Inclui alterações ainda não salvas.':''))}catch(e){say('Não foi possível exportar: '+(e.message||e))}}
-function renderReport(){if(!context||context.period!=='annual')return;const values=GradeReport.data(rows,context.year),counts=GradeReport.summary(values);$('reportHeading').textContent=context.turma+' · '+context.subject+' · '+context.year;$('reportHead').replaceChildren();const tr=el('tr');values[0].forEach(v=>tr.append(el('th',v)));$('reportHead').append(tr);$('reportBody').replaceChildren();for(const row of values.slice(1)){const tr=el('tr');row.forEach((v,i)=>{const td=cell(tr,i===0||i===8?v:i===6?R.fmtRaw(v):R.fmt(v));if(i===8)td.className=v==='Aprovado'?'passed':v==='Reprovado'?'failed':'warn'});$('reportBody').append(tr)}$('reportSummary').textContent=rows.length+' estudante(s) · '+counts.Aprovado+' aprovado(s) · '+counts.Reprovado+' reprovado(s) · '+counts['Prova final pendente']+' prova(s) final(is) pendente(s) · '+counts['Notas incompletas']+' com notas incompletas.';$('reportSheet').hidden=false}
+function renderReport(){if(!context||context.period!=='annual')return;const values=GradeReport.data(rows,context.year),counts=GradeReport.summary(values);$('reportHeading').textContent=context.turma+' · '+context.subject+' · '+context.year;$('reportHead').replaceChildren();const tr=el('tr');values[0].forEach(v=>tr.append(el('th',v)));$('reportHead').append(tr);$('reportBody').replaceChildren();for(const row of values.slice(1)){const tr=el('tr');row.forEach((v,i)=>{const td=cell(tr,i===0||i===8?v:R.fmt(v));if(i===8)td.className=v==='Aprovado'?'passed':v==='Reprovado'?'failed':'warn'});$('reportBody').append(tr)}$('reportSummary').textContent=rows.length+' estudante(s) · '+counts.Aprovado+' aprovado(s) · '+counts.Reprovado+' reprovado(s) · '+counts['Prova final pendente']+' prova(s) final(is) pendente(s) · '+counts['Notas incompletas']+' com notas incompletas.';$('reportSheet').hidden=false}
 $('loadReport').onclick=async()=>{if(busy||!user)return;if(changed){say('Salve os rascunhos antes de abrir o boletim.');return}$('period').value='annual';await load();if(context?.period==='annual'){$('reportSheet').scrollIntoView({block:'start'})}};
 function printReport(){if(busy||!user||!context||context.period!=='annual'||$('reportSheet').hidden)return;if(!rows.length){say('Não há estudantes para imprimir.');return}if(rows.some(r=>!validDraft(r.draft))){say('Confira as notas inválidas antes de imprimir.');return}if(changed&&!confirm('Imprimir o boletim incluindo alterações ainda não salvas?'))return;const previous=document.title;document.title=GradeReport.filename(context).replace(/\.xlsx$/,'');$('reportPrintNote').textContent='Emitido em '+new Date().toLocaleDateString('pt-BR')+' · Resultado por disciplina. Confira no sistema oficial da rede.'+(changed?' · Inclui alterações não salvas.':'');document.body.classList.add('print-report');const cleanup=()=>{document.body.classList.remove('print-report');document.title=previous;window.removeEventListener('afterprint',cleanup)};window.addEventListener('afterprint',cleanup);try{window.print()}catch(e){cleanup();say('Não foi possível abrir a impressão: '+(e.message||e))}}
 $('printReport').onclick=printReport;
