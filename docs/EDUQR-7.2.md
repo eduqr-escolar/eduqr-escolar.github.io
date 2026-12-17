@@ -91,7 +91,8 @@ As chaves 1–4 representam bimestres; n = avaliação, r = recuperação. Null 
 ### Regras atuais do código (não alterar sem validação pedagógica)
 - A partir do ano letivo de 2027, a média bimestral considera somente as notas efetivas preenchidas. Uma, duas ou três avaliações contam com o mesmo peso. Sem lançamento, a média fica vazia. A nota zero é válida.
 - Até 2026, a média mantém a regra original de exigir as duas ou três notas previstas. Os campos que excedem a configuração histórica daquela linha ficam desabilitados.
-- Arredondamento matemático a uma casa decimal em cada etapa: 5,95 → 6,0.
+- Os campos de avaliação, recuperação e prova final exibem uma casa decimal na planilha. Durante a edição, o campo mostra a precisão original para conferência. O Excel e o boletim também exibem uma casa decimal.
+- Arredondamento matemático das médias a uma casa decimal em cada etapa: 5,95 → 6,0.
 - MQB: média aritmética dos quatro bimestres com média disponível, arredondada a uma casa.
 - MQB ≥ 6,0: aprovação direta. MQB inferior a 6,0: prova final habilitada; sem nota da final, resultado pendente.
 - MPA após prova final: arredondar 0,6 × MQB + 0,4 × nota final; aprovação se MPA ≥ 5,0.
