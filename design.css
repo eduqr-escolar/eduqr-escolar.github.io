@@ -74,5 +74,68 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .summary-classes{--summary-accent:#2563eb}.summary-students{--summary-accent:#6d28d9}.summary-activities{--summary-accent:#0f766e}.summary-percent{--summary-accent:#166534}.summary-lessonDone{--summary-accent:#0e7490}.summary-exams{--summary-accent:#c2410c}
 @media(max-width:1000px){#pedagogicalSummary .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){#pedagogicalSummary .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Dashboard: keep filters and scanner together, with the overview after the active task. */
+#view>.dashboard-tabs{
+ background:#e5edf6;
+ border-color:#d6e1ec;
+ box-shadow:none;
+ padding:5px;
+ gap:4px;
+ margin-bottom:14px;
+}
+.dashboard-tabs button.alt{background:transparent;border-color:transparent}
+.dashboard-tabs button[aria-pressed="true"]{box-shadow:0 2px 6px #173b5830}
+.dashboard-workspace{
+ display:grid;
+ grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+ gap:12px;
+ align-items:start;
+ margin-bottom:12px;
+}
+.dashboard-workspace>section{margin:0}
+.dashboard-settings h2,.dashboard-scanner h2,.dashboard-roster-heading h2{margin:0}
+.dashboard-settings #panelChoices{margin-top:10px}
+.dashboard-settings #panelChoices label{margin-top:6px}
+section.dashboard-scanner{
+ border-color:#c1d4eb;
+ background:linear-gradient(180deg,#f2f7fc,#fff);
+}
+.dashboard-context{
+ color:var(--eduqr-muted);
+ font-size:.9375rem;
+ margin:8px 0 12px;
+ overflow-wrap:anywhere;
+}
+.dashboard-camera-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dashboard-camera-actions button{margin:0;min-height:48px}
+.dashboard-camera-footer{display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:9px}
+.dashboard-camera-footer label{margin:0;min-height:32px}
+.dashboard-camera-footer input{width:20px;min-height:20px;accent-color:var(--eduqr-accent)}
+.dashboard-camera-footer #scanSummary{margin:0}
+#stats.dashboard-stats{margin:0 0 12px;padding:10px}
+.dashboard-roster-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dashboard-roster-heading button{margin:0;min-height:44px}
+#pedagogicalSummary{
+ margin:0 0 12px;
+ border:1px solid var(--eduqr-border);
+ border-radius:16px;
+ background:#fff;
+ padding:0 16px;
+ box-shadow:0 3px 14px #173b580c;
+}
+#pedagogicalSummary>summary{cursor:pointer;padding:13px 0;font-weight:700;color:var(--eduqr-navy)}
+#pedagogicalSummary>summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px;border-radius:4px}
+#pedagogicalSummary[open]{padding-bottom:14px}
+@media(max-width:740px){
+ .dashboard-workspace{grid-template-columns:minmax(0,1fr)}
+ .dashboard-camera-actions{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+ .dashboard-camera-actions #openCamera{width:100%;min-height:48px;padding-inline:8px}
+ .dashboard-camera-actions button.alt{padding-inline:8px}
+}
+@media(max-width:440px){
+ .dashboard-settings #panelChoices .activity-filters{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:4px 8px}
+ .dashboard-settings #panelChoices .activity-filters>div:last-child{grid-column:1/-1}
+}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 }
