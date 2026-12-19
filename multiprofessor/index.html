@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b58">
+  <title>EduQR 2027 | Prévia multiprofessor</title>
+  <link rel="stylesheet" href="./design.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../app-icon-rounded-192.png" width="44" height="44" alt="">
+        <div><strong>EduQR 2027</strong><span>ECIT Gertrudes Leite</span></div>
+      </div>
+      <nav id="navigation" aria-label="Navegação"></nav>
+      <div class="sidebar-footer"><span class="demo-dot"></span> Ambiente de demonstração</div>
+    </aside>
+
+    <div class="workspace">
+      <header class="toolbar">
+        <div class="toolbar-title" id="toolbar-title">Administração</div>
+        <label class="profile-switch" for="profile">
+          <span>Simular perfil</span>
+          <select id="profile">
+            <option value="admin">Administrador</option>
+            <option value="teacher">Professor</option>
+            <option value="student">Estudante</option>
+          </select>
+        </label>
+      </header>
+      <main id="content"></main>
+      <p id="notice" class="notice" role="status" hidden></p>
+    </div>
+  </div>
+
+  <dialog id="edit-dialog" aria-labelledby="dialog-title">
+    <form id="edit-form">
+      <div class="dialog-heading"><h2 id="dialog-title"></h2><button type="button" class="close-button" data-action="close-dialog" aria-label="Fechar">×</button></div>
+      <div id="edit-fields" class="field-list"></div>
+      <p id="edit-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-action="close-dialog">Cancelar</button>
+        <button class="button primary" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <section id="print-sheet" class="print-sheet" aria-label="Cartão QR para impressão"></section>
+  <script src="./vendor/qrcode.min.js"></script>
+  <script src="./demo-model.js"></script>
+  <script src="./demo-ui.js"></script>
+</body>
+</html>
