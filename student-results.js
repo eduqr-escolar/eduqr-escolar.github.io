@@ -16,6 +16,7 @@ const StudentResults=(()=>{
    const d=g.notes||{},o=describe(d,g.year),box=add(parent,'article',undefined,'school-result');
    box.dataset.state=o.state;
    add(box,'h3',g.subject+' · '+g.year);
+   if(g.professor)add(box,'p',g.professor);
    const bims=add(box,'div',undefined,'result-bims');
    for(const k of ['1','2','3','4']){const tile=add(bims,'div');add(tile,'small',k+'º BIM');add(tile,'strong',R.fmt(R.bim(d[k],g.year)))}
    const metrics=add(box,'div',undefined,'result-metrics');
