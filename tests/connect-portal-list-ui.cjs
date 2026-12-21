@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),L=require('../connect/class-links'),P=require('../connect/portal-list'),V=require('../connect/class-link-verify'),I=require('../connect/siage-inspect');
+const id='11111111-2222-3333-4444-555555555555',url='https://professor.see.pb.gov.br/diario/minhas-turmas/listagem-turmas/turma/'+id+'/frequencia';
+const link={year:2027,confirmed:true,local:{className:'1 A',subject:'Sociologia'},remote:{classId:id,school:'Escola fictícia',stage:'Ensino Médio',className:'1 A',shift:'Integral',subject:'Sociologia',structure:'Formação Geral',semester:'anual'}};
+const text=JSON.stringify(L.exportLink(link)),node=()=>({textContent:'',disabled:false,value:'',checked:false,files:[]});
+const e=Object.fromEntries(['classLinkFile','classLinkConsent','verifyClassLink','classLinkStatus','classLinkDesc','clearClassLink','capturePortalList','capturePortalStatus'].map(id=>[id,node()]));
+let injections=0,downloads=0,allow=false,tabUrl=url,result={version:1,state:'captured',kind:'attendance',rows:[{date:'2027-03-02',period:'1',slot:1}],writeEnabled:false},blob;
+const ctx={document:{getElementById:id=>e[id],createElement:()=>({click:()=>downloads++,remove:()=>{}}),body:{append(){}}},ConnectClassLinks:L,ConnectClassLinkVerify:V,ConnectSiageInspect:I,ConnectPortalList:P,confirm:()=>allow,chrome:{tabs:{query:async()=>[{id:1,url:tabUrl}]},scripting:{executeScript:async opt=>{injections++;assert.equal(opt.func,P.readPage);assert.deepEqual([...opt.args],[id,2027]);return [{result}]}}},URL:{createObjectURL:b=>{blob=b;return 'blob:test'},revokeObjectURL:()=>{}},Blob,setTimeout:fn=>fn(),Date};
+vm.runInNewContext(fs.readFileSync(require.resolve('../connect/class-link-verify-ui.js'),'utf8'),ctx);
+(async()=>{
+ assert.equal(e.capturePortalList.disabled,true);await e.capturePortalList.onclick();assert.equal(injections,0);
+ e.classLinkConsent.checked=true;e.classLinkConsent.onchange();
+ e.classLinkFile.files=[{size:text.length,text:async()=>text}];await e.classLinkFile.onchange();
+ assert.equal(e.capturePortalList.disabled,false);await e.capturePortalList.onclick();assert.equal(injections,0);
+ allow=true;tabUrl='https://example.com';await e.capturePortalList.onclick();assert.equal(injections,0);
+ tabUrl=url;await e.capturePortalList.onclick();assert.equal(downloads,1);
+ const p=P.validate(JSON.parse(await blob.text()));assert.equal(p.rows[0].slot,1);assert.equal(p.classId,id);
+ result={version:1,state:'row-unverified',writeEnabled:false};await e.capturePortalList.onclick();assert.equal(downloads,1);
+ e.clearClassLink.onclick();assert.equal(e.capturePortalList.disabled,true);
+ console.log('Captura da extensão: clique, confirmação, origem, arquivo e bloqueios aprovados (Chrome simulado).');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -88,3 +88,37 @@ em dispositivos não autorizados.
 - Testes de lógica e de interação com DOM simulado: `node tests/connect-diary.cjs`
   e `node tests/connect-diary-ui.cjs`. A validação visual em Chromium real
   ainda depende de um binário de navegador instalado.
+
+### Diário de classe — beta 0.17: conferência de recortes do SIAGE
+A extensão Connect 0.17 inclui **Exportar recorte da listagem ativa** na
+seção de vínculo de turma. Em homologação, carregue o vínculo, abra
+manualmente uma listagem de aulas ou frequência da turma de 2027 e
+confirme o contexto. A ação explícita lê apenas a tabela visível, mediante
+checagem de origem, rota, UUID, ano do cabeçalho, abas, cabeçalhos e
+formatos conhecidos. Não navega, não possui permissões adicionais, não
+consulta valores de campos, não lê nomes, matrículas, responsável, conteúdo
+da aula, porcentagem ou presença individual e não modifica o portal.
+Somente datas, bimestres e, quando disponível, número do tempo são incluídos
+no arquivo, além do vínculo local e momento da captura no computador.
+Lista vazia, formato desconhecido, múltiplos tempos no mesmo campo ou
+estrutura não reconhecida são recusados; não se presume ausência.
+
+Na aba SIAGE do EduQR, escolha **Conferência SIAGE**. Importe os arquivos
+de recorte após confirmar a homologação. O vínculo precisa estar ativo e
+o bimestre/data precisa corresponder ao calendário sem data futura.
+O resultado separa registros vistos, não vistos no recorte, fora do
+intervalo visível e ambiguidades. A listagem de aulas não contém tempo
+na estrutura observada; apenas a data é comparável, nunca um horário
+individual. A listagem de frequência permite comparar a existência do
+registro por data e tempo, não a frequência individual. Nenhuma dessas
+comparações atesta pendência oficial, completude, autenticidade do JSON,
+ou lançamento correto. A listagem pode estar paginada ou filtrada.
+Recortes são importados explicitamente, ficam em memória da tela e não
+alteram planejamento, registros locais ou histórico de preparações.
+
+Testes: `node tests/connect-portal-list.cjs`,
+`node tests/connect-portal-list-ui.cjs`,
+`node tests/connect-portal-list-panel.cjs`. São simulações do formato
+observado em 2026. Ainda não foi executado em sessão real da extensão
+no SIAGE 2027; formatos de data/período/tempo e paginação devem ser
+validados no portal em ambiente autorizado de homologação.

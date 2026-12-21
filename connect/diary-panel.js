@@ -23,7 +23,7 @@ function connectDiaryView(){
  const guard=()=>!dirty||confirm('Descartar alterações não salvas?');
  const notice=(s)=>status.textContent=s;
  function change(next){if(!guard())return;dirty=false;editing=null;screen=next;draw()}
- for(const [k,l] of [['today','Hoje'],['pending','Pendências'],['plan','Planejamento anual']]){const b=button(l,()=>{if(k==='today'&&screen!=='today')day=C.date();change(k)},true);b.dataset.mode=k;tabs.append(b)}
+ for(const [k,l] of [['today','Hoje'],['pending','Pendências'],['plan','Planejamento anual'],['portal','Conferência SIAGE']]){const b=button(l,()=>{if(k==='today'&&screen!=='today')day=C.date();change(k)},true);b.dataset.mode=k;tabs.append(b)}
  config.ontoggle=()=>{if(config.open&&!configHost.hasChildNodes())connectDashboard(configHost);if(!config.open&&!dirty)draw()};
  function stat(title,value){const n=el('div',title);n.className='stat';n.append(el('b',String(value)));return n}
  function counts(rows,h,a){return rows.reduce((n,r)=>{const x=D.status(h,a,r.scope);n.lesson+=+x.lesson;n.attendance+=+x.attendance;return n},{lesson:0,attendance:0})}
@@ -34,7 +34,7 @@ function connectDiaryView(){
    for(const b of tabs.children){const active=b.dataset.mode===screen;b.className=active?'':'alt';b.setAttribute('aria-pressed',String(active))}
    body.replaceChildren();
    if(!f.length){body.append(el('p','Cadastre o horário semanal nas configurações abaixo para gerar as datas letivas de 2027.'));body.append(button('Configurar horários',()=>{config.open=true;config.scrollIntoView({block:'start'})},true))}
-   if(screen==='plan')planning(f,h);else list(f,h,a,past);
+   if(screen==='plan')planning(f,h);else if(screen==='portal')mountConnectPortalList(body,owner,F,()=>EduQRClasses.list(db,owner).map(className=>({className,subject:EduQRClasses.subject(db,owner,className)})).filter(p=>p.subject));else list(f,h,a,past);
   }catch(e){notice(e.message)}
  }
  function list(f,h,a,past){
