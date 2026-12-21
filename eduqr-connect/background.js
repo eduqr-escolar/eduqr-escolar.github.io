@@ -1,0 +1,1 @@
+chrome.runtime.onMessageExternal.addListener((message,sender,respond)=>{try{if(new URL(sender.url).origin!=='https://eduqr-escolar.github.io'||message?.type!=='EDUQR_CONNECT_PING')return;respond({type:'EDUQR_CONNECT_PONG',version:chrome.runtime.getManifest().version,capabilities:['diagnostic'],siageConnected:false})}catch{}});
