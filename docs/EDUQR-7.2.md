@@ -231,3 +231,6 @@ Preparação de aulas realizadas, com data e horário informados explicitamente,
 
 ### Connect beta 0.3 — calendário SEE-PB 2027
 Transcrição do PDF Calendário Escolar 2027 enviado pelo professor. Total 202 dias (12,21,21,20,14,19,21,21,17,20,16 de fevereiro a dezembro); 51/50/50/51 por bimestre. 31/05 segunda-feira tem programação de quinta-feira. Não considerar programação especial como aula realizada automaticamente: exigir confirmação. Calendário estadual não inclui feriados locais ou alterações específicas da escola. Nenhuma alteração nas regras de notas ou datas de 2026; nenhum envio oficial.
+
+### Connect beta 0.4
+Módulo SIAGE no menu, horário semanal por bimestre, cópia entre bimestres sem substituição, dias sem aulas locais, previsão com filtros de turma/disciplina e respeito à compensação de calendário. Preferências locais por conta, não sincronizadas; não altera o payload Supabase ou registros escolares. Ver `connect/README.md`.

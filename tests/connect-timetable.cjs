@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),T=require('../connect/timetable.js');
+const C=vm.runInNewContext(fs.readFileSync(require.resolve('../school-calendar.js'),'utf8')+'\nSchoolCalendar;');
+const e={period:'2',weekday:4,slot:2,className:'2ª A',subject:'Sociologia'};
+let data=T.add(T.empty(),e);
+assert.equal(data.entries.length,1);assert.throws(()=>T.add(data,{...e,className:'Outra'}));assert.throws(()=>T.add(data,{...e,weekday:6}));assert.throws(()=>T.add(data,{...e,slot:0}));assert.throws(()=>T.add(data,{...e,subject:''}));
+assert.equal(T.add(data,{...e,slot:3}).entries.length,2);
+assert.equal(T.remove(data,e).entries.length,0);
+const copied=T.copyPeriod(data,'2','3');assert.equal(copied.entries.length,2);assert.throws(()=>T.copyPeriod(copied,'2','3'));assert.throws(()=>T.copyPeriod(data,'1','4'));
+const list=T.suggest(data,'2',C,['2ª A']);assert.ok(list.every(r=>r.status==='Prevista'&&r.slot===2));assert.ok(list.some(x=>x.date==='2027-05-31'&&x.special));assert.ok(!list.some(x=>x.date==='2027-05-27'));assert.ok(!list.some(x=>x.date==='2027-06-24'));assert.equal(T.suggest(data,'2',C,['Outra']).length,0);assert.equal(T.suggest(data,'1',C).length,0);
+const ex=T.addExclusion(data,'2027-05-31','Evento local',C);assert.ok(!T.suggest(ex,'2',C).some(x=>x.date==='2027-05-31'));assert.throws(()=>T.addExclusion(ex,'2027-05-31','Outro',C));assert.throws(()=>T.addExclusion(data,'2027-05-27','Feriado',C));assert.equal(T.removeExclusion(ex,'2027-05-31').exclusions.length,0);
+const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};T.save(storage,'prof-a',data);assert.equal(T.load(storage,'prof-a').entries.length,1);assert.equal(T.load(storage,'prof-b').entries.length,0);assert.throws(()=>T.storageKey(''));assert.throws(()=>T.validate({...data,year:2026}));
+console.log('24 verificações do horário semanal aprovadas.');

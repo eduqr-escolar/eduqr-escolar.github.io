@@ -19,6 +19,7 @@ const EduQRMenuIcons=Object.freeze({
  "Notas":'<path fill="currentColor" stroke="none" d="M1 8.5 12 3l11 5.5L12 14zM5 13l7 3.5 7-3.5v5c-4 3.5-10 3.5-14 0z"/><path d="M22 9v8"/><rect x="20.5" y="16" width="3" height="5" rx="1.5" fill="currentColor" stroke="none"/>',
  "Correção de provas":'<path d="M5 2h9l5 5v15H5zM14 2v6h5M8 15l3 3 5-6"/>',
  "Turmas":'<g fill="currentColor" stroke="none"><circle cx="16.8" cy="6.5" r="3.8"/><path d="M16.6 12c4.1 0 7.2 2.8 7.2 6.4 0 1.4-.9 2.1-2.2 2.1h-4c.1-4-1.5-6.4-4.7-8a9 9 0 0 1 3.7-.5Z"/><circle cx="8" cy="7.5" r="4"/><path d="M8 13c4.7 0 8 3.4 8 7.2 0 1.2-.9 2-2.2 2H2.2c-1.3 0-2.2-.8-2.2-2C0 16.4 3.3 13 8 13Z"/></g>',
+ "SIAGE":'<path d="M20 7h-6V1M20 7a9 9 0 1 0 1.5 9M4 17h6v6M4 17a9 9 0 0 0 16-2"/>',
  "Configurações":'<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9.4 1h5.2l.7 3 2 .9 2.7-1.5 3 4.7-2.2 2.1v3.6l2.2 2.1-3 4.7-2.7-1.5-2 .9-.7 3H9.4l-.7-3-2-.9L4 20.6l-3-4.7 2.2-2.1v-3.6L1 8.1l3-4.7 2.7 1.5 2-.9zM12 7.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8Z"/>'
 });
 function eduqrMenuIcon(name){return '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+(EduQRMenuIcons[name]||'')+'</svg>'}
