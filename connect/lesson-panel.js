@@ -21,18 +21,19 @@ function mountConnectLessons(host,rows,available,year,period){
    const checked=el('input');checked.type='checkbox';const label=el('label');label.append(checked,document.createTextNode(' '+r.title+' · '+r.category));
    const date=el('input');date.type='date';date.disabled=true;date.max=SchoolCalendar.date();date.setAttribute('aria-label','Data efetiva de '+r.title);
    const slot=el('input');slot.type='number';slot.min='1';slot.max='20';slot.step='1';slot.disabled=true;slot.placeholder='Número da aula';slot.setAttribute('aria-label','Número da aula de '+r.title);
+   const pedagogy=connectPedagogyFields(()=>r.title);
    const dateHint=el('p');dateHint.setAttribute('role','status');const special=el('input');special.type='checkbox';const specialLabel=el('label');specialLabel.hidden=true;specialLabel.style.display='none';specialLabel.append(special,document.createTextNode(' Confirmo que a aula ocorreu nesta programação especial.'));
    const updateDate=()=>{special.checked=false;const d=SchoolCalendar.classify?.(date.value);const isSpecial=!!(checked.checked&&d?.special);specialLabel.hidden=!isSpecial;specialLabel.style.display=isSpecial?'block':'none';special.disabled=!isSpecial;special.required=isSpecial;dateHint.textContent=checked.checked&&d?d.label+(d.instructional?'':' — não permitido no calendário estadual.') :'';date.setCustomValidity(checked.checked&&d&&!d.instructional?d.label+': escolha um dia letivo.':'')};
-   date.onchange=updateDate;
-   checked.onchange=()=>{date.disabled=slot.disabled=!checked.checked;date.required=slot.required=checked.checked;updateDate();button.disabled=!fields.some(f=>f.checked.checked)};
-   line.append(label,el('label','Data efetiva'),date,dateHint,specialLabel,el('label','Número da aula'),slot);list.append(line);fields.push({lessonId:r.id,checked,date,slot,special});
+   date.onchange=()=>{pedagogy.invalidate();updateDate()};slot.oninput=()=>pedagogy.invalidate();
+   checked.onchange=()=>{pedagogy.setSelected(checked.checked);date.disabled=slot.disabled=!checked.checked;date.required=slot.required=checked.checked;updateDate();button.disabled=!fields.some(f=>f.checked.checked)};
+   line.append(label,el('label','Data efetiva'),date,dateHint,specialLabel,el('label','Número da aula'),slot,pedagogy.element);list.append(line);fields.push({lessonId:r.id,checked,date,slot,special,pedagogy});
   }
  };
  form.onsubmit=async e=>{
   e.preventDefault();try{
    if(!user||choose.value==='')return;
    const scope={...pairs[Number(choose.value)],year,period};
-   const selected=fields.filter(f=>f.checked.checked).map(f=>({lessonId:f.lessonId,date:f.date.value,slot:Number(f.slot.value),specialConfirmed:f.special.checked}));
+   const selected=fields.filter(f=>f.checked.checked).map(f=>({lessonId:f.lessonId,date:f.date.value,slot:Number(f.slot.value),specialConfirmed:f.special.checked,...f.pedagogy.read()}));
    const p=ConnectWorkflows.prepareLessons(scope,rows,selected,SchoolCalendar);
    const ownerNow=user.id;if(form.dataset.connectBusy==='1')return;form.dataset.connectBusy='1';form.inert=true;
    try{const result=await connectPrepareDownload({p,owner:ownerNow,filename:'EduQR-Connect-aulas-'+year+'-B'+period+'.json',message:'Preparar '+p.rows.length+' aula(s) reais de '+scope.className+' · '+scope.subject+'? Revise as datas e horários. Nenhum dado será enviado ao SIAGE.',isCurrent:()=>user?.id===ownerNow&&form.isConnected&&(choose.value!==''&&pairs[Number(choose.value)]?.className===scope.className&&pairs[Number(choose.value)]?.subject===scope.subject)});if(!result.cancelled)status.textContent='Arquivo preparado. Histórico local atualizado. Nenhum envio foi realizado.';}finally{delete form.dataset.connectBusy;form.inert=false}

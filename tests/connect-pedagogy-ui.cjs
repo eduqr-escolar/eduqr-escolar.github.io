@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),W=require('../connect/workflows');
+function node(tag){return {tagName:tag.toUpperCase(),children:[],value:'',checked:false,disabled:false,hidden:false,append(...x){this.children.push(...x)}}}
+const context={ConnectWorkflows:W,document:{createElement:node,createTextNode:x=>x},Option:function(t,v){this.text=t;this.value=v}};
+const fn=vm.runInNewContext(fs.readFileSync(require.resolve('../connect/lesson-fields.js'),'utf8')+'\nconnectPedagogyFields;',context);
+const field=fn(()=> 'Cultura e sociedade'),frame=field.element;
+const walk=(e,tag)=>[...(e.tagName===tag?[e]:[]),...(e.children||[]).filter(x=>typeof x==='object').flatMap(x=>walk(x,tag))];
+assert.equal(frame.hidden,true);assert.equal(JSON.stringify(field.read()),'{}');
+field.setSelected(true);assert.equal(frame.hidden,false);
+const [toggle,planRef,thematic,confirm]=walk(frame,'INPUT'),[mode,type]=walk(frame,'SELECT'),[objects]=walk(frame,'TEXTAREA'),[use]=walk(frame,'BUTTON');
+assert.equal(mode.disabled,true);toggle.checked=true;toggle.onchange();assert.equal(mode.disabled,false);
+mode.value='aula';mode.onchange();type.value='avulso';type.onchange();assert.equal(planRef.disabled,true);
+assert.throws(()=>field.read());assert.equal(frame.open,true);
+use.onclick();assert.equal(objects.value,'Cultura e sociedade');
+confirm.checked=true;assert.equal(field.read().pedagogy.knowledgeObjects,'Cultura e sociedade');
+objects.value='Cultura e identidade';objects.oninput();assert.equal(confirm.checked,false);assert.throws(()=>field.read());
+confirm.checked=true;field.invalidate();assert.equal(confirm.checked,false);
+type.value='plano';type.onchange();assert.equal(planRef.disabled,false);planRef.value='Plano fictício';confirm.checked=true;assert.equal(field.read().pedagogy.planReference,'Plano fictício');
+type.value='avulso';type.onchange();confirm.checked=true;assert.equal(field.read().pedagogy.planReference,'');
+field.setSelected(false);assert.equal(frame.hidden,true);assert.equal(JSON.stringify(field.read()),'{}');field.setSelected(true);assert.throws(()=>field.read());
+console.log('19 verificações de interface pedagógica aprovadas (DOM simulado).');

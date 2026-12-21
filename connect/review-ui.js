@@ -40,7 +40,7 @@ $('inspect').onclick=()=>{
   const context={className:$('className').value.trim(),subject:$('subject').value.trim(),year:/^\d{4}$/.test($('year').value)?Number($('year').value):NaN,period:$('period').value,field:$('field').value,date:$('date').value,slot:Number($('slot').value)};
   result=R.compare(p,context,$('target').value);
   for(const [v,l] of [[result.ready,'Campos vazios'],[result.same,'Já iguais'],[result.blocked,'Pendências'],[result.extra,'Adicionais'],...(p.kind==='grades'?[[result.omitted,'Sem nota no pacote']]:[])]){const d=el('div');d.className='count';d.append(el('strong',String(v)),el('span',l));$('counts').append(d)}
-  $('conclusion').textContent=result.blocked?'Há pendências. Não prossiga até resolvê-las.':'Conferência sem divergências na lista fornecida. Isso não confirma o SIAGE nem autoriza lançamento.';
+  $('conclusion').textContent=(result.blocked?'Há pendências. Não prossiga até resolvê-las.':'Conferência sem divergências na lista fornecida. Isso não confirma o SIAGE nem autoriza lançamento.')+(p.kind==='lessons'&&p.rows.some(r=>r.pedagogy)?' Os detalhes pedagógicos adicionais não são comparados nesta tela; revise-os na extensão.':'');
   $('filter').value='all';renderRows();$('extras').replaceChildren();for(const r of result.extras)row($('extras'),result.kind==='lessons'?[r.date+' · '+r.slot+'ª aula','Aula',showValue(r.value)]:[r.registration,r.name,showValue(r.value)]);
   $('extraDetails').hidden=!result.extras.length;$('report').hidden=false;$('status').textContent='Conferência local concluída; nenhum valor foi escrito.';
  }catch(e){$('status').textContent=e.message}

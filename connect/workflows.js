@@ -29,6 +29,26 @@
   });
   return {rows,matched:rows.filter(r=>r.status==='Correspondência').length,blocked:rows.filter(r=>r.status!=='Correspondência').length,notInPackage:roster.filter(r=>!p.rows.some(v=>v.registration===r.registration)).length};
  }
+ const pedagogyFields={planReference:['Referência do plano de ensino',250],thematicUnit:['Unidade temática',250],knowledgeObjects:['Objetos de conhecimento',1000],competencies:['Competências / campo de experiências',1000],skills:['Habilidades',1000],methodology:['Metodologia',1000],observations:['Observações',1000]};
+ const modeLabels={aula:'Aula',avaliacao:'Avaliação'},typeLabels={plano:'Plano de Ensino',avulso:'Avulso'};
+ function validatePedagogy(p){
+  if(!p||typeof p!=='object'||Array.isArray(p)||p.version!==1||p.confirmed!==true||!Object.hasOwn(modeLabels,p.mode)||!Object.hasOwn(typeLabels,p.type))throw Error('Confirme o modo e o tipo de aula do SIAGE.');
+  const out={version:1,mode:p.mode,type:p.type,confirmed:true};
+  for(const [key,[label,max]] of Object.entries(pedagogyFields)){
+   const v=p[key]===undefined?'':p[key];
+   // Textarea admite linhas reais; controles de texto invisíveis e CR isolado não são admitidos.
+   if(typeof v!=='string'||v.length>max||v.trim()!==v||/[\u0000-\u0009\u000b-\u001f\u007f]/.test(v))throw Error(label+': revise o texto (máximo '+max+' caracteres).');
+   out[key]=v;
+  }
+  if(out.type==='plano'&&!out.planReference)throw Error('Informe a referência do plano de ensino para conferência manual.');
+  if(out.type==='avulso'&&out.planReference)throw Error('Uma aula avulsa não pode conter referência a plano de ensino.');
+  if(out.type==='avulso'&&!out.knowledgeObjects)throw Error('Informe os objetos de conhecimento da aula avulsa.');
+  return out;
+ }
+ function pedagogySummary(p){
+  return {total:p.rows.length,detailed:p.rows.filter(r=>r.pedagogy).length,basic:p.rows.filter(r=>!r.pedagogy).length};
+ }
+ function pedagogyText(p){const v=validatePedagogy(p);return [['Modo de aula',modeLabels[v.mode]],['Tipo de aula',typeLabels[v.type]],...Object.entries(pedagogyFields).filter(([k])=>v[k]).map(([k,[l]])=>[l,v[k]])]}
  function validateLessons(p){
   const s=p?.scope;
   if(p?.format!=='eduqr-connect'||p.version!==1||p.kind!=='lessons'||!s||!safe(s.className,100)||!safe(s.subject,100)||!Number.isInteger(s.year)||s.year<2000||s.year>2100||!['1','2','3','4'].includes(s.period)||!Array.isArray(p.rows)||!p.rows.length||p.rows.length>500)throw Error('Pacote de aulas inválido.');
@@ -39,7 +59,8 @@
    if(ids.has(r.lessonId))throw Error('Registro duplicado.');ids.add(r.lessonId);
    const key=r.date+'|'+r.slot;if(slots.has(key))throw Error('Duas aulas no mesmo dia e horário.');slots.add(key);
   }
-  return {format:p.format,version:1,kind:'lessons',source:p.source||'checklist',scope:{className:s.className,subject:s.subject,year:s.year,period:s.period},rows:p.rows.map(r=>({lessonId:r.lessonId,title:r.title,category:r.category,date:r.date,slot:r.slot}))};
+  const out={format:p.format,version:1,kind:'lessons',source:p.source||'checklist',scope:{className:s.className,subject:s.subject,year:s.year,period:s.period},rows:p.rows.map(r=>({lessonId:r.lessonId,title:r.title,category:r.category,date:r.date,slot:r.slot,...(Object.hasOwn(r,'pedagogy')?{pedagogy:validatePedagogy(r.pedagogy)}:{})}))};
+  if(new TextEncoder().encode(JSON.stringify(out,null,2)).length>1048576)throw Error('Arquivo acima de 1 MB. Divida o lote de aulas.');return out;
  }
  function prepareLessons(scope,source,entries,calendar){
   if(!Array.isArray(entries)||!entries.length||!Array.isArray(source))throw Error('Selecione aulas realizadas.');
@@ -51,9 +72,9 @@
    const day=calendar.classify?.(e.date);
    if(day&&!day.instructional)throw Error(day.label+': data fora dos dias letivos previstos.');
    if(day?.special&&!e.specialConfirmed)throw Error('Confirme a realização da aula em '+day.label+'.');
-   return {lessonId:r.id,title:r.title,category:r.category,date:e.date,slot:e.slot};
+   return {lessonId:r.id,title:r.title,category:r.category,date:e.date,slot:e.slot,...(Object.hasOwn(e,'pedagogy')?{pedagogy:e.pedagogy}:{})};
   });
   return validateLessons({format:'eduqr-connect',version:1,kind:'lessons',scope,rows});
  }
- return {parseRoster,rosterText,matchGrades,validateLessons,prepareLessons};
+ return {parseRoster,rosterText,matchGrades,validateLessons,prepareLessons,validatePedagogy,pedagogySummary,pedagogyText,pedagogyFields,modeLabels,typeLabels};
 });

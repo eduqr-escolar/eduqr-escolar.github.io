@@ -255,3 +255,6 @@ Importação local de pacote exportado e comparação com tabela de teste indepe
 
 ### Connect beta 0.11 — reconhecimento estrutural do portal
 Reconhecedor manual e somente leitura da aba ativa do domínio oficial do professor: identifica estrutura observada em 2026 de diário, turmas, aulas, frequência e avaliações. Sem nomes, identificadores, valores de notas ou frequência individual no resultado e sem persistência/lançamento. Permissões limitadas activeTab e scripting; não há acesso permanente a sites. Testes simulados; instalar e validar em ambiente autorizado ainda é necessário, bem como confirmar layout de 2027 e associação por identificadores. Ver `connect/README.md`.
+
+### Connect beta 0.12 — preparação pedagógica opcional
+Detalhes de aula nos fluxos de aulas realizadas e lotes mensais: modo, tipo, referência de plano, unidade temática, objetos de conhecimento, competências, habilidades, metodologia e observações. Confirmação explícita; pacote v1 com metadados opcionais validados e visualização na extensão. Mantém exportação simples, histórico sem conteúdo e registros originais/banco inalterados. Sem associação a opções do portal ou envio ao SIAGE; regras de cadastro e interface de 2027 ainda pendentes de homologação. Ver `connect/README.md`.

@@ -19,7 +19,7 @@
    const d=calendar.classify(r.date);if(!d?.instructional||r.date>today)throw Error('Não é permitido preparar aulas futuras ou dias não letivos.');
    if(e.confirmed!==true)throw Error('Confirme individualmente que a aula foi ministrada.');
    if(d.special&&e.specialConfirmed!==true)throw Error('Confirme a realização na programação especial.');
-   return {lessonId:'agenda-'+r.date+'-'+r.slot,title:typeof e.title==='string'?e.title.trim():'',category:typeof e.category==='string'?e.category.trim():'',slot:r.slot,date:r.date};
+   return {lessonId:'agenda-'+r.date+'-'+r.slot,title:typeof e.title==='string'?e.title.trim():'',category:typeof e.category==='string'?e.category.trim():'',slot:r.slot,date:r.date,...(Object.hasOwn(e,'pedagogy')?{pedagogy:e.pedagogy}:{})};
   }).sort((a,b)=>a.date.localeCompare(b.date)||a.slot-b.slot);
   return W.validateLessons({format:'eduqr-connect',version:1,kind:'lessons',source:'confirmed-timetable',scope,rows});
  }
