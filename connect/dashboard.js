@@ -11,6 +11,7 @@ function connectDashboard(){
  const status=el('p');status.setAttribute('role','status');
  host.replaceChildren();const intro=section('Integração SIAGE · Beta');intro.append(el('p','Prepare registros para conferência. Nenhum dado é enviado ao SIAGE nesta versão.'),status);
  const actions=el('div');actions.className='connect-actions';actions.append(button('Preparar notas',()=>go('Notas')),button('Preparar aulas',()=>go('Registro de aulas')),button('Importar estudantes',()=>{uiPrefs.classMode='students';go('Turmas')},true));intro.append(actions);
+ const linkHost=section('Vínculos de turmas com o SIAGE (Homologação)');mountConnectClassLinks(linkHost,owner,()=>EduQRClasses.list(db,owner).map(className=>({className,subject:EduQRClasses.subject(db,owner,className)})).filter(p=>p.subject));
  let data;try{data=T.load(localStorage,owner)}catch(e){status.textContent='Não foi possível acessar o horário local. Dados anteriores preservados. '+e.message;return}
  let period=['1','2','3','4'].includes(uiPrefs.connectPeriod)?uiPrefs.connectPeriod:'1';
  let classFilter='',subjectFilter='',monthFilter='';

@@ -258,3 +258,6 @@ Reconhecedor manual e somente leitura da aba ativa do domínio oficial do profes
 
 ### Connect beta 0.12 — preparação pedagógica opcional
 Detalhes de aula nos fluxos de aulas realizadas e lotes mensais: modo, tipo, referência de plano, unidade temática, objetos de conhecimento, competências, habilidades, metodologia e observações. Confirmação explícita; pacote v1 com metadados opcionais validados e visualização na extensão. Mantém exportação simples, histórico sem conteúdo e registros originais/banco inalterados. Sem associação a opções do portal ou envio ao SIAGE; regras de cadastro e interface de 2027 ainda pendentes de homologação. Ver `connect/README.md`.
+
+### Connect beta 0.13 — vínculos de turmas
+Cadastro manual local por conta e ano 2027, com turma e componente do EduQR, contexto do SIAGE e UUID da rota oficial. Bloqueio de duplicidade e divergência de disciplina; vínculo inválido se o cadastro local mudar. Exportação de um vínculo e conferência de rota e ano na aba ativa pela extensão. Identificação completa do destino e execução real ainda pendentes de homologação. Nenhum acesso adicional, sincronização ou lançamento oficial. Ver `connect/README.md`.

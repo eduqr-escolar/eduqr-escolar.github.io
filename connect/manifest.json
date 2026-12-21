@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "EduQR Connect (Beta)",
-  "version": "0.12.0",
-  "description": "Conferência local, reconhecimento do SIAGE e preparação dos detalhes pedagógicos de aulas. Sem lançamentos.",
+  "version": "0.13.0",
+  "description": "Conferência local, preparação pedagógica e vínculo manual de turmas SIAGE. Sem lançamentos.",
   "action": {
     "default_title": "EduQR Connect",
     "default_popup": "popup.html"
