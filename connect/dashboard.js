@@ -11,7 +11,7 @@ function connectDashboard(){
  const status=el('p');status.setAttribute('role','status');
  host.replaceChildren();const intro=section('Integração SIAGE · Beta');intro.append(el('p','Prepare registros para conferência. Nenhum dado é enviado ao SIAGE nesta versão.'),status);
  const actions=el('div');actions.className='connect-actions';actions.append(button('Preparar notas',()=>go('Notas')),button('Preparar aulas',()=>go('Registro de aulas')),button('Importar estudantes',()=>{uiPrefs.classMode='students';go('Turmas')},true));intro.append(actions);
- const linkHost=section('Vínculos de turmas com o SIAGE (Homologação)');mountConnectClassLinks(linkHost,owner,()=>EduQRClasses.list(db,owner).map(className=>({className,subject:EduQRClasses.subject(db,owner,className)})).filter(p=>p.subject));
+ const linkHost=section('Vínculos de turmas com o SIAGE (Homologação)');mountConnectClassLinks(linkHost,owner,()=>EduQRClasses.list(db,owner).map(className=>({className,subject:EduQRClasses.subject(db,owner,className)})).filter(p=>p.subject),className=>ConnectAttendance.roster(EduQRSchool.students(db,owner),className));
  let data;try{data=T.load(localStorage,owner)}catch(e){status.textContent='Não foi possível acessar o horário local. Dados anteriores preservados. '+e.message;return}
  let period=['1','2','3','4'].includes(uiPrefs.connectPeriod)?uiPrefs.connectPeriod:'1';
  let classFilter='',subjectFilter='',monthFilter='';
@@ -32,7 +32,7 @@ function connectDashboard(){
  const exForm=el('form');exForm.className='connect-form';const exDate=el('input');exDate.type='date';exDate.min='2027-01-01';exDate.max='2027-12-31';exDate.required=true;
  const reason=el('input');reason.maxLength=100;reason.required=true;reason.placeholder='Motivo';
  const exAdd=el('button','Adicionar dia sem aulas');exAdd.type='submit';exForm.append(label('Data',exDate),label('Motivo',reason),exAdd);exceptions.append(exForm);const exList=el('div');exceptions.append(exList);
- const attendanceHost=section('Controle de frequência');const attendanceBody=el('div');attendanceHost.append(attendanceBody);const attendanceRefresh=mountConnectAttendance(attendanceBody,owner,()=>T.suggest(data,period,C,turmas));attendanceHost.append(button('Atualizar datas da chamada',()=>attendanceRefresh(),true));
+ const attendanceHost=section('Controle de frequência');attendanceHost.id='connectAttendanceSection';const attendanceBody=el('div');attendanceHost.append(attendanceBody);const attendanceRefresh=mountConnectAttendance(attendanceBody,owner,()=>T.suggest(data,period,C,turmas));attendanceHost.append(button('Atualizar datas da chamada',()=>attendanceRefresh(),true));
  const syncHost=section('Sincronização entre dispositivos (Homologação)');mountConnectSync(syncHost,owner);
  const historyHost=section('Histórico de preparações');mountConnectHistory(historyHost,owner);
  const forecast=section('Previsão de aulas');forecast.append(el('p','Datas sugeridas pelo horário e calendário. Não são aulas ministradas. Eventos especiais devem ser conferidos pelo professor.'));

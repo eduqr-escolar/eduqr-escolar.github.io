@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),M=require('../connect/student-match');
+const node=()=>({textContent:'',children:[],hidden:false,disabled:false,checked:false,value:'',files:[],append(...c){this.children.push(...c)},replaceChildren(){this.children=[]},get lastChild(){return this.children.at(-1)}});
+const ids=['studentConsent','studentFile','studentStatus','studentScope','destination','studentTarget','studentConfirm','studentCompare','compareStatus','report','counts','conclusion','filter','results','extraDetails','extras','studentClear'];
+const e=Object.fromEntries(ids.map(id=>[id,node()]));
+const context={ConnectStudentMatch:M,document:{getElementById:id=>e[id],createElement:node}};
+const link={year:2027,confirmed:true,local:{className:'Teste',subject:'Sociologia'},remote:{classId:'11111111-2222-3333-4444-555555555555',school:'Escola fictícia',stage:'Ensino Médio',className:'Teste A',shift:'Integral',subject:'Sociologia',structure:'FGB',semester:'anual'}};
+const p=M.prepare(link,[{studentId:'a',name:'Estudante fictício',registration:'00001'}]),json=JSON.stringify(p);
+vm.runInNewContext(fs.readFileSync(require.resolve('../connect/student-review-ui.js'),'utf8'),context);
+(async()=>{
+ assert.equal(e.studentFile.disabled,true);assert.equal(e.studentCompare.disabled,true);
+ e.studentConsent.checked=true;e.studentConsent.onchange();assert.equal(e.studentFile.disabled,false);
+ e.studentFile.files=[{size:json.length,text:async()=>json}];await e.studentFile.onchange();assert.equal(e.destination.hidden,false);
+ assert.equal(e.studentCompare.disabled,true);
+ e.studentTarget.value='Nome;Matrícula\nEstudante fictício;00001';e.studentTarget.oninput();assert.equal(e.studentConfirm.checked,false);
+ e.studentConfirm.checked=true;e.studentConfirm.onchange();assert.equal(e.studentCompare.disabled,false);e.studentCompare.onclick();
+ assert.equal(e.report.hidden,false);assert.match(e.conclusion.textContent,/não verifica o SIAGE/);
+ e.studentTarget.value='Nome\nEstudante fictício';e.studentTarget.oninput();assert.equal(e.report.hidden,true);assert.equal(e.studentCompare.disabled,true);
+ e.studentConfirm.checked=true;e.studentConfirm.onchange();e.studentCompare.onclick();assert.match(e.conclusion.textContent,/apenas nomes/);
+ e.studentClear.onclick();assert.equal(e.studentFile.disabled,true);assert.equal(e.report.hidden,true);assert.equal(e.studentTarget.value,'');
+ console.log('15 verificações de interface da conferência aprovadas (DOM simulado).');
+})().catch(e=>{console.error(e);process.exitCode=1});

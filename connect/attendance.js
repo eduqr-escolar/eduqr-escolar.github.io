@@ -67,9 +67,10 @@
   if(!sheet.revision||sheet.rows.some(r=>r.status==='pending'))throw Error('Salve a frequência completa. Nenhum estudante pode ficar não lançado no arquivo.');
   return validatePackage({format:'eduqr-connect',version:1,kind:'attendance',scope,rows:sheet.rows});
  }
+ function markPendingPresent(rows,confirmed){if(confirmed!==true)throw Error('Confirme explicitamente que os estudantes pendentes estavam presentes.');if(!Array.isArray(rows)||!rows.length||rows.length>1000||rows.some(r=>!r||!validStatus(r.status)))throw Error('Lista de frequência inválida.');return rows.map(r=>({...r,status:r.status==='pending'?'present':r.status}))}
  function summary(rows){return rows.reduce((a,r)=>{a.total++;a[r.status]++;if(!r.registration)a.missing++;return a},{total:0,present:0,absent:0,pending:0,missing:0})}
  function key(owner){if(!clean(owner,150))throw Error('Conta não identificada.');return 'eduqr-connect-attendance:2027:'+owner}
  function load(storage,owner){const raw=storage.getItem(key(owner));return raw===null?empty():validateState(JSON.parse(raw))}
  function save(storage,owner,h){const v=validateState(h);storage.setItem(key(owner),JSON.stringify(v));return v}
- return {empty,validateState,roster,checkScope,sameScope,loadSheet,saveSheet,validatePackage,prepare,summary,key,load,save,label};
+ return {empty,validateState,roster,checkScope,sameScope,loadSheet,saveSheet,validatePackage,prepare,summary,markPendingPresent,key,load,save,label};
 });

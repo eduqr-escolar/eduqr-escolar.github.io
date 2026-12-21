@@ -261,3 +261,6 @@ Detalhes de aula nos fluxos de aulas realizadas e lotes mensais: modo, tipo, ref
 
 ### Connect beta 0.13 — vínculos de turmas
 Cadastro manual local por conta e ano 2027, com turma e componente do EduQR, contexto do SIAGE e UUID da rota oficial. Bloqueio de duplicidade e divergência de disciplina; vínculo inválido se o cadastro local mudar. Exportação de um vínculo e conferência de rota e ano na aba ativa pela extensão. Identificação completa do destino e execução real ainda pendentes de homologação. Nenhum acesso adicional, sincronização ou lançamento oficial. Ver `connect/README.md`.
+
+### Connect beta 0.14 — conferência de estudantes e chamada
+Exportação local de lista completa da turma vinculada e conferência independente no navegador por matrícula e nome, com bloqueio de divergências e nomes sem matrícula. Nenhum vínculo individual persistido ou lançamento autorizado. Atalho do Registro de aulas para Frequência, filtro diário e marcação explícita de pendentes como presentes sem substituir faltas. Dados fictícios até homologação, sem mudança no banco ou nos registros existentes. Ver `connect/README.md`.

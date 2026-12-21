@@ -1,5 +1,5 @@
 /* Painel de vínculo manual. Dados só no navegador da conta; não sincronizados. */
-function mountConnectClassLinks(host,owner,getPairs){
+function mountConnectClassLinks(host,owner,getPairs,getRoster){
  const L=ConnectClassLinks,el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const label=(text,control)=>{const l=el('label',text);l.append(control);return l};
  const btn=(text,fn)=>{const b=el('button',text);b.type='button';b.onclick=fn;return b};
@@ -23,7 +23,14 @@ function mountConnectClassLinks(host,owner,getPairs){
    for(const e of data.links){const row=el('div');row.className='connect-link-row';const valid=L.active(e,pairs);
     row.append(el('strong',e.local.className+' · '+e.local.subject),el('p','SIAGE: '+e.remote.school+' · '+e.remote.className+' · '+e.remote.subject+' · '+e.remote.shift+' · '+(e.remote.semester==='anual'?'Anual':e.remote.semester+'º semestre')),el('p',valid?'Vínculo manual — ainda não verificado no portal.':'Inativo: turma ou disciplina mudou no EduQR.'));
     const exp=btn('Exportar vínculo para conferir na extensão',()=>{try{const current=L.load(localStorage,owner),found=L.find(current,{...e.local,year:L.YEAR},getPairs());if(!isCurrent()||!found||JSON.stringify(found)!==JSON.stringify(e))throw Error('Vínculo mudou. Atualize a tela.');const url=URL.createObjectURL(new Blob([JSON.stringify(L.exportLink(found),null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='EduQR-Connect-vinculo-turma.json';document.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}}catch(err){status.textContent=err.message}});exp.disabled=!valid;
-    row.append(exp,btn('Remover vínculo',()=>{if(!confirm('Remover somente a associação local? A turma e os registros não serão alterados.'))return;mutate(current=>L.remove(current,e.local),'Vínculo removido.')}));list.append(row);
+    const roster=btn('Preparar lista de estudantes para conferência',()=>{try{
+     if(!isCurrent()||!confirm('Preparar uma lista local com nomes e matrículas para homologação? Use somente estudantes fictícios. Nenhum dado será enviado ao SIAGE.'))return;
+     const found=L.find(L.load(localStorage,owner),{...e.local,year:L.YEAR},getPairs());
+     if(!isCurrent()||!found||JSON.stringify(found)!==JSON.stringify(e))throw Error('Vínculo mudou. Atualize a tela.');
+     const p=ConnectStudentMatch.prepare(found,getRoster(found.local.className)),url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='EduQR-Connect-estudantes-turma.json';document.body.append(a);try{a.click()}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+     status.textContent='Lista de estudantes preparada. Não foi enviada ao SIAGE.';
+    }catch(err){status.textContent=err.message}});roster.disabled=!valid;
+    row.append(exp,roster,btn('Remover vínculo',()=>{if(!confirm('Remover somente a associação local? A turma e os registros não serão alterados.'))return;mutate(current=>L.remove(current,e.local),'Vínculo removido.')}));list.append(row);
    }
   }catch(err){data=null;submit.disabled=true;status.textContent=err.message+' Dados preservados.'}
  }
