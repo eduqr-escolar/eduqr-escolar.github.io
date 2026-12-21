@@ -1,0 +1,27 @@
+{
+  "format": "eduqr-connect",
+  "version": 1,
+  "kind": "attendance",
+  "scope": {
+    "year": 2027,
+    "period": "1",
+    "className": "Turma de teste",
+    "subject": "Sociologia",
+    "date": "2027-03-10",
+    "slot": 1
+  },
+  "rows": [
+    {
+      "studentId": "teste-a",
+      "name": "Estudante fictício A",
+      "registration": "000001",
+      "status": "present"
+    },
+    {
+      "studentId": "teste-b",
+      "name": "Estudante fictício B",
+      "registration": "000002",
+      "status": "absent"
+    }
+  ]
+}

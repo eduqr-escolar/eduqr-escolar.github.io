@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "EduQR Connect (Beta)",
-  "version": "0.6.0",
-  "description": "Revisão local de notas, aulas e listas de estudantes do EduQR. Não envia ao SIAGE nesta versão.",
+  "version": "0.7.0",
+  "description": "Revisão local de notas, aulas, frequência e listas de estudantes do EduQR. Não envia ao SIAGE nesta versão.",
   "action": {
     "default_title": "EduQR Connect",
     "default_popup": "popup.html"

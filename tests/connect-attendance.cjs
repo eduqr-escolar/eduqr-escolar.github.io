@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),A=require('../connect/attendance.js'),T=require('../connect/timetable.js'),H=require('../connect/history.js');
+(async()=>{
+ const C=vm.runInNewContext(fs.readFileSync(require.resolve('../school-calendar.js'),'utf8')+'\nSchoolCalendar;'),cal={...C,date:()=> '2027-03-31'};
+ const scope={year:2027,period:'1',className:'Teste',subject:'Sociologia',date:'2027-03-10',slot:1};
+ const data=T.add(T.empty(),{period:'1',weekday:3,slot:1,className:'Teste',subject:'Sociologia'}),forecast=T.suggest(data,'1',C);
+ const students=A.roster([{id:'a',nome:'Fictício A',matricula:'0001',turma:'Teste'},{id:'b',nome:'Fictício B',matricula:'0002',turma:'Teste'},{id:'c',nome:'Fictício C',turma:'Outra'}],'Teste');
+ assert.equal(students.length,2);assert.throws(()=>A.roster([{id:'a',nome:'A',matricula:'1',turma:'Teste'},{id:'b',nome:'B',matricula:'1',turma:'Teste'}],'Teste'));
+ const h=A.empty(),sheet=A.loadSheet(h,scope,students);assert.equal(sheet.revision,0);assert.equal(A.summary(sheet.rows).pending,2);assert.equal(A.summary(sheet.rows).present,0);
+ const partial=sheet.rows.map((r,i)=>({...r,status:i===0?'present':'pending'}));
+ assert.throws(()=>A.saveSheet(h,scope,students,partial,0,cal,forecast,false,false));
+ assert.throws(()=>A.saveSheet(h,{...scope,date:'2027-04-07'},students,partial,0,cal,forecast,true,false));
+ assert.throws(()=>A.saveSheet(h,{...scope,date:'2027-03-11'},students,partial,0,cal,forecast,true,false));
+ const saved=A.saveSheet(h,scope,students,partial,0,cal,forecast,true,false);assert.equal(A.loadSheet(saved,scope,students).revision,1);
+ assert.throws(()=>A.prepare(saved,scope,students,cal,forecast));
+ assert.throws(()=>A.saveSheet(saved,scope,students,partial,0,cal,forecast,true,false));
+ assert.throws(()=>A.loadSheet(saved,{...scope,className:'Outra'},students));
+ assert.throws(()=>A.loadSheet(saved,scope,students.slice(1)));
+ const full=partial.map(r=>({...r,status:r.status==='pending'?'absent':r.status})),next=A.saveSheet(saved,scope,students,full,1,cal,forecast,true,false);
+ const p=A.prepare(next,scope,students,cal,forecast);assert.equal(A.summary(p.rows).present,1);assert.equal(A.summary(p.rows).absent,1);assert.equal(p.rows[0].registration,'0001');
+ assert.equal(A.validatePackage(require('../connect/exemplo-frequencia-ficticia.json')).rows.length,2);
+ assert.throws(()=>A.validatePackage({...p,rows:[{...p.rows[0],status:'pending'}]}));assert.throws(()=>A.validatePackage({...p,rows:[p.rows[0],p.rows[0]]}));
+ assert.ok(!JSON.stringify(next).includes('Fictício'));assert.ok(!JSON.stringify(next).includes('0001'));
+ const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};A.save(storage,'prof-a',next);assert.equal(A.load(storage,'prof-a').records.length,1);assert.equal(A.load(storage,'prof-b').records.length,0);
+ const keys=await H.identify(p,'prof-a'),history=H.add(H.empty(),p,keys,'2027-03-10T12:00:00Z','attendance1');assert.equal(H.summary(history).attendance,2);assert.equal(H.compare(history,await H.identify({...p,rows:p.rows.map(r=>({...r,status:'absent'}))},'prof-a')),2);
+ const d2=T.add(T.empty(),{period:'1',weekday:2,slot:1,className:'Teste',subject:'Sociologia'}),specialForecast=T.suggest(d2,'1',C);assert.throws(()=>A.saveSheet(h,{...scope,date:'2027-03-16'},students,full,0,cal,specialForecast,true,false));assert.equal(A.saveSheet(h,{...scope,date:'2027-03-16'},students,full,0,cal,specialForecast,true,true).records.length,1);
+ console.log('27 verificações de frequência aprovadas.');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -240,3 +240,6 @@ Previsão por mês, turma e disciplina; preparação de lote local somente após
 
 ### Connect beta 0.6
 Histórico local por conta de preparação de arquivos de notas e aulas, com comparação de identificadores SHA-256 e confirmação para repetições. Aulas por data/horário e notas por estudante/ano/disciplina/bimestre/campo. Não guarda conteúdo pedagógico ou valores de nota; não verifica transmissão nem entrega. Não altera o backend. Ver `connect/README.md`.
+
+### Connect beta 0.7 — frequência local
+Chamada individual por data e aula prevista já alcançada; estados presença/falta/não lançada, sem inferência de QR. Confirmação da aula, bloqueio de datas futuras e conflitos, armazenamento local por conta com revisão, exportação de chamadas completas e conferência na extensão. Histórico de preparações inclui frequência, sem envio oficial. Não sincroniza nem altera o Supabase, dados locais não criptografados. Ver `connect/README.md`.
