@@ -1,9 +1,5 @@
-# EduQR Connect — protótipo 0.2
+# EduQR Connect 0.3.1
 
-1. Baixe os arquivos manifest.json, popup.html, popup.js e background.js para uma única pasta.
-2. No Chrome para computador, abra chrome://extensions e ative o modo desenvolvedor.
-3. Escolha Carregar sem compactação e selecione a pasta.
-4. Abra https://professor.see.pb.gov.br/auth e use Verificar página atual na extensão.
-5. Copie o ID mostrado em chrome://extensions. No EduQR, abra SIAGE > Configurar extensão de teste, informe o ID e clique em Testar comunicação.
+Atualize os quatro arquivos manifest.json, popup.html, popup.js e background.js na mesma pasta da extensão instalada. Em chrome://extensions, clique em Recarregar. Aceite as permissões adicionais se solicitado.
 
-O resultado esperado é uma resposta com a versão 0.2.0. Isso não confirma autenticação ou integração com SIAGE. Nenhum dado escolar ou credencial é lido ou enviado. Teste apenas em ambiente autorizado.
+Abra o portal SIAGE autorizado, clique na extensão e em Verificar página atual. No EduQR, configure o ID se necessário e clique em Consultar diagnóstico do portal em até cinco minutos. O resumo contém somente indicadores booleanos de menus e horário da verificação, armazenados temporariamente na sessão do Chrome. Não lê valores de campos nem envia registros escolares. O reconhecimento de textos é heurístico e não comprova autenticação ou acesso a dados. Nenhum registro é alterado.
