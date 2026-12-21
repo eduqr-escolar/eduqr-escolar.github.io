@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),T=require('../connect/timetable.js'),W=require('../connect/workflows.js'),M=require('../connect/monthly.js');
+const C=vm.runInNewContext(fs.readFileSync(require.resolve('../school-calendar.js'),'utf8')+'\nSchoolCalendar;');
+const cal={...C,date:()=> '2027-05-31'},scope={year:2027,period:'2',className:'2ª A',subject:'Sociologia'};
+const data=T.add(T.add(T.empty(),{period:'2',weekday:4,slot:1,className:'2ª A',subject:'Sociologia'}),{period:'2',weekday:2,slot:2,className:'2ª B',subject:'Sociologia'});
+const all=T.suggest(data,'2',C),may=M.filter(all,{month:'2027-05',className:scope.className,subject:scope.subject});
+assert.ok(may.length>0);assert.ok(may.every(r=>r.date.startsWith('2027-05')&&r.className===scope.className));assert.throws(()=>M.filter(all,{month:'2027-13'}));
+const summary=M.summarize(all,cal.date());assert.equal(summary.elapsed+summary.future,summary.total);assert.ok(summary.future>0);assert.ok(summary.special>0);
+const e={date:'2027-05-06',slot:1,title:'Cultura e sociedade',category:'Aula',confirmed:true};
+const p=M.prepare(scope,all,[e],cal,W);assert.equal(p.source,'confirmed-timetable');assert.equal(p.rows[0].title,e.title);assert.equal(p.rows[0].lessonId,'agenda-2027-05-06-1');
+assert.throws(()=>M.prepare(scope,all,[{...e,confirmed:false}],cal,W));assert.throws(()=>M.prepare(scope,all,[{...e,title:''}],cal,W));assert.throws(()=>M.prepare(scope,all,[{...e,date:'2027-06-03'}],cal,W));assert.throws(()=>M.prepare(scope,all,[{...e,date:'2027-05-27'}],cal,W));assert.throws(()=>M.prepare(scope,all,[{...e,slot:2}],cal,W));assert.throws(()=>M.prepare({...scope,className:'2ª B'},all,[e],cal,W));
+assert.throws(()=>M.prepare(scope,all,[{...e,date:'2027-05-31'}],cal,W));assert.equal(M.prepare(scope,all,[{...e,date:'2027-05-31',specialConfirmed:true}],cal,W).rows[0].date,'2027-05-31');
+assert.throws(()=>M.prepare(scope,all,[e,e],cal,W));assert.throws(()=>M.prepare(scope,all,[],cal,W));assert.throws(()=>W.validateLessons({...p,source:'unexpected'}));assert.equal(W.validateLessons({...p,source:undefined}).source,'checklist');
+const excluded=T.addExclusion(data,'2027-05-06','Evento da escola',C);assert.throws(()=>M.prepare(scope,T.suggest(excluded,'2',C),[e],cal,W));
+console.log('22 verificações da previsão mensal aprovadas.');

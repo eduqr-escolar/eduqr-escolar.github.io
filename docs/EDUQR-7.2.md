@@ -234,3 +234,6 @@ Transcrição do PDF Calendário Escolar 2027 enviado pelo professor. Total 202 
 
 ### Connect beta 0.4
 Módulo SIAGE no menu, horário semanal por bimestre, cópia entre bimestres sem substituição, dias sem aulas locais, previsão com filtros de turma/disciplina e respeito à compensação de calendário. Preferências locais por conta, não sincronizadas; não altera o payload Supabase ou registros escolares. Ver `connect/README.md`.
+
+### Connect beta 0.5
+Previsão por mês, turma e disciplina; preparação de lote local somente após confirmação individual, com conteúdo real, data alcançada e conferência de programação especial. Pacote identifica origem manual do horário; extensão apresenta origem. Não altera checklist nem SIAGE; não interpreta datas passadas como presença. Ver `connect/README.md`.

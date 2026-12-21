@@ -13,7 +13,7 @@ function connectDashboard(){
  const actions=el('div');actions.className='connect-actions';actions.append(button('Preparar notas',()=>go('Notas')),button('Preparar aulas',()=>go('Registro de aulas')),button('Importar estudantes',()=>{uiPrefs.classMode='students';go('Turmas')},true));intro.append(actions);
  let data;try{data=T.load(localStorage,owner)}catch(e){status.textContent='Não foi possível acessar o horário local. Dados anteriores preservados. '+e.message;return}
  let period=['1','2','3','4'].includes(uiPrefs.connectPeriod)?uiPrefs.connectPeriod:'1';
- let classFilter='',subjectFilter='';
+ let classFilter='',subjectFilter='',monthFilter='';
  const calendar=section('Calendário letivo 2027');const stats=el('div');stats.className='grid'; const calendarStatus=el('p');
  const periodSelect=el('select');periodSelect.append(...['1','2','3','4'].map(p=>option(p+'º bimestre',p)));periodSelect.value=period;calendar.append(label('Bimestre',periodSelect),stats,calendarStatus);
  const schedule=section('Meu horário semanal');schedule.append(el('p','Cadastro por bimestre, salvo apenas neste navegador e nesta conta durante a beta. Use como planejamento; alterações não modificam notas, presenças ou aulas realizadas.'));
@@ -32,7 +32,7 @@ function connectDashboard(){
  const reason=el('input');reason.maxLength=100;reason.required=true;reason.placeholder='Motivo';
  const exAdd=el('button','Adicionar dia sem aulas');exAdd.type='submit';exForm.append(label('Data',exDate),label('Motivo',reason),exAdd);exceptions.append(exForm);const exList=el('div');exceptions.append(exList);
  const forecast=section('Previsão de aulas');forecast.append(el('p','Datas sugeridas pelo horário e calendário. Não são aulas ministradas. Eventos especiais devem ser conferidos pelo professor.'));
- const filters=el('div');filters.className='connect-form';const cFilter=el('select'),sFilter=el('select');filters.append(label('Turma',cFilter),label('Disciplina',sFilter));forecast.append(filters);const forecastStats=el('p'),forecastList=el('div');forecastList.className='lesson-scroll connect-forecast';forecast.append(forecastStats,forecastList);
+ const filters=el('div');filters.className='connect-form';const cFilter=el('select'),sFilter=el('select'),mFilter=el('select');filters.append(label('Turma',cFilter),label('Disciplina',sFilter),label('Mês',mFilter));forecast.append(filters);const forecastStats=el('p'),forecastList=el('div');forecastList.className='lesson-scroll connect-forecast';const batchHost=el('div');forecast.append(forecastStats,forecastList,batchHost);
  function commit(next,message){if(user?.id!==owner)return;data=T.save(localStorage,owner,next);status.textContent=message;draw()}
  function cell(tr,tag,content){const c=el(tag);if(typeof content==='string')c.textContent=content;else c.append(content);tr.append(c);return c}
  function table(headers){const t=el('table');t.className='lesson-table';const head=el('thead'),r=el('tr'),body=el('tbody');headers.forEach(h=>cell(r,'th',h));head.append(r);t.append(head,body);return {t,body}}
@@ -47,16 +47,18 @@ function connectDashboard(){
   exList.replaceChildren();for(const x of data.exclusions.slice().sort((a,b)=>a.date.localeCompare(b.date))){const row=el('div');row.className='line';row.append(el('span',x.date.split('-').reverse().join('/')+' · '+x.reason),button('Remover',()=>{try{commit(T.removeExclusion(data,x.date),'Exceção removida.')}catch(e){status.textContent=e.message}},true));exList.append(row)}
   cFilter.replaceChildren(option('Todas',''),...Array.from(new Set(entries.filter(e=>turmas.includes(e.className)).map(e=>e.className))).sort().map(t=>option(t,t)));cFilter.value=classFilter;if(cFilter.value!==classFilter)classFilter='';
   sFilter.replaceChildren(option('Todas',''),...Array.from(new Set(entries.filter(e=>turmas.includes(e.className)).map(e=>e.subject))).sort().map(s=>option(s,s)));sFilter.value=subjectFilter;if(sFilter.value!==subjectFilter)subjectFilter='';
+  const months=[...new Set(ds.map(x=>x.date.slice(0,7)))];mFilter.replaceChildren(option('Bimestre completo',''),...months.map(m=>option(ConnectMonthly.months[Number(m.slice(5))-1],m)));mFilter.value=monthFilter;if(mFilter.value!==monthFilter){monthFilter='';mFilter.value=''}
   drawForecast();
  }
  function drawForecast(){
-  const all=T.suggest(data,period,C,turmas),rows=all.filter(r=>(!classFilter||r.className===classFilter)&&(!subjectFilter||r.subject===subjectFilter));
-  forecastStats.textContent=rows.length+' aula(s) prevista(s) · '+rows.filter(r=>r.special).length+' em programação especial. Nenhum registro realizado foi criado.';
+  const all=T.suggest(data,period,C,turmas),filters={month:monthFilter,className:classFilter,subject:subjectFilter},rows=ConnectMonthly.filter(all,filters),totals=ConnectMonthly.summarize(rows,C.date());
+  forecastStats.textContent=totals.total+' aula(s) prevista(s) · '+totals.elapsed+' com data já alcançada · '+totals.future+' futura(s) · '+totals.special+' em programação especial. Nenhum registro realizado foi criado.';
+  mountConnectMonthly(batchHost,{year:2027,period,className:classFilter,subject:subjectFilter},all,filters,owner);
   forecastList.replaceChildren();if(!rows.length){forecastList.append(el('p','Cadastre horários ou ajuste os filtros.'));return}
   const {t,body}=table(['Data','Aula','Turma','Disciplina','Calendário']);for(const x of rows){const r=el('tr');for(const v of [x.date.split('-').reverse().join('/'),String(x.slot),x.className,x.subject,x.event+(x.special?' · Conferir':'')])cell(r,'td',v);body.append(r)}forecastList.append(t);
  }
  periodSelect.onchange=()=>{period=periodSelect.value;uiPrefs.connectPeriod=period;uiSave();draw()};
- cFilter.onchange=()=>{classFilter=cFilter.value;drawForecast()};sFilter.onchange=()=>{subjectFilter=sFilter.value;drawForecast()};
+ cFilter.onchange=()=>{classFilter=cFilter.value;drawForecast()};sFilter.onchange=()=>{subjectFilter=sFilter.value;drawForecast()};mFilter.onchange=()=>{monthFilter=mFilter.value;drawForecast()};
  form.onsubmit=e=>{e.preventDefault();try{const t=classSelect.value,s=subject.value;if(!turmas.includes(t)||!s)throw Error('Selecione turma e disciplina.');if(EduQRClasses.subject(db,owner,t)&&EduQRClasses.subject(db,owner,t)!==s)throw Error('Disciplina não vinculada.');commit(T.add(data,{period,weekday:Number(weekday.value),slot:Number(slot.value),className:t,subject:s}),'Horário cadastrado.')}catch(err){status.textContent=err.message}};
  exForm.onsubmit=e=>{e.preventDefault();try{commit(T.addExclusion(data,exDate.value,reason.value.trim(),C),'Dia sem aulas incluído.');exForm.reset()}catch(err){status.textContent=err.message}};
  draw();

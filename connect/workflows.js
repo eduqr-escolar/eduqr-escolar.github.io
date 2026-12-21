@@ -32,13 +32,14 @@
  function validateLessons(p){
   const s=p?.scope;
   if(p?.format!=='eduqr-connect'||p.version!==1||p.kind!=='lessons'||!s||!safe(s.className,100)||!safe(s.subject,100)||!Number.isInteger(s.year)||s.year<2000||s.year>2100||!['1','2','3','4'].includes(s.period)||!Array.isArray(p.rows)||!p.rows.length||p.rows.length>500)throw Error('Pacote de aulas inválido.');
+  if(p.source!==undefined&&!['confirmed-timetable','checklist'].includes(p.source))throw Error('Origem do registro inválida.');
   const ids=new Set(),slots=new Set();
   for(const r of p.rows){
    if(!r||!safe(r.lessonId,100)||!safe(r.title,500)||!safe(r.category,100)||!dateOK(r.date)||Number(r.date.slice(0,4))!==s.year||!Number.isInteger(r.slot)||r.slot<1||r.slot>20)throw Error('Revise data, horário e conteúdo.');
    if(ids.has(r.lessonId))throw Error('Registro duplicado.');ids.add(r.lessonId);
    const key=r.date+'|'+r.slot;if(slots.has(key))throw Error('Duas aulas no mesmo dia e horário.');slots.add(key);
   }
-  return {format:p.format,version:1,kind:'lessons',scope:{className:s.className,subject:s.subject,year:s.year,period:s.period},rows:p.rows.map(r=>({lessonId:r.lessonId,title:r.title,category:r.category,date:r.date,slot:r.slot}))};
+  return {format:p.format,version:1,kind:'lessons',source:p.source||'checklist',scope:{className:s.className,subject:s.subject,year:s.year,period:s.period},rows:p.rows.map(r=>({lessonId:r.lessonId,title:r.title,category:r.category,date:r.date,slot:r.slot}))};
  }
  function prepareLessons(scope,source,entries,calendar){
   if(!Array.isArray(entries)||!entries.length||!Array.isArray(source))throw Error('Selecione aulas realizadas.');

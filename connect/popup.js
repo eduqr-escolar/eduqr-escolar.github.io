@@ -13,7 +13,7 @@ function clear(){clearPackage();$('file').value='';$('roster').value='';$('roste
 function render(p){
  packageData=p;const s=p.scope,base=[s.className,s.subject,s.year,s.period+'º bimestre'].join(' · '),frag=document.createDocumentFragment();
  if(p.kind==='lessons'){
-  $('lessonScope').textContent=base+' · '+p.rows.length+' aula(s)';for(const r of p.rows)cellRow(frag,[r.date,String(r.slot),r.title+' · '+r.category]);$('lessonRows').replaceChildren(frag);$('lessonReview').hidden=false;
+  $('lessonScope').textContent=base+' · '+p.rows.length+' aula(s) · '+(p.source==='confirmed-timetable'?'Confirmação manual do horário':'Registro de aulas');for(const r of p.rows)cellRow(frag,[r.date,String(r.slot),r.title+' · '+r.category]);$('lessonRows').replaceChildren(frag);$('lessonReview').hidden=false;
  }else{
   const stats=EduQRConnect.stats(p);$('scope').textContent=base+' · '+EduQRConnect.label[s.field];$('total').textContent=stats.total;$('missing').textContent=stats.missing;$('omitted').textContent=stats.omitted;$('warning').textContent=stats.missing?'Estudantes sem matrícula não podem ser associados.':'';
   for(const r of p.rows)cellRow(frag,[r.name,r.registration||'Pendente',r.grade.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})]);$('rows').replaceChildren(frag);$('review').hidden=false;
