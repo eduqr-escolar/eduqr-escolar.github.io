@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),W=require('../connect/workflows.js');
+const C=vm.runInNewContext(fs.readFileSync(require.resolve('../school-calendar.js'),'utf8')+'\nSchoolCalendar;');
+const days=C.days(2027),valid=days.filter(d=>d.instructional);
+assert.equal(days.length,365);assert.equal(valid.length,202);
+assert.deepEqual(Array.from({length:12},(_,i)=>valid.filter(d=>Number(d.date.slice(5,7))===i+1).length),[0,12,21,21,20,14,19,21,21,17,20,16]);
+assert.deepEqual([1,2,3,4].map(p=>valid.filter(d=>d.period===String(p)).length),[51,50,50,51]);
+assert.deepEqual([1,2,3,4,5].map(w=>valid.filter(d=>d.weekday===w).length),[41,40,42,39,40]);
+assert.equal(C.classify('2027-05-31').scheduleWeekday,4);assert.equal(C.classify('2027-05-31').weekday,1);
+assert.equal(C.classify('2027-03-25').instructional,false);assert.equal(C.classify('2027-06-21').kind,'recesso');assert.equal(C.classify('2027-02-02').kind,'planejamento');assert.equal(C.classify('2027-12-27').instructional,false);
+assert.equal(C.classify('2027-02-30'),null);assert.equal(C.classify('2026-03-10'),null);assert.equal(C.period('2026-02-10',2026),'1');
+assert.equal(C.classify('2027-03-16').special,true);assert.equal(C.classify('2027-06-18').kind,'arraia');assert.equal(C.classify('2027-03-06').instructional,false);
+const scope={className:'Teste',subject:'Sociologia',year:2027,period:'1'},src=[{id:'l1',title:'Cultura',category:'Aula',year:2027,period:'1',subject:'Sociologia',classes:['Teste'],checks:{Teste:'2027-03-31T00:00:00Z'}}],cal={period:C.period,classify:C.classify,date:()=> '2027-04-27'};
+const e={lessonId:'l1',date:'2027-03-10',slot:1};
+assert.equal(W.prepareLessons(scope,src,[e],cal).rows[0].date,e.date);
+assert.throws(()=>W.prepareLessons(scope,src,[{...e,date:'2027-03-26'}],cal));
+assert.throws(()=>W.prepareLessons(scope,src,[{...e,date:'2027-03-16'}],cal));
+assert.equal(W.prepareLessons(scope,src,[{...e,date:'2027-03-16',specialConfirmed:true}],cal).rows[0].date,'2027-03-16');
+console.log('21 verificações do calendário escolar aprovadas.');

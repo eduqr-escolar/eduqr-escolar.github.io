@@ -4,6 +4,7 @@ function mountConnectLessons(host,rows,available,year,period){
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const details=el('details'),summary=el('summary','Integração SIAGE — aulas (Beta)'),note=el('p','Selecione uma turma e disciplina. Somente aulas marcadas como realizadas podem ser preparadas. Informe manualmente a data efetiva e o número da aula; o registro de marcação não comprova a data da aula.');
  details.append(summary,note);host.append(details);
+ const calendarDays=SchoolCalendar.days?.(year,period)||[];if(calendarDays.length){const planned=calendarDays.filter(d=>d.instructional),special=planned.filter(d=>d.special);details.append(el('p','Calendário SEE-PB '+year+' · '+planned.length+' dias letivos previstos no bimestre · '+special.length+' com programação especial. Feriados e recessos estaduais são bloqueados. Verifique também o calendário da escola.'));}
  const pairs=[];
  for(const r of rows)for(const c of r.classes)if(available.includes(c)&&Object.hasOwn(r.checks,c)&&!pairs.some(p=>p.className===c&&p.subject===r.subject))pairs.push({className:c,subject:r.subject});
  if(!pairs.length){details.append(el('p','Nenhuma aula realizada nos filtros atuais.'));return}
@@ -20,15 +21,18 @@ function mountConnectLessons(host,rows,available,year,period){
    const checked=el('input');checked.type='checkbox';const label=el('label');label.append(checked,document.createTextNode(' '+r.title+' · '+r.category));
    const date=el('input');date.type='date';date.disabled=true;date.max=SchoolCalendar.date();date.setAttribute('aria-label','Data efetiva de '+r.title);
    const slot=el('input');slot.type='number';slot.min='1';slot.max='20';slot.step='1';slot.disabled=true;slot.placeholder='Número da aula';slot.setAttribute('aria-label','Número da aula de '+r.title);
-   checked.onchange=()=>{date.disabled=slot.disabled=!checked.checked;date.required=slot.required=checked.checked;button.disabled=!fields.some(f=>f.checked.checked)};
-   line.append(label,el('label','Data efetiva'),date,el('label','Número da aula'),slot);list.append(line);fields.push({lessonId:r.id,checked,date,slot});
+   const dateHint=el('p');dateHint.setAttribute('role','status');const special=el('input');special.type='checkbox';const specialLabel=el('label');specialLabel.hidden=true;specialLabel.style.display='none';specialLabel.append(special,document.createTextNode(' Confirmo que a aula ocorreu nesta programação especial.'));
+   const updateDate=()=>{special.checked=false;const d=SchoolCalendar.classify?.(date.value);const isSpecial=!!(checked.checked&&d?.special);specialLabel.hidden=!isSpecial;specialLabel.style.display=isSpecial?'block':'none';special.disabled=!isSpecial;special.required=isSpecial;dateHint.textContent=checked.checked&&d?d.label+(d.instructional?'':' — não permitido no calendário estadual.') :'';date.setCustomValidity(checked.checked&&d&&!d.instructional?d.label+': escolha um dia letivo.':'')};
+   date.onchange=updateDate;
+   checked.onchange=()=>{date.disabled=slot.disabled=!checked.checked;date.required=slot.required=checked.checked;updateDate();button.disabled=!fields.some(f=>f.checked.checked)};
+   line.append(label,el('label','Data efetiva'),date,dateHint,specialLabel,el('label','Número da aula'),slot);list.append(line);fields.push({lessonId:r.id,checked,date,slot,special});
   }
  };
  form.onsubmit=e=>{
   e.preventDefault();try{
    if(!user||choose.value==='')return;
    const scope={...pairs[Number(choose.value)],year,period};
-   const selected=fields.filter(f=>f.checked.checked).map(f=>({lessonId:f.lessonId,date:f.date.value,slot:Number(f.slot.value)}));
+   const selected=fields.filter(f=>f.checked.checked).map(f=>({lessonId:f.lessonId,date:f.date.value,slot:Number(f.slot.value),specialConfirmed:f.special.checked}));
    const p=ConnectWorkflows.prepareLessons(scope,rows,selected,SchoolCalendar);
    if(!confirm('Preparar '+p.rows.length+' aula(s) reais de '+scope.className+' · '+scope.subject+'? Revise as datas e horários. Nenhum dado será enviado ao SIAGE.'))return;
    const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='EduQR-Connect-aulas-'+year+'-B'+period+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);

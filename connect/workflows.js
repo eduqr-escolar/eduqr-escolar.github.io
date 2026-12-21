@@ -47,6 +47,9 @@
    if(!r)throw Error('Aula não marcada como realizada nesta turma.');
    if(!dateOK(e.date)||calendar.period(e.date,scope.year)!==scope.period)throw Error('Informe uma data real dentro do bimestre.');
    if(e.date>calendar.date())throw Error('Não registre aula futura.');
+   const day=calendar.classify?.(e.date);
+   if(day&&!day.instructional)throw Error(day.label+': data fora dos dias letivos previstos.');
+   if(day?.special&&!e.specialConfirmed)throw Error('Confirme a realização da aula em '+day.label+'.');
    return {lessonId:r.id,title:r.title,category:r.category,date:e.date,slot:e.slot};
   });
   return validateLessons({format:'eduqr-connect',version:1,kind:'lessons',scope,rows});
