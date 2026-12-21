@@ -14,5 +14,5 @@ assert.throws(()=>C.validate({...p,rows:[{...p.rows[0],grade:8.55}]}));
 assert.throws(()=>C.validate({...p,scope:{...p.scope,field:'invalid'}}));
 assert.equal(C.prepare(ctx,[mk('a','0001',[7,null,null],{1:{count:3,ex:[{n:10}]}})],'av1',R).rows[0].grade,7);
 assert.equal(C.validate(require('../connect/exemplo-ficticio.json')).rows.length,3);
-assert.equal(require('../connect/manifest.json').permissions,undefined);
+assert.deepEqual(require('../connect/manifest.json').permissions,['activeTab','scripting']);
 console.log('14 verificações EduQR Connect concluídas.');

@@ -252,3 +252,6 @@ Página local da extensão para experimentar conferência, simulação de preenc
 
 ### Connect beta 0.10 — conferência de pacote com destino independente
 Importação local de pacote exportado e comparação com tabela de teste independente; contexto do destino digitado pelo professor, validação de colunas, matrículas, notas, presenças e data/aula, resultados filtráveis e adicionais preservados. Sem escrita ou conexão externa. Uso somente com dados fictícios, até homologação. Ver `connect/README.md`.
+
+### Connect beta 0.11 — reconhecimento estrutural do portal
+Reconhecedor manual e somente leitura da aba ativa do domínio oficial do professor: identifica estrutura observada em 2026 de diário, turmas, aulas, frequência e avaliações. Sem nomes, identificadores, valores de notas ou frequência individual no resultado e sem persistência/lançamento. Permissões limitadas activeTab e scripting; não há acesso permanente a sites. Testes simulados; instalar e validar em ambiente autorizado ainda é necessário, bem como confirmar layout de 2027 e associação por identificadores. Ver `connect/README.md`.

@@ -1,10 +1,14 @@
 {
   "manifest_version": 3,
   "name": "EduQR Connect (Beta)",
-  "version": "0.10.0",
-  "description": "Conferência local de arquivos de notas, aulas e frequência. Não envia ao SIAGE.",
+  "version": "0.11.0",
+  "description": "Conferência local e reconhecimento manual da estrutura do SIAGE, somente leitura.",
   "action": {
     "default_title": "EduQR Connect",
     "default_popup": "popup.html"
-  }
+  },
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ]
 }
