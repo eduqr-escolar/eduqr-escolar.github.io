@@ -147,3 +147,11 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 @media(max-width:640px){#pedagogicalSummary .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 }
+
+@media screen {
+.panel-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.siage-tab-status{display:block;font-size:10px;font-weight:600;color:#92400e;background:#fff3d6;border-radius:20px;padding:2px 7px;width:max-content;max-width:100%;margin:4px auto 0}
+.siage-placeholder-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.siage-placeholder-heading h2{margin:0}.siage-construction{display:inline-block;background:#fff3d6;color:#92400e;border:1px solid #f4d995;border-radius:24px;padding:5px 10px;font-weight:600;font-size:12px}
+.siage-placeholder h3{margin:18px 0 8px}.siage-placeholder p{max-width:68ch;line-height:1.55}.siage-placeholder-note{color:#475569;font-size:13px}
+@media(max-width:640px){.panel-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
