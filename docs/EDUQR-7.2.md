@@ -246,3 +246,6 @@ Chamada individual por data e aula prevista já alcançada; estados presença/fa
 
 ### Connect beta 0.8 — proposta de sincronização isolada
 Estrutura SQL de homologação não aplicada; tabela separada e RLS por conta autorizada. Cliente compara revisões e resumos de conteúdo por módulo (horários, frequência, histórico), confirma transferência e bloqueia conflitos. Testes simulados, pendentes testes reais com dois usuários e conta bloqueada. Não publicar antes da homologação. Não altera tabelas existentes.
+
+### Connect beta 0.9 — laboratório simulado
+Página local da extensão para experimentar conferência, simulação de preenchimento de campos vazios e reversão, usando dados fictícios. Verifica contexto, identificação, valores existentes e mudanças após prévia; não altera a aplicação principal, banco de dados nem SIAGE. Motor coberto por testes automatizados; teste do navegador depende de Chromium funcional. Ver `connect/README.md`.

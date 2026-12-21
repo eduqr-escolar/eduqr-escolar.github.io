@@ -1,0 +1,31 @@
+const assert=require('node:assert/strict'),S=require('../connect/assist'),F=require('../connect/lab-fixtures');
+for(const kind of ['grades','attendance','lessons']){
+ const {package:p,target:t}=F.get(kind);
+ const original=JSON.stringify(t),pl=S.plan(p,t);
+ assert.equal(pl.ready,2);assert.equal(pl.blocked,0);assert.equal(pl.same,0);
+ assert.throws(()=>S.apply(p,t,pl,false));assert.throws(()=>S.apply(p,t,null,true));
+ const result=S.apply(p,t,pl,true);assert.equal(JSON.stringify(t),original);
+ assert.equal(S.plan(p,result.after).same,2);assert.equal(S.plan(p,result.after).ready,0);
+ assert.throws(()=>S.apply(p,result.after,S.plan(p,result.after),true));
+ assert.deepEqual(S.undo(result.after,result.undo,true),t);
+ assert.throws(()=>S.undo(result.after,result.undo,false));
+ const wrong={...t,scope:{...t.scope,period:'2'}};assert.throws(()=>S.plan(p,wrong));
+ const duplicate={...t,rows:[...t.rows,t.rows[0]]};assert.throws(()=>S.plan(p,duplicate));
+ const missing={...t,rows:t.rows.slice(1)};const pm=S.plan(p,missing);assert.equal(pm.blocked,1);assert.throws(()=>S.apply(p,missing,pm,true));
+ const changed=JSON.parse(JSON.stringify(t));changed.rows[0].value=kind==='grades'?4:kind==='attendance'?'present':{title:'Outro conteúdo',category:'Aula'};
+ const conflict=S.plan(p,changed);assert.equal(conflict.blocked,1);assert.throws(()=>S.apply(p,changed,conflict,true));assert.throws(()=>S.apply(p,changed,pl,true));
+ const afterEdit=JSON.parse(JSON.stringify(result.after));afterEdit.rows[0].value=null;assert.throws(()=>S.undo(afterEdit,result.undo,true));
+ assert.throws(()=>S.plan(p,{...t,mode:'real'}));
+}
+const {package:p,target:t}=F.get('grades'),result=S.apply(p,t,S.plan(p,t),true);
+assert.equal(result.after.rows.find(r=>r.registration==='000002').value,0);
+assert.equal(result.after.rows.find(r=>r.registration==='000001').value,8.5);
+assert.equal(result.after.rows.find(r=>r.registration==='000003').value,null);
+assert.equal(S.plan(p,t).extra,1);
+const divergent=JSON.parse(JSON.stringify(t));divergent.rows[0].name='Outro estudante';assert.equal(S.plan(p,divergent).rows.find(r=>r.key==='000002').status,'nameMismatch');
+const noReg=JSON.parse(JSON.stringify(p));noReg.rows[0].registration='';assert.equal(S.plan(noReg,t).rows[0].status,'missing');
+const short=JSON.parse(JSON.stringify(t));short.rows[0].registration='2';assert.equal(S.plan(p,short).blocked,1);
+const invalid=JSON.parse(JSON.stringify(t));invalid.rows[0].value=NaN;assert.throws(()=>S.plan(p,invalid));
+const same=JSON.parse(JSON.stringify(t));same.rows[0].value=0;const pl=S.plan(p,same);assert.equal(pl.same,1);assert.equal(pl.ready,1);assert.equal(S.apply(p,same,pl,true).after.rows[0].value,0);
+const fractional=JSON.parse(JSON.stringify(t));fractional.rows[0].value=5.55;assert.throws(()=>S.plan(p,fractional));
+console.log('72 verificações do preenchimento assistido aprovadas (destino simulado).');
