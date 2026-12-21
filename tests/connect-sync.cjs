@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict'),S=require('../connect/sync.js');
+(async()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const local={empty:()=>({version:1,entries:[]}),load:(s,o)=>JSON.parse(s.getItem('data:'+o)||'{"version":1,"entries":[]}'),save:(s,o,p)=>s.setItem('data:'+o,JSON.stringify(p))};
+ let cloud=null;const remote={read:async()=>cloud,write:async(expected,payload)=>{if(expected!==(cloud?.revision??null))throw Error('conflito');cloud={revision:expected===null?1:expected+1,payload};return cloud}};
+ const ctx=(owner)=>({storage,owner,module:'timetable',local,remote,isCurrent:()=>true});
+ const a=ctx('a'),b=ctx('b');
+ assert.equal((await S.inspect(a)).action,'empty');local.save(storage,'a',{version:1,entries:[1]});let p=await S.inspect(a);assert.equal(p.action,'upload');
+ assert.equal(await S.sync({...a,preview:p,direction:'upload'}),'uploaded');assert.equal(cloud.revision,1);assert.equal((await S.inspect(a)).action,'synced');
+ p=await S.inspect(b);assert.equal(p.action,'download');assert.equal(await S.sync({...b,preview:p,direction:'download'}),'downloaded');assert.deepEqual(local.load(storage,'b').entries,[1]);
+ local.save(storage,'a',{version:1,entries:[2]});p=await S.inspect(a);assert.equal(p.action,'upload');await S.sync({...a,preview:p,direction:'upload'});assert.equal(cloud.revision,2);
+ assert.equal((await S.inspect(b)).action,'download');local.save(storage,'b',{version:1,entries:[3]});p=await S.inspect(b);assert.equal(p.action,'conflict');await assert.rejects(()=>S.sync({...b,preview:p,direction:'upload'}));assert.deepEqual(local.load(storage,'b').entries,[3]);assert.deepEqual(cloud.payload.entries,[2]);
+ const c=ctx('c');local.save(storage,'c',{version:1,entries:[4]});assert.equal((await S.inspect(c)).action,'conflict');
+ const d=ctx('d');p=await S.inspect(d);local.save(storage,'d',{version:1,entries:[5]});await assert.rejects(()=>S.sync({...d,preview:p,direction:'download'}));assert.deepEqual(local.load(storage,'d').entries,[5]);
+ p=await S.inspect(a);await assert.rejects(()=>S.sync({...a,preview:p,direction:'ack',isCurrent:()=>false}));
+ assert.equal(await S.digest({b:2,a:1}),await S.digest({a:1,b:2}));assert.throws(()=>S.key('a','unknown'));assert.equal(S.meta(storage,'a','attendance'),null);
+ const remoteBefore=cloud;cloud=null;assert.equal((await S.inspect(a)).action,'conflict');cloud=remoteBefore;
+ // Contrato da camada de acesso: filtro por conta/módulo e revisão esperada.
+ const calls=[];let reply={data:{revision:1,payload:{version:1,entries:[7]}},error:null};
+ const chain={select:(...x)=>(calls.push(['select',...x]),chain),eq:(...x)=>(calls.push(['eq',...x]),chain),insert:x=>(calls.push(['insert',x]),chain),update:x=>(calls.push(['update',x]),chain),maybeSingle:async()=>reply};
+ const client={from:x=>(calls.push(['from',x]),chain)};
+ const adapter=S.makeAdapter(client,'owner-1','timetable',x=>{if(!Array.isArray(x?.entries))throw Error('inválido');return x});
+ assert.deepEqual(await adapter.read(),reply.data);
+ assert.deepEqual(calls.slice(0,4),[['from','eduqr_connect_sync'],['select','revision,payload'],['eq','owner','owner-1'],['eq','module','timetable']]);
+ calls.length=0;await adapter.write(null,reply.data.payload);assert.deepEqual(calls[1],['insert',{owner:'owner-1',module:'timetable',revision:1,payload:reply.data.payload}]);
+ calls.length=0;reply={data:{revision:2,payload:{version:1,entries:[8]}},error:null};await adapter.write(1,reply.data.payload);
+ assert.deepEqual(calls.slice(2,5),[['eq','owner','owner-1'],['eq','module','timetable'],['eq','revision',1]]);
+ reply={data:null,error:null};await assert.rejects(()=>adapter.write(1,{version:1,entries:[]}));assert.equal(await adapter.read(),null);
+ reply={data:{revision:0,payload:{version:1,entries:[]}},error:null};await assert.rejects(()=>adapter.read());
+ reply={data:{revision:1,payload:{version:1}},error:null};await assert.rejects(()=>adapter.read());
+ reply={data:null,error:{message:'denied'}};await assert.rejects(()=>adapter.read());
+ console.log('32 verificações de sincronização aprovadas (servidor simulado).');
+})().catch(e=>{console.error(e);process.exitCode=1});

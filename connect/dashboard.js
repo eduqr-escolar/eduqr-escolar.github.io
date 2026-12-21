@@ -32,6 +32,7 @@ function connectDashboard(){
  const reason=el('input');reason.maxLength=100;reason.required=true;reason.placeholder='Motivo';
  const exAdd=el('button','Adicionar dia sem aulas');exAdd.type='submit';exForm.append(label('Data',exDate),label('Motivo',reason),exAdd);exceptions.append(exForm);const exList=el('div');exceptions.append(exList);
  const attendanceHost=section('Controle de frequência');const attendanceBody=el('div');attendanceHost.append(attendanceBody);const attendanceRefresh=mountConnectAttendance(attendanceBody,owner,()=>T.suggest(data,period,C,turmas));attendanceHost.append(button('Atualizar datas da chamada',()=>attendanceRefresh(),true));
+ const syncHost=section('Sincronização entre dispositivos (Homologação)');mountConnectSync(syncHost,owner);
  const historyHost=section('Histórico de preparações');mountConnectHistory(historyHost,owner);
  const forecast=section('Previsão de aulas');forecast.append(el('p','Datas sugeridas pelo horário e calendário. Não são aulas ministradas. Eventos especiais devem ser conferidos pelo professor.'));
  const filters=el('div');filters.className='connect-form';const cFilter=el('select'),sFilter=el('select'),mFilter=el('select');filters.append(label('Turma',cFilter),label('Disciplina',sFilter),label('Mês',mFilter));forecast.append(filters);const forecastStats=el('p'),forecastList=el('div');forecastList.className='lesson-scroll connect-forecast';const batchHost=el('div');forecast.append(forecastStats,forecastList,batchHost);

@@ -243,3 +243,6 @@ Histórico local por conta de preparação de arquivos de notas e aulas, com com
 
 ### Connect beta 0.7 — frequência local
 Chamada individual por data e aula prevista já alcançada; estados presença/falta/não lançada, sem inferência de QR. Confirmação da aula, bloqueio de datas futuras e conflitos, armazenamento local por conta com revisão, exportação de chamadas completas e conferência na extensão. Histórico de preparações inclui frequência, sem envio oficial. Não sincroniza nem altera o Supabase, dados locais não criptografados. Ver `connect/README.md`.
+
+### Connect beta 0.8 — proposta de sincronização isolada
+Estrutura SQL de homologação não aplicada; tabela separada e RLS por conta autorizada. Cliente compara revisões e resumos de conteúdo por módulo (horários, frequência, histórico), confirma transferência e bloqueia conflitos. Testes simulados, pendentes testes reais com dois usuários e conta bloqueada. Não publicar antes da homologação. Não altera tabelas existentes.
