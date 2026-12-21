@@ -1,7 +1,28 @@
 'use strict';
-const $=id=>document.getElementById(id);
-let generation=0;
-function clear(){generation++;$('file').value='';$('review').hidden=true;$('rows').replaceChildren();$('scope').textContent='';$('warning').textContent='';for(const id of ['total','missing','omitted'])$(id).textContent='';$('status').textContent='Nenhum arquivo carregado.'}
-function render(p){const s=p.scope,stats=EduQRConnect.stats(p);$('scope').textContent=[s.className,s.subject,s.year,s.period+'º bimestre',EduQRConnect.label[s.field]].join(' · ');$('total').textContent=stats.total;$('missing').textContent=stats.missing;$('omitted').textContent=stats.omitted;$('warning').textContent=stats.missing?'Registros sem matrícula exigem identificação antes de qualquer integração.':'';const frag=document.createDocumentFragment();for(const r of p.rows){const tr=document.createElement('tr');for(const v of [r.name,r.registration||'Pendente',r.grade.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})]){const td=document.createElement('td');td.textContent=v;tr.append(td)}frag.append(tr)}$('rows').replaceChildren(frag);$('review').hidden=false;$('status').textContent='Arquivo validado localmente.'}
-$('file').addEventListener('change',async()=>{const ticket=++generation;const file=$('file').files[0];$('review').hidden=true;$('rows').replaceChildren();if(!file){clear();return}try{if(file.size>1024*1024)throw Error('Arquivo acima de 1 MB.');const p=EduQRConnect.validate(JSON.parse(await file.text()));if(ticket!==generation)return;render(p)}catch(e){if(ticket!==generation)return;$('status').textContent='Arquivo recusado: '+(e instanceof SyntaxError?'JSON inválido.':e.message)}});
-$('clear').addEventListener('click',clear);
+const $=id=>document.getElementById(id),W=ConnectWorkflows;
+let generation=0,packageData=null;
+function cellRow(frag,values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=v;tr.append(td)}frag.append(tr)}
+function clearPackage(){
+ generation++;packageData=null;
+ for(const id of ['review','lessonReview'])$(id).hidden=true;
+ for(const id of ['rows','lessonRows','matchRows'])$(id).replaceChildren();
+ for(const id of ['scope','warning','total','missing','omitted','lessonScope','matchStatus'])$(id).textContent='';
+ $('matchRoster').value='';$('status').textContent='Nenhum arquivo carregado.';
+}
+function clear(){clearPackage();$('file').value='';$('roster').value='';$('rosterOutput').value='';$('rosterOutput').hidden=true;$('rosterStatus').textContent=''}
+function render(p){
+ packageData=p;const s=p.scope,base=[s.className,s.subject,s.year,s.period+'º bimestre'].join(' · '),frag=document.createDocumentFragment();
+ if(p.kind==='lessons'){
+  $('lessonScope').textContent=base+' · '+p.rows.length+' aula(s)';for(const r of p.rows)cellRow(frag,[r.date,String(r.slot),r.title+' · '+r.category]);$('lessonRows').replaceChildren(frag);$('lessonReview').hidden=false;
+ }else{
+  const stats=EduQRConnect.stats(p);$('scope').textContent=base+' · '+EduQRConnect.label[s.field];$('total').textContent=stats.total;$('missing').textContent=stats.missing;$('omitted').textContent=stats.omitted;$('warning').textContent=stats.missing?'Estudantes sem matrícula não podem ser associados.':'';
+  for(const r of p.rows)cellRow(frag,[r.name,r.registration||'Pendente',r.grade.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})]);$('rows').replaceChildren(frag);$('review').hidden=false;
+ }
+ $('status').textContent='Arquivo validado localmente.';
+}
+$('file').addEventListener('change',async()=>{const file=$('file').files[0];clearPackage();const ticket=generation;if(!file)return;try{if(file.size>1024*1024)throw Error('Arquivo acima de 1 MB.');const raw=JSON.parse(await file.text()),p=raw?.kind==='lessons'?W.validateLessons(raw):EduQRConnect.validate(raw);if(ticket!==generation)return;render(p)}catch(e){if(ticket===generation)$('status').textContent='Arquivo recusado: '+(e instanceof SyntaxError?'JSON inválido.':e.message)}});
+$('matchRoster').oninput=()=>{$('matchStatus').textContent='';$('matchRows').replaceChildren()};
+$('match').onclick=()=>{if(packageData?.kind!=='grades')return;$('matchRows').replaceChildren();try{const result=W.matchGrades(packageData,$('matchRoster').value),frag=document.createDocumentFragment();for(const r of result.rows)cellRow(frag,[r.name,r.registration||'—',r.status+(r.status==='Nome divergente'?' · destino: '+r.targetName:'')]);$('matchRows').append(frag);$('matchStatus').textContent=result.matched+' correspondência(s), '+result.blocked+' pendência(s), '+result.notInPackage+' estudante(s) do destino sem nota no pacote. Confira também turma e disciplina. Nenhum dado enviado.'}catch(e){$('matchStatus').textContent=e.message}};
+$('roster').oninput=()=>{$('rosterOutput').value='';$('rosterOutput').hidden=true;$('rosterStatus').textContent=''};
+$('validateRoster').onclick=()=>{try{const rows=W.parseRoster($('roster').value);$('rosterOutput').value=W.rosterText(rows);$('rosterOutput').hidden=false;$('rosterOutput').focus();$('rosterOutput').select();$('rosterStatus').textContent=rows.length+' estudante(s) validados. Copie a lista selecionada e revise turma e duplicidades na tela Estudantes.'}catch(e){$('rosterOutput').value='';$('rosterOutput').hidden=true;$('rosterStatus').textContent=e.message}};
+$('clear').onclick=clear;

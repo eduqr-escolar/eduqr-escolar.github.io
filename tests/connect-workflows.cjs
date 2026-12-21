@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),W=require('../connect/workflows.js'),C=require('../connect/core.js');
+const p=C.validate(require('../connect/exemplo-ficticio.json'));
+const list='Nome;Matrícula\nEstudante fictício A;000001\nOutro nome;000002\nEstudante X;000004';
+const r=W.matchGrades(p,list);assert.equal(r.matched,1);assert.equal(r.blocked,2);assert.equal(r.rows[1].status,'Nome divergente');assert.equal(r.rows[2].status,'Sem matrícula');assert.equal(r.notInPackage,1);
+assert.equal(W.rosterText(W.parseRoster('Nome A;0001\nNome B\t0002')),'Nome A\t0001\nNome B\t0002');
+assert.throws(()=>W.parseRoster('Nome A;0001\nNome B;0001'));assert.throws(()=>W.parseRoster('Nome A'));assert.throws(()=>W.parseRoster('Nome A;=1+1'));
+assert.equal(W.matchGrades(p,'Estudante fictício A;1').matched,0);
+const scope={className:'Turma teste',subject:'Sociologia',year:2027,period:'1'};
+const src=[{id:'l1',title:'Cultura',category:'Aula',year:2027,period:'1',subject:'Sociologia',classes:['Turma teste'],checks:{'Turma teste':'2027-03-23T00:00:00Z'}},{id:'l2',title:'Estado',category:'Aula',year:2027,period:'1',subject:'Sociologia',classes:['Turma teste'],checks:{'Turma teste':'2027-03-23T00:00:00Z'}}];
+const cal={date:()=> '2027-03-31',period:(d,y)=>d>='2027-02-11'&&d<='2027-04-27'&&y===2027?'1':'2'};
+const e={lessonId:'l1',date:'2027-03-10',slot:2};const pack=W.prepareLessons(scope,src,[e],cal);assert.equal(pack.rows[0].date,'2027-03-10');assert.equal(pack.rows[0].slot,2);
+assert.throws(()=>W.prepareLessons(scope,src,[{...e,date:'2027-05-01'}],cal));assert.throws(()=>W.prepareLessons(scope,src,[{...e,date:'2027-04-01'}],cal));
+assert.throws(()=>W.prepareLessons(scope,src,[{...e,date:'2027-02-30'}],cal));assert.throws(()=>W.prepareLessons(scope,[{...src[0],checks:{}}],[e],cal));
+assert.throws(()=>W.prepareLessons({...scope,className:'Outra turma'},src,[e],cal));assert.throws(()=>W.prepareLessons(scope,src,[e,{...e,lessonId:'l2'}],cal));
+assert.throws(()=>W.prepareLessons(scope,src,[{...e,slot:0}],cal));assert.throws(()=>W.validateLessons({...pack,rows:[]}));
+console.log('20 verificações do Connect 0.2 aprovadas.');

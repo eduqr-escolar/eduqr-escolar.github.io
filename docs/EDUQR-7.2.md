@@ -225,3 +225,6 @@ As 26 verificações de lógica passaram na inspeção anterior (09/12/2026). In
 ## EduQR Connect — proposta beta (branch de testes, não publicada)
 
 Preparação local de notas bimestrais salvas para revisão em extensão Chrome Manifest V3. Nenhum acesso ao SIAGE, gravação remota, envio de credenciais ou mudança de backend. Ver `connect/README.md` e `tests/connect.cjs`. A integração oficial exige homologação e autorização; aulas, frequência e importação não implementadas neste beta.
+
+### Connect beta 0.2 (homologação)
+Preparação de aulas realizadas, com data e horário informados explicitamente, validação de escopo e calendário; conferência de notas com lista local por matrícula e nome; preparação da lista de importação de estudantes para a interface já existente. Nenhum envio oficial ou alteração de dados. Testes: `node tests/connect-workflows.cjs`.
