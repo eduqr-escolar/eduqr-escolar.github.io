@@ -31,6 +31,7 @@ function connectDashboard(){
  const exForm=el('form');exForm.className='connect-form';const exDate=el('input');exDate.type='date';exDate.min='2027-01-01';exDate.max='2027-12-31';exDate.required=true;
  const reason=el('input');reason.maxLength=100;reason.required=true;reason.placeholder='Motivo';
  const exAdd=el('button','Adicionar dia sem aulas');exAdd.type='submit';exForm.append(label('Data',exDate),label('Motivo',reason),exAdd);exceptions.append(exForm);const exList=el('div');exceptions.append(exList);
+ const historyHost=section('Histórico de preparações');mountConnectHistory(historyHost,owner);
  const forecast=section('Previsão de aulas');forecast.append(el('p','Datas sugeridas pelo horário e calendário. Não são aulas ministradas. Eventos especiais devem ser conferidos pelo professor.'));
  const filters=el('div');filters.className='connect-form';const cFilter=el('select'),sFilter=el('select'),mFilter=el('select');filters.append(label('Turma',cFilter),label('Disciplina',sFilter),label('Mês',mFilter));forecast.append(filters);const forecastStats=el('p'),forecastList=el('div');forecastList.className='lesson-scroll connect-forecast';const batchHost=el('div');forecast.append(forecastStats,forecastList,batchHost);
  function commit(next,message){if(user?.id!==owner)return;data=T.save(localStorage,owner,next);status.textContent=message;draw()}

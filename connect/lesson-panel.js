@@ -28,15 +28,14 @@ function mountConnectLessons(host,rows,available,year,period){
    line.append(label,el('label','Data efetiva'),date,dateHint,specialLabel,el('label','Número da aula'),slot);list.append(line);fields.push({lessonId:r.id,checked,date,slot,special});
   }
  };
- form.onsubmit=e=>{
+ form.onsubmit=async e=>{
   e.preventDefault();try{
    if(!user||choose.value==='')return;
    const scope={...pairs[Number(choose.value)],year,period};
    const selected=fields.filter(f=>f.checked.checked).map(f=>({lessonId:f.lessonId,date:f.date.value,slot:Number(f.slot.value),specialConfirmed:f.special.checked}));
    const p=ConnectWorkflows.prepareLessons(scope,rows,selected,SchoolCalendar);
-   if(!confirm('Preparar '+p.rows.length+' aula(s) reais de '+scope.className+' · '+scope.subject+'? Revise as datas e horários. Nenhum dado será enviado ao SIAGE.'))return;
-   const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='EduQR-Connect-aulas-'+year+'-B'+period+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-   status.textContent='Arquivo preparado para revisão local.';
+   const ownerNow=user.id;if(form.dataset.connectBusy==='1')return;form.dataset.connectBusy='1';form.inert=true;
+   try{const result=await connectPrepareDownload({p,owner:ownerNow,filename:'EduQR-Connect-aulas-'+year+'-B'+period+'.json',message:'Preparar '+p.rows.length+' aula(s) reais de '+scope.className+' · '+scope.subject+'? Revise as datas e horários. Nenhum dado será enviado ao SIAGE.',isCurrent:()=>user?.id===ownerNow&&form.isConnected&&(choose.value!==''&&pairs[Number(choose.value)]?.className===scope.className&&pairs[Number(choose.value)]?.subject===scope.subject)});if(!result.cancelled)status.textContent='Arquivo preparado. Histórico local atualizado. Nenhum envio foi realizado.';}finally{delete form.dataset.connectBusy;form.inert=false}
   }catch(err){status.textContent=err.message||'Falha ao preparar registros.'}
  };
 }

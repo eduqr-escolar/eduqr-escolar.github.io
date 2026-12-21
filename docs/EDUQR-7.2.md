@@ -237,3 +237,6 @@ Módulo SIAGE no menu, horário semanal por bimestre, cópia entre bimestres sem
 
 ### Connect beta 0.5
 Previsão por mês, turma e disciplina; preparação de lote local somente após confirmação individual, com conteúdo real, data alcançada e conferência de programação especial. Pacote identifica origem manual do horário; extensão apresenta origem. Não altera checklist nem SIAGE; não interpreta datas passadas como presença. Ver `connect/README.md`.
+
+### Connect beta 0.6
+Histórico local por conta de preparação de arquivos de notas e aulas, com comparação de identificadores SHA-256 e confirmação para repetições. Aulas por data/horário e notas por estudante/ano/disciplina/bimestre/campo. Não guarda conteúdo pedagógico ou valores de nota; não verifica transmissão nem entrega. Não altera o backend. Ver `connect/README.md`.

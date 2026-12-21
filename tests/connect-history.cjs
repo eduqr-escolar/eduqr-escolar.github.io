@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),H=require('../connect/history.js'),C=require('../connect/core.js'),W=require('../connect/workflows.js');
+(async()=>{
+ const p=C.validate(require('../connect/exemplo-ficticio.json')),owner='prof-a',now='2027-03-10T15:00:00Z';
+ const keys=await H.identify(p,owner);assert.equal(keys.length,3);assert.ok(keys.every(k=>/^[a-f0-9]{64}$/.test(k)));
+ const initial=H.empty(),h=H.add(initial,p,keys,now,'batch-a');assert.equal(H.compare(h,keys),3);assert.equal(H.summary(h).grades,3);
+ assert.notEqual((await H.identify(p,'prof-b'))[0],keys[0]);
+ const adjusted=C.validate({...p,rows:p.rows.map((r,i)=>i===0?{...r,grade:9.5}:r)});assert.deepEqual(await H.identify(adjusted,owner),keys);
+ assert.equal(H.compare(h,await H.identify({...p,scope:{...p.scope,field:'av1'}},owner)),0);
+ assert.equal(H.compare(h,await H.identify({...p,scope:{...p.scope,period:'2'}},owner)),0);
+ assert.equal(H.compare(h,await H.identify({...p,scope:{...p.scope,className:'Outra turma'}},owner)),3);
+ assert.equal(H.summary(H.add(h,adjusted,keys,now,'batch-b')).repeated,3);
+ const lesson=W.validateLessons({format:'eduqr-connect',version:1,kind:'lessons',scope:{className:'Teste',subject:'Sociologia',year:2027,period:'1'},rows:[{lessonId:'agenda-1',title:'Cultura',category:'Aula',date:'2027-03-10',slot:1}]});
+ const lkeys=await H.identify(lesson,owner),lh=H.add(h,lesson,lkeys,now,'batch-c');
+ assert.equal(H.compare(lh,await H.identify({...lesson,source:'checklist',rows:[{...lesson.rows[0],lessonId:'outra-origem'}]},owner)),1);
+ assert.equal(H.compare(lh,await H.identify({...lesson,scope:{...lesson.scope,className:'Outra turma'}},owner)),1);
+ assert.equal(H.compare(lh,await H.identify({...lesson,rows:[{...lesson.rows[0],slot:2}]},owner)),0);
+ assert.equal(H.summary(lh).lessons,1);
+ const str=JSON.stringify(lh);assert.ok(!str.includes('Estudante fictício'));assert.ok(!str.includes('000001'));assert.ok(!str.includes('Cultura'));assert.ok(!str.includes('8.5'));assert.ok(!str.includes('teste-1'));
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ H.save(storage,owner,lh);assert.equal(H.load(storage,owner).events.length,2);assert.equal(H.load(storage,'prof-b').events.length,0);H.clear(storage,owner);assert.equal(H.load(storage,owner).events.length,0);
+ assert.throws(()=>H.validate({...h,events:[{...h.events[0],status:'sent'}]}));assert.throws(()=>H.validate({...h,events:[{...h.events[0],keys:[keys[0],keys[0]]}]}));assert.throws(()=>H.add(h,p,keys,now,'batch-a'));
+ await assert.rejects(()=>H.identify({...p,rows:[p.rows[0],p.rows[0]]},owner));
+ console.log('26 verificações do histórico de preparação aprovadas.');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -27,14 +27,13 @@ function mountConnectMonthly(host,scope,forecast,filters,owner){
   selected.onchange=()=>{text.disabled=category.disabled=!selected.checked;text.required=selected.checked;special.disabled=!selected.checked||!r.special;special.required=selected.checked&&r.special;if(!selected.checked)special.checked=false;update()};
   list.append(item);fields.push({r,selected,text,category,special});
  }
- form.onsubmit=e=>{
+ form.onsubmit=async e=>{
   e.preventDefault();try{
    if(user?.id!==owner||typeof forecast!=='object')return;
    const selected=fields.filter(f=>f.selected.checked).map(f=>({date:f.r.date,slot:f.r.slot,confirmed:true,specialConfirmed:f.special.checked,title:f.text.value,category:f.category.value}));
    const p=M.prepare(scope,rows,selected,C,W);
-   if(!confirm('Preparar '+p.rows.length+' aula(s) confirmada(s) de '+scope.className+' · '+scope.subject+'? Não haverá lançamento no SIAGE.'))return;
-   const url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='EduQR-Connect-aulas-'+filters.month+'-B'+scope.period+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-   status.textContent='Arquivo de aulas preparado. Confira na extensão e evite repetir o mesmo registro. Nenhum envio foi realizado.';
+   const ownerNow=user.id;if(form.dataset.connectBusy==='1')return;form.dataset.connectBusy='1';form.inert=true;
+   try{const result=await connectPrepareDownload({p,owner:ownerNow,filename:'EduQR-Connect-aulas-'+filters.month+'-B'+scope.period+'.json',message:'Preparar '+p.rows.length+' aula(s) confirmada(s) de '+scope.className+' · '+scope.subject+'? Não haverá lançamento no SIAGE.',isCurrent:()=>user?.id===ownerNow&&form.isConnected&&(ownerNow===owner)});if(!result.cancelled)status.textContent='Arquivo preparado. Histórico local atualizado. Nenhum envio foi realizado.';}finally{delete form.dataset.connectBusy;form.inert=false}
   }catch(err){status.textContent=err.message||'Não foi possível preparar o lote.'}
  };
 }
