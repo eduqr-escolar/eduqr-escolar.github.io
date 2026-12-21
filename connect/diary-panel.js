@@ -19,7 +19,7 @@ function connectDiaryView(){
  const cards=el('div');cards.className='grid siage-stats';const tabs=el('div');tabs.className='connect-actions';
  const body=el('div');const config=el('details');const configHost=el('div');config.append(el('summary','Configurar horários, calendário e ferramentas de integração'),configHost);
  panel.append(cards,tabs,status,body,config);host.append(panel);
- let screen='today',day=C.date(),period='1',classFilter='',subjectFilter='',dirty=false,editing=null;
+ let screen='today',day=C.date(),period='1',classFilter='',subjectFilter='',dirty=false,editing=null,pendingClass='',pendingPeriod='',pendingKind='';
  const guard=()=>!dirty||confirm('Descartar alterações não salvas?');
  const notice=(s)=>status.textContent=s;
  function change(next){if(!guard())return;dirty=false;editing=null;screen=next;draw()}
@@ -43,9 +43,18 @@ function connectDiaryView(){
    date.onchange=()=>{if(!guard()){date.value=day.startsWith('2027-')?day:'';return}day=date.value||C.date();dirty=false;editing=null;draw()};
    const row=el('div');row.className='connect-form';row.append(label('Data do diário',date),button('Voltar para hoje',()=>{if(!guard())return;day=C.date();dirty=false;editing=null;draw()},true),button('Atualizar',()=>{if(guard()){dirty=false;editing=null;draw()}},true));body.append(row);
    if(!day.startsWith('2027-'))body.append(el('p','O diário de 2027 estará disponível para confirmação nas datas letivas; o planejamento pode ser preenchido desde já.'));
-  }else body.append(el('p','Datas anteriores com aula ou frequência ainda não confirmada neste EduQR. Não representa a situação do SIAGE oficial.'));
-  const rows=screen==='pending'?past:f.filter(r=>r.date===day);
-  if(!rows.length){body.append(el('p',screen==='pending'?'Não há pendências locais anteriores no horário cadastrado.':'Não há aulas previstas nesta data.'));return}
+  }else{
+   body.append(el('p','Datas anteriores com aula ou frequência ainda não confirmada neste EduQR. Não representa a situação do SIAGE oficial.'));
+   const row=el('div');row.className='connect-form';
+   const cs=select([['','Todas as turmas'],...turmas.map(t=>[t,t])]);cs.value=pendingClass;
+   const ps=select([['','Todos os bimestres'],...['1','2','3','4'].map(p=>[p,p+'º bimestre'])]);ps.value=pendingPeriod;
+   const ks=select([['','Todas as pendências'],['lesson','Registro de aula'],['attendance','Frequência']]);ks.value=pendingKind;
+   const apply=()=>{if(!guard()){cs.value=pendingClass;ps.value=pendingPeriod;ks.value=pendingKind;return}pendingClass=cs.value;pendingPeriod=ps.value;pendingKind=ks.value;dirty=false;editing=null;draw()};
+   cs.onchange=ps.onchange=ks.onchange=apply;row.append(label('Turma',cs),label('Bimestre',ps),label('Tipo de pendência',ks));body.append(row);
+  }
+  const rows=screen==='pending'?past.filter(r=>(!pendingClass||r.className===pendingClass)&&(!pendingPeriod||r.scope.period===pendingPeriod)&&(!pendingKind||!D.status(h,a,r.scope)[pendingKind])):f.filter(r=>r.date===day);
+  if(screen==='pending')body.append(el('p',rows.length+' pendência(s) no filtro.'));
+  if(!rows.length){body.append(el('p',screen==='pending'?'Não há pendências locais anteriores neste filtro.':'Não há aulas previstas nesta data.'));return}
   for(const r of rows){
    const v=D.status(h,a,r.scope),card=el('article');card.className='siage-day-card';
    const header=el('div');header.append(el('strong',fmt(r.date)+' · '+r.slot+'ª aula · '+r.className),el('p',r.subject+(r.special?' · '+r.event:'')));
@@ -53,11 +62,29 @@ function connectDiaryView(){
    header.append(el('p',actual?.title||planned?.title||'Conteúdo ainda não planejado'));
    const badges=el('div');badges.className='siage-status';badges.append(el('span',v.lesson?'Aula confirmada':'Aula pendente'),el('span',v.attendance?'Frequência completa':'Frequência pendente'));badges.children[0].dataset.complete=String(v.lesson);badges.children[1].dataset.complete=String(v.attendance);
    card.append(header,badges);
+   if(v.lesson||v.attendance){
+    const actions=el('div');actions.className='connect-actions';
+    if(v.lesson)actions.append(button('Preparar arquivo de aula',()=>prepareFile('lessons',[r.scope],card),true));
+    if(v.attendance)actions.append(button('Preparar arquivo de frequência',()=>prepareFile('attendance',[r.scope],card),true));
+    card.append(actions);
+   }
    if(r.date>C.date())card.append(el('p','Data futura — disponível no planejamento.'));
    else card.append(button('Conferir aula e frequência',()=>{if(!guard())return;editing=r.scope;dirty=false;draw()},true));
    body.append(card);
    if(editing&&D.same(editing,r.scope))daily(card,r,h);
   }
+ }
+ async function prepareFile(kind,scopes,anchor){
+  const s=scopes[0];if(anchor.dataset.preparing==='true')return;
+  if(dirty){notice('Salve ou descarte as mudanças antes de preparar o arquivo.');return}
+  const make=()=>kind==='lessons'?D.prepareLessons(state(),scopes,F(),C,ConnectWorkflows):A.prepare(att(),s,roster(s),C,F());
+  try{
+   alive();anchor.dataset.preparing='true';const p=make(),snapshot=JSON.stringify(p);
+   const sameSnapshot=()=>{try{alive();return anchor.isConnected&&!dirty&&JSON.stringify(make())===snapshot}catch{return false}};
+   const summary=kind==='lessons'?'Preparar '+p.rows.length+' aula(s) confirmada(s) de '+s.className+'?':(()=>{const n=A.summary(p.rows);return 'Preparar frequência de '+s.className+'? '+n.present+' presentes, '+n.absent+' faltas, '+n.missing+' sem matrícula.'})();
+   const out=await connectPrepareDownload({p,owner,filename:'EduQR-Connect-'+(kind==='lessons'?'aula':'frequencia')+'-'+(scopes.length===1?s.date+'-A'+s.slot:'2027-B'+s.period+'-lote')+'.json',message:summary+' Revise no ambiente de conferência. Nenhum envio ao SIAGE.',isCurrent:sameSnapshot});
+   if(!out.cancelled)notice('Arquivo preparado para conferência. Nenhum envio ao SIAGE.');
+  }catch(e){notice(e.message)}finally{delete anchor.dataset.preparing}
  }
  function planning(f,h){
   const controls=el('div');controls.className='connect-form';
@@ -75,8 +102,40 @@ function connectDiaryView(){
     const row=el('div');row.className='siage-plan-row';row.append(label(fmt(r.date)+' · '+r.slot+'ª aula · '+r.subject,field));if(actual)row.append(el('small','Aula confirmada'));
     field.oninput=()=>{dirty=true};if(!actual)edits.push({r,old,field});wrap.append(row)
   }
-  const save=el('button','Salvar planejamento');save.type='submit';form.append(wrap,save);body.append(form);
+  const bulk=el('details');bulk.className='siage-bulk';bulk.append(el('summary','Preencher vários conteúdos de uma vez'));
+  const paste=el('textarea');paste.rows=5;paste.placeholder='Um conteúdo por linha';paste.maxLength=500000;
+  const preview=el('div');preview.setAttribute('role','status');
+  const draftRows=()=>edits.map(x=>({scope:x.r.scope,title:x.field.value,confirmed:false}));
+  let proposal=null,signature='';
+  const accept=button('Aplicar ao rascunho',()=>{
+   try{
+    if(!proposal||signature!==JSON.stringify(draftRows())||new Set(rows.map(r=>r.subject)).size!==1)throw Error('O planejamento mudou. Gere outra prévia.');
+    for(const x of proposal){const target=edits.find(z=>D.same(z.r.scope,x.scope));if(!target||target.field.value.trim())throw Error('Uma aula não está mais vazia. Gere nova prévia.')}
+    for(const x of proposal){edits.find(z=>D.same(z.r.scope,x.scope)).field.value=x.title}
+    dirty=true;proposal=null;accept.disabled=true;preview.replaceChildren(el('p','Conteúdos aplicados somente ao formulário. Confira e clique em Salvar planejamento.'));paste.value='';
+   }catch(e){preview.textContent=e.message}
+  },true);accept.disabled=true;
+  const generate=button('Visualizar distribuição',()=>{
+   proposal=null;accept.disabled=true;preview.replaceChildren();
+   try{
+    if(new Set(rows.map(r=>r.subject)).size!==1)throw Error('Selecione uma disciplina para distribuir os conteúdos.');
+    const draft=draftRows();proposal=D.previewFill(draft,paste.value);signature=JSON.stringify(draft);
+    preview.append(el('p',proposal.length+' aula(s) serão preenchidas. Nenhuma aula já preenchida será alterada.'));
+    const list=el('ol');list.className='lesson-scroll';
+    for(const x of proposal)list.append(el('li',fmt(x.scope.date)+' · '+x.scope.slot+'ª aula — '+x.title));
+    preview.append(list);accept.disabled=false;
+   }catch(e){preview.textContent=e.message}
+  },true);
+  paste.oninput=()=>{proposal=null;accept.disabled=true;dirty=true;preview.replaceChildren()};
+  bulk.append(el('p','Cole a sequência de conteúdos do seu plano de ensino. A distribuição segue as datas das aulas ainda vazias.'),label('Conteúdos',paste),generate,preview,accept);
+  const save=el('button','Salvar planejamento');save.type='submit';form.append(bulk,wrap,save);body.append(form);
+  const confirmed=rows.filter(r=>D.find(h.lessons,r.scope));
+  if(confirmed.length&&period!=='all'&&new Set(confirmed.map(r=>r.subject)).size===1){
+   body.append(button('Preparar '+confirmed.length+' aula(s) confirmada(s) do filtro',()=>prepareFile('lessons',confirmed.map(r=>r.scope),form),true));
+  }else if(confirmed.length)body.append(el('p','Para preparar um lote de aulas confirmadas, selecione um bimestre e uma disciplina.'));
+
   form.onsubmit=async e=>{e.preventDefault();if(form.inert)return;form.inert=true;try{
+   if(paste.value.trim()&&!confirm('Salvar as alterações dos campos e descartar a lista colada ainda não aplicada?'))return;
    const changes=edits.filter(x=>x.field.value.trim()!==x.old.title).map(x=>({...x.old,scope:x.r.scope,title:x.field.value}));
    if(!changes.length){notice('Não há alterações no planejamento.');return}
    await locked(D.key(owner),()=>D.save(localStorage,owner,D.plan(state(),changes,F(),h.revision)));

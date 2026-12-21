@@ -74,3 +74,17 @@ Planejamento e aula confirmada são armazenados por conta no navegador; não
 há sincronização, publicação no SIAGE nem envio automático. Ferramentas de
 homologação anteriores permanecem em configurações. Não utilize dados reais
 em dispositivos não autorizados.
+
+### Diário de classe — evolução beta 0.16
+- O planejamento aceita colagem de conteúdos em sequência, com prévia
+  das datas/horários vazios e confirmação do rascunho antes de salvar.
+- Pendências locais podem ser filtradas por turma, bimestre e tipo.
+- Aulas já confirmadas podem gerar arquivos individuais ou por turma,
+  disciplina e bimestre; frequências confirmadas geram arquivos por chamada.
+  Os arquivos utilizam os formatos existentes do Connect e o histórico
+  de preparações, não comprovam lançamento no SIAGE.
+- Nenhum registro planejado ou futuro é enviado. As ausências confirmadas
+  não são substituídas. Dados permanecem no navegador da conta durante a beta.
+- Testes de lógica e de interação com DOM simulado: `node tests/connect-diary.cjs`
+  e `node tests/connect-diary-ui.cjs`. A validação visual em Chromium real
+  ainda depende de um binário de navegador instalado.

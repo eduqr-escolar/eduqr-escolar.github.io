@@ -172,3 +172,7 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .siage-plan-row,.siage-att-row{padding:8px 0;border-bottom:1px solid var(--line,#dbe3ee)}
 .siage-att-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,140px);align-items:center;gap:10px}
 .siage-diary details>summary{cursor:pointer;font-weight:600;padding:10px 0}
+.siage-bulk{border:1px solid var(--line,#dbe3ee);border-radius:12px;padding:10px 12px;margin:8px 0}
+.siage-bulk textarea{min-height:100px;resize:vertical}
+.siage-bulk ol{max-height:220px;overflow:auto;padding-left:24px}
+.siage-bulk li{padding:4px 0}
