@@ -1,0 +1,3 @@
+# EduQR Connect — protótipo 0.1
+
+No Chrome para computador, copie os três arquivos para uma pasta, abra chrome://extensions, ative o modo desenvolvedor e selecione Carregar sem compactação. Abra o portal oficial e clique no ícone da extensão. O protótipo identifica somente a origem da aba ativa, sem ler o conteúdo, credenciais ou registros. Não há integração com EduQR nem envio ao SIAGE. Teste somente em ambiente autorizado.
