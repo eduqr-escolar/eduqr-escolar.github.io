@@ -60,3 +60,17 @@ No módulo SIAGE do EduQR, a seção **Vínculos de turmas com o SIAGE** permite
 ## Beta 0.14 — conferência individual de estudantes e atalhos de chamada
 Em um vínculo ativo da turma, use **Preparar lista de estudantes para conferência**. O arquivo local contém a lista completa do EduQR (identificador interno, nome e matrícula dos estudantes) e o vínculo manual da turma. Exige confirmação de uso de dados fictícios; não é gravado no histórico, banco, nem enviado à extensão automaticamente. Não usar com dados reais antes da homologação. Na extensão, abra **Conferência de estudantes**, confirme dados fictícios, carregue o JSON e cole uma lista independente de destino com cabeçalho `Nome;Matrícula` (tabulação também aceita) ou apenas `Nome`. Confirme escola/turma/componente/ano da lista. A comparação preserva zeros à esquerda e exige matrícula exata e nome normalizado por caixa e espaços. Identifica matrícula ausente, nomes divergentes, nomes ambíguos, matrículas diferentes e estudantes não encontrados; realça registros adicionais do destino. Nomes sozinhos nunca confirmam correspondência, mesmo quando únicos. Matrículas duplicadas recusam o arquivo/lista. Resultado em memória, sem armazenamento, transferência, mapeamento persistente ou autorização de lançamento. A página da extensão restringe conexões de rede via CSP. A lista real observada no SIAGE não apresentava matrícula; localizar um meio oficial autorizado de obter identificadores continua pendente.
 No Registro de aulas do Painel, há um atalho para o controle de frequência de 2027, sem novo módulo principal; a chamada permanece na seção SIAGE. A chamada permite filtrar por data, com preferência pela data atual quando houver aulas previstas, e **Marcar pendentes como presentes** mediante confirmação explícita. A ação só altera a seleção local não salva (não altera faltas ou presenças já assinaladas), exige confirmação de aula realizada e salvamento individual para persistir; nunca infere presença por QR ou calendário. Todos os dados anteriores e regras de bloqueio são preservados. Testes simulados: `node tests/connect-student-match.cjs`. Não houve teste visual em navegador real nem instalação da extensão no SIAGE. Integrar as duas telas no mesmo painel e a associação efetiva dos identificadores oficiais seguem pendentes.
+
+### Diário de classe — aba SIAGE (beta 0.15)
+A aba está dentro do Painel do EduQR. Hoje, Pendências e Planejamento anual
+usam o calendário 2027 e o horário semanal existente, incluindo exceções locais.
+O conteúdo é planejado por data, turma, disciplina e horário. A aula e a frequência
+são confirmadas separadamente, nunca em data futura; programação especial exige
+confirmação adicional. Aula dialogada e modo Aula, tipo Avulso, são os padrões.
+Uma chamada nova é somente um rascunho com todos presentes; o professor deve
+marcar as faltas e confirmar a realidade. Registros anteriores são preservados.
+Os indicadores e pendências são estritamente locais: não consultam o SIAGE.
+Planejamento e aula confirmada são armazenados por conta no navegador; não
+há sincronização, publicação no SIAGE nem envio automático. Ferramentas de
+homologação anteriores permanecem em configurações. Não utilize dados reais
+em dispositivos não autorizados.

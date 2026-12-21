@@ -156,3 +156,19 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .connect-pedagogy{margin:10px 0;padding:9px;border:1px solid #d6e0e7;border-radius:8px}.connect-pedagogy summary{cursor:pointer;font-weight:600}.connect-pedagogy [hidden],.connect-pedagogy[hidden]{display:none!important}.connect-pedagogy textarea{width:100%;font:inherit;resize:vertical}.connect-pedagogy label{display:block;margin:8px 0}.connect-pedagogy select,.connect-pedagogy input:not([type=checkbox]){max-width:100%;width:100%}
 
 .connect-link-row{border:1px solid #d6e0e7;padding:10px;border-radius:8px;margin:8px 0}.connect-link-row button{margin:4px 4px 4px 0}.connect-link-row p{overflow-wrap:anywhere}
+
+/* Diário SIAGE — interface integrada ao Painel */
+.siage-diary{display:grid;gap:14px}
+.siage-diary h2,.siage-diary h3,.siage-diary p{margin:0}
+.siage-diary .siage-stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.siage-diary .connect-actions{flex-wrap:wrap}
+.siage-day-card{border:1px solid var(--line,#dbe3ee);border-radius:14px;padding:14px;display:grid;gap:10px;margin:10px 0}
+.siage-day-card p{margin:4px 0}
+.siage-status{display:flex;gap:8px;flex-wrap:wrap}
+.siage-status span{font-size:.8rem;padding:5px 9px;border-radius:999px;background:#fff1d6;color:#865000}
+.siage-status span[data-complete="true"]{background:#dcfce7;color:#166534}
+.siage-editor{display:grid;gap:10px;padding:12px 0;border-top:1px solid var(--line,#dbe3ee)}
+.siage-editor input[type=checkbox]{width:auto;margin-left:8px}
+.siage-plan-row,.siage-att-row{padding:8px 0;border-bottom:1px solid var(--line,#dbe3ee)}
+.siage-att-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,140px);align-items:center;gap:10px}
+.siage-diary details>summary{cursor:pointer;font-weight:600;padding:10px 0}

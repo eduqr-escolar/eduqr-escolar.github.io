@@ -1,7 +1,7 @@
 /* Módulo SIAGE opcional. A previsão de horários nunca cria aulas realizadas. */
-function connectDashboard(){
+function connectDashboard(host=$('view')){
  const owner=user?.id;if(!owner)return;
- const host=$('view'),T=ConnectTimetable,C=SchoolCalendar;
+ const T=ConnectTimetable,C=SchoolCalendar;
  const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
  const section=title=>{const n=el('section');n.append(el('h2',title));host.append(n);return n};
  const button=(title,fn,alt=false)=>{const b=el('button',title);b.type='button';if(alt)b.className='alt';b.onclick=fn;return b};
