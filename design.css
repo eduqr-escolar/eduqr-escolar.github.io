@@ -155,3 +155,14 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .siage-placeholder h3{margin:18px 0 8px}.siage-placeholder p{max-width:68ch;line-height:1.55}.siage-placeholder-note{color:#475569;font-size:13px}
 @media(max-width:640px){.panel-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 }
+
+/* Nine main shortcuts, preserving the original six colors. */
+#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+#nav button:nth-child(3){--nav-icon-light:#4ade80;--nav-icon-dark:#15803d}
+#nav button:nth-child(4){--nav-icon-light:#a78bfa;--nav-icon-dark:#6d28d9}
+#nav button:nth-child(5){--nav-icon-light:#fb923c;--nav-icon-dark:#c2410c}
+#nav button:nth-child(6){--nav-icon-light:#22b8df;--nav-icon-dark:#0e7490}
+#nav button:nth-child(7){--nav-icon-light:#818cf8;--nav-icon-dark:#4338ca}
+#nav button:nth-child(8){--nav-icon-light:#ffffff;--nav-icon-dark:#dce5ed}
+#nav button:nth-child(9){--nav-icon-light:#94a3b8;--nav-icon-dark:#475569}
+.panel-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
