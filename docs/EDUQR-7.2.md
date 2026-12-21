@@ -220,3 +220,8 @@ As 26 verificações de lógica passaram na inspeção anterior (09/12/2026). In
 7. Informar ao professor o que realmente foi alterado, o que foi testado e o que ainda depende de verificação. Não declarar câmera, impressão ou banco validados sem teste correspondente.
 
 **Estado desta consolidação:** documentação baseada no código do repositório e nas decisões de produto já estabelecidas. Nenhuma funcionalidade, configuração ou dado escolar foi modificado neste trabalho de documentação.
+
+
+## EduQR Connect — proposta beta (branch de testes, não publicada)
+
+Preparação local de notas bimestrais salvas para revisão em extensão Chrome Manifest V3. Nenhum acesso ao SIAGE, gravação remota, envio de credenciais ou mudança de backend. Ver `connect/README.md` e `tests/connect.cjs`. A integração oficial exige homologação e autorização; aulas, frequência e importação não implementadas neste beta.

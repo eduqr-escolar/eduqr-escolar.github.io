@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "EduQR Connect (Beta)",
+  "version": "0.1.0",
+  "description": "Revisão local de pacotes de notas do EduQR. Não envia ao SIAGE nesta versão.",
+  "action": {
+    "default_title": "EduQR Connect",
+    "default_popup": "popup.html"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "format": "eduqr-connect",
+  "version": 1,
+  "kind": "grades",
+  "scope": {
+    "className": "Turma de teste",
+    "subject": "Sociologia",
+    "year": 2027,
+    "period": "1",
+    "field": "media"
+  },
+  "omitted": 1,
+  "rows": [
+    {
+      "studentId": "teste-1",
+      "name": "Estudante fictício A",
+      "registration": "000001",
+      "grade": 8.5
+    },
+    {
+      "studentId": "teste-2",
+      "name": "Estudante fictício B",
+      "registration": "000002",
+      "grade": 0
+    },
+    {
+      "studentId": "teste-3",
+      "name": "Estudante fictício C",
+      "registration": "",
+      "grade": 7
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const C=require('../connect/core.js'),R=vm.runInNewContext(fs.readFileSync(require.resolve('../grade-rules.js'),'utf8')+'\nGradeRules;');
+const ctx={turma:'2ª Série A',subject:'Sociologia',year:2027,period:'1'};
+const mk=(id,registration,ex,draft={})=>({s:{id,nome:'Fictício '+id,matricula:registration},stored:{draft:{1:{count:3,ex:ex.map(n=>({n,r:null}))}}},draft});
+const rows=[mk('a','0001',[0,9,null]),mk('b','0002',[null,null,null]),mk('c','',[6,null,null])];
+const p=C.prepare(ctx,rows,'av1',R);assert.equal(p.rows[0].grade,0);assert.equal(p.omitted,1);assert.equal(C.stats(p).missing,1);assert.equal(p.rows[0].registration,'0001');
+assert.equal(C.prepare(ctx,rows,'media',R).rows[0].grade,4.5);
+assert.throws(()=>C.prepare({...ctx,period:'annual'},rows,'media',R));
+assert.throws(()=>C.prepare(ctx,[mk('a','0001',[null,null,null])],'av1',R));
+assert.throws(()=>C.validate({...p,rows:[p.rows[0],{...p.rows[1],registration:'0001'}]}));
+assert.throws(()=>C.validate({...p,rows:[{...p.rows[0],grade:11}]}));
+assert.throws(()=>C.validate({...p,rows:[{...p.rows[0],grade:null}]}));
+assert.throws(()=>C.validate({...p,rows:[{...p.rows[0],grade:8.55}]}));
+assert.throws(()=>C.validate({...p,scope:{...p.scope,field:'invalid'}}));
+assert.equal(C.prepare(ctx,[mk('a','0001',[7,null,null],{1:{count:3,ex:[{n:10}]}})],'av1',R).rows[0].grade,7);
+assert.equal(C.validate(require('../connect/exemplo-ficticio.json')).rows.length,3);
+assert.equal(require('../connect/manifest.json').permissions,undefined);
+console.log('14 verificações EduQR Connect concluídas.');
