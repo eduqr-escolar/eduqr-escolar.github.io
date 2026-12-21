@@ -166,3 +166,10 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 #nav button:nth-child(8){--nav-icon-light:#ffffff;--nav-icon-dark:#dce5ed}
 #nav button:nth-child(9){--nav-icon-light:#94a3b8;--nav-icon-dark:#475569}
 .panel-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Six main shortcuts */
+#nav button:nth-child(3){--nav-icon-light:#a78bfa;--nav-icon-dark:#6d28d9}
+#nav button:nth-child(4){--nav-icon-light:#fb923c;--nav-icon-dark:#c2410c}
+#nav button:nth-child(5){--nav-icon-light:#ffffff;--nav-icon-dark:#dce5ed}
+#nav button:nth-child(6){--nav-icon-light:#94a3b8;--nav-icon-dark:#475569}
+.panel-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
