@@ -1,12 +1,20 @@
 {
   "manifest_version": 3,
   "name": "EduQR Connect",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Diagnóstico local da página SIAGE, sem envio de dados.",
   "permissions": [
     "activeTab"
   ],
   "action": {
     "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://eduqr-escolar.github.io/*"
+    ]
   }
 }
