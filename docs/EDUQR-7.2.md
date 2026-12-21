@@ -249,3 +249,6 @@ Estrutura SQL de homologação não aplicada; tabela separada e RLS por conta au
 
 ### Connect beta 0.9 — laboratório simulado
 Página local da extensão para experimentar conferência, simulação de preenchimento de campos vazios e reversão, usando dados fictícios. Verifica contexto, identificação, valores existentes e mudanças após prévia; não altera a aplicação principal, banco de dados nem SIAGE. Motor coberto por testes automatizados; teste do navegador depende de Chromium funcional. Ver `connect/README.md`.
+
+### Connect beta 0.10 — conferência de pacote com destino independente
+Importação local de pacote exportado e comparação com tabela de teste independente; contexto do destino digitado pelo professor, validação de colunas, matrículas, notas, presenças e data/aula, resultados filtráveis e adicionais preservados. Sem escrita ou conexão externa. Uso somente com dados fictícios, até homologação. Ver `connect/README.md`.
