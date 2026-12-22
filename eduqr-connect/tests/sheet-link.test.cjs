@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {JSDOM}=require(process.env.EDUQR_JSDOM||'jsdom'),root=path.join(__dirname,'..');
+const dom=new JSDOM('',{runScripts:'outside-only'}),w=dom.window;w.eval(fs.readFileSync(path.join(root,'core.js'),'utf8'));
+let parses=0;w.EduQRLessonImport={xlsx:()=>{parses++;return [{name:'Turma 1',rows:[]}];}};w.eval(fs.readFileSync(path.join(root,'sheet-link.js'),'utf8'));const R=w.EduQRSheetLink;
+const id='abcdefghijklmnopqrstuvwxyz1234567890',link='https://docs.google.com/spreadsheets/d/'+id+'/edit?gid=123#gid=456';
+const row={date:'2026-12-14',content:'Original',quantity:2,errors:[]};
+const response=(options={})=>({ok:true,status:200,url:'https://doc-00-2c-sheets.googleusercontent.com/export/xlsx',headers:new Headers({'content-type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',...options.headers}),arrayBuffer:async()=>new Uint8Array([80,75,3,4]).buffer,...options});
+(async()=>{
+ const source=R.parse(link);assert.equal(source.id,id);assert.equal(source.url,'https://docs.google.com/spreadsheets/d/'+id+'/edit#gid=456');assert.equal(source.exportUrl,'https://docs.google.com/spreadsheets/d/'+id+'/export?format=xlsx');
+ for(const value of ['https://evil.example/spreadsheets/d/'+id+'/edit','http://docs.google.com/spreadsheets/d/'+id+'/edit','https://docs.google.com.evil.example/spreadsheets/d/'+id+'/edit','https://user@docs.google.com/spreadsheets/d/'+id+'/edit','https://docs.google.com/spreadsheets/d/'+id+'/edit#gid=abc','not a url'])assert.throws(()=>R.parse(value));
+ const result=await R.download({...source,exportUrl:'https://evil.example'},{fetchFn:async(url,init)=>{assert.equal(url,source.exportUrl);assert.equal(init.credentials,'omit');assert.equal(init.method,'GET');assert.equal(init.cache,'no-store');assert.equal(init.referrerPolicy,'no-referrer');return response();}});
+ assert.equal(result.sheets.length,1);assert.equal(result.source.kind,'google');assert.equal(result.source.url,source.url);assert.ok(result.source.fetchedAt);assert.equal(parses,1);
+ await assert.rejects(()=>R.download(source,{fetchFn:async()=>response({ok:false,status:403})}),/exige acesso/);
+ await assert.rejects(()=>R.download(source,{fetchFn:async()=>response({ok:false,status:500})}),/HTTP 500/);
+ await assert.rejects(()=>R.download(source,{fetchFn:async()=>response({headers:new Headers({'content-type':'text/html'})})}),/página de acesso/);
+ await assert.rejects(()=>R.download(source,{fetchFn:async()=>response({url:'https://accounts.google.com/login'})}),/não retornou/);
+ await assert.rejects(()=>R.download(source,{fetchFn:async()=>response({headers:new Headers({'content-length':String(9*1024*1024)})})}),/excede 8 MB/);
+ await assert.rejects(()=>R.download(source,{fetchFn:async()=>response({arrayBuffer:async()=>new Uint8Array([1,2,3]).buffer})}),/Excel válido/);
+ await assert.rejects(()=>R.download(source,{timeoutMs:5,fetchFn:(_url,init)=>new Promise((_r,reject)=>init.signal.addEventListener('abort',()=>reject(new DOMException('Timeout','AbortError'))))}),/demorou/);
+ const old=[{...row,preparedAt:123}],next=[{...row,content:'Alterado'}],merged=R.mergeRows(old,next);
+ assert.equal(merged[0].content,'Alterado');assert.equal(merged[0].preparedAt,123);assert.equal(next[0].preparedAt,undefined);assert.equal(old[0].content,'Original');
+ const history=R.progress(old);const removed=R.mergeRows(old,[],history);assert.equal(removed.length,0);assert.equal(R.mergeRows([],next,history)[0].preparedAt,123);
+ const diff=R.difference([row,{...row,date:'2026-12-15'}],[{...row,content:'Alterado'},{...row,date:'2026-12-16'}]);assert.deepEqual(JSON.parse(JSON.stringify(diff)),{added:1,changed:1,removed:1});
+ console.log('PASS: Google link parsing, canonical downloads, optional-access behavior, no credentials, HTTP/login/HTML/size/timeout errors, update preview and prepared-date preservation across edits/removal/re-addition.');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>dom.window.close());

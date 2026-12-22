@@ -1,4 +1,15 @@
-# EduQR Connect 0.7.0 — Registro de aulas por planilha
+# EduQR Connect 0.7.1 — Importar planejamento pelo link
+
+## Google Planilhas e atualização manual
+
+- Em Registro de aulas por planilha, cole um link normal do Google Planilhas e clique em **Importar pelo link**. O Chrome solicita acesso opcional a `docs.google.com` e aos servidores de download `*.googleusercontent.com`. Essa permissão não é solicitada durante a instalação, nem ao abrir a tela; somente no clique do professor.
+- A extensão baixa uma cópia Excel completa da planilha usando uma requisição GET, sem cookies, sem login e sem alterações no Google. As abas de turmas e os conflitos com a aba Feriados continuam sendo reconhecidos. O link fornecido precisa permitir esse download sem autenticação; para planilhas que exigem login, mantenha a importação local Excel/CSV, sem necessidade de alterar seu compartilhamento.
+- Escolha a aba e a turma. A prévia mostra datas, quantidades, conteúdos e diferenças por data (novas, alteradas e removidas). O planejamento salvo só é substituído depois de **Usar esta aba nesta turma** e da confirmação do professor.
+- O link é guardado junto da associação de conta/ano/turma. Use **Atualizar planejamento pelo link salvo** quando fizer alterações no Google. A atualização busca a planilha de novo, prefere a mesma aba e pede uma nova conferência; uma aba renomeada exige seleção explícita. Não existe busca automática ao abrir a extensão.
+- Falha de rede, recusa de permissão ou restrição de acesso não apaga o planejamento salvo. Atualizar ou reimportar mantém o controle de datas cujo formulário foi preparado, inclusive quando uma data foi retirada e depois incluída novamente. Continua sendo necessário consultar o SIAGE para confirmar salvamento ou liberar uma nova tentativa.
+- Excel e CSV permanecem disponíveis. Não há Google OAuth, escrita na planilha, preenchimento de frequência ou salvamento oficial automático. A permissão no Chrome e o fluxo online ainda precisam de validação na instalação real do professor; os controles e erros foram testados em simulação.
+
+## Fluxo principal — desde a 0.7.0
 
 ## Fluxo principal
 
