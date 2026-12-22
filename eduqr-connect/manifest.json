@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "EduQR Connect",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Registro de aulas por planilha Excel ou CSV, com consulta do SIAGE, revisão e preenchimento assistido. Salvamento manual.",
   "permissions": [
     "activeTab",
@@ -22,5 +22,8 @@
   "optional_host_permissions": [
     "https://docs.google.com/*",
     "https://*.googleusercontent.com/*"
+  ],
+  "optional_permissions": [
+    "clipboardRead"
   ]
 }

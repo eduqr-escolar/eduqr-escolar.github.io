@@ -1,4 +1,18 @@
-# EduQR Connect 0.7.1 — Importar planejamento pelo link
+# EduQR Connect 0.7.2 — Colar dados e revisar a próxima aula
+
+## Forma mais simples: copiar e colar
+
+1. Na planilha, selecione as linhas de **DATA até METODOLOGIA ou OBSERVAÇÕES** e copie. Pode incluir o cabeçalho ou selecionar apenas as aulas, no formato da planilha fornecida: data, dia da semana, aulas, modo, tipo, conteúdo, metodologia e observações opcionais.
+2. Na tela Registro de aulas por planilha, clique em **Colar dados**. O Chrome pode solicitar a permissão opcional `clipboardRead` naquele clique. Ela não é solicitada na instalação nem ao abrir a tela. Se preferir não conceder, cole no campo com Ctrl+V e clique em **Conferir dados colados**; esse caminho não precisa da permissão nem de acesso ao Google.
+3. Confira a prévia, escolha a turma/disciplina e use **Usar dados nesta turma**. Uma colagem adiciona ou atualiza apenas as datas recebidas; as outras datas, os outros professores e os registros oficiais são preservados. Se a turma já tem link salvo, ele é mantido, e o aviso informa que uma atualização integral pelo link pode substituir os ajustes por colagem.
+4. Clique em **Revisar próxima aula pronta** para abrir a primeira data disponível. A quantidade de aulas e os tempos são apenas informações pessoais; não são exigidos nem preenchidos no SIAGE. Uma importação antiga não continua bloqueada somente por faltar quantidade.
+5. No SIAGE, abra um formulário novo da turma e selecione a data e o período indicados. Confira e solicite o preenchimento. A extensão continua preenchendo somente modo, tipo Avulso, conteúdo, metodologia e observações, com revisão e salvamento manual. Depois de confirmar a consulta ao portal, prossiga para outra aula pronta.
+
+A quantidade pode ficar vazia. Sem cabeçalho, mantenha a posição das colunas da planilha (copie a faixa inteira, inclusive colunas vazias). Com cabeçalho, DATA e Objetos de Conhecimento identificam as colunas obrigatórias; modo, tipo e metodologia usam os padrões quando a coluna não existe. Datas inválidas ou repetidas, conteúdos vazios, feriados, calendário insuficiente e aulas já registradas continuam sendo sinalizados. Copiar uma célula não executa fórmulas nem envia seu conteúdo para outro serviço. O texto só é guardado como planejamento após a associação confirmada à turma.
+
+Excel/CSV e o link continuam disponíveis em **Outras opções**. Esta versão não solicita senha, não registra frequência e não clica em Salvar no SIAGE. O novo fluxo foi testado em simulações; ainda precisa ser validado no Chrome e no portal do professor.
+
+## Importação pelo link — desde a 0.7.1
 
 ## Google Planilhas e atualização manual
 
@@ -18,8 +32,8 @@
 3. Na listagem de turmas sem filtros, use **Consultar turmas e aulas**. Este novo fluxo consulta apenas turmas, aulas e calendários; a frequência é manual.
 4. Escolha um arquivo `.xlsx` ou `.csv`, selecione a aba e associe à turma/disciplina consultada. O Excel usa valores já calculados; a extensão não recalcula fórmulas nem solicita acesso ao Google.
 5. Confira as datas. Conteúdo vazio, datas repetidas, dados inválidos, registros existentes, datas futuras, calendário incompleto ou especial impedem a preparação. Datas também listadas na aba Feriados do Excel exigem conferência. AULAS representa a quantidade no dia, não o número do tempo.
-6. Clique em **Revisar** em uma data disponível. Abra um **novo** formulário da turma no SIAGE e configure a data, o período e a quantidade de aulas. Confirme essa revisão na tela da extensão.
-7. Use **Preencher conteúdo e metodologia**. O adaptador existente confere turma, ano, data e período; preenche modo, tipo Avulso, conteúdo, metodologia e observações. Quantidade e tempos são conferidos manualmente. **Não há clique em Salvar nem envio automático.**
+6. Clique em **Revisar** em uma data disponível. Abra um **novo** formulário da turma no SIAGE e configure a data e o período. Confirme essa revisão na tela da extensão.
+7. Use **Preencher conteúdo e metodologia**. O adaptador existente confere turma, ano, data e período; preenche modo, tipo Avulso, conteúdo, metodologia e observações. Quantidade e tempos ficam apenas como controles da planilha. **Não há clique em Salvar nem envio automático.**
 8. Revise e salve no SIAGE. Retorne à listagem de aulas e use **Consultar páginas de aulas**. O registro só aparece como existente quando observado no portal; um formulário preparado, sozinho, não confirma salvamento e não pode ser repetido sem nova consulta.
 
 Os arquivos são lidos neste navegador. A associação à turma e o planejamento importado são gravados em `chrome.storage.local`, separados por conta, ano e turma, em uma chave nova; as chaves anteriores não são apagadas. O backup desta tela contém os planejamentos importados da conta e do ano consultados.

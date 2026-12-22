@@ -2,9 +2,9 @@
 (function(root){
  'use strict';
  const C=root.EduQRCore,MAX_ROWS=5000,MAX_BYTES=8*1024*1024;
- function csv(text){
+ function csv(text,separator=null){
   text=String(text).replace(/^\uFEFF/,'');if(text.length>MAX_BYTES)throw Error('Arquivo muito grande (limite de 8 MB).');
-  const header=text.split(/\r?\n/,1)[0],sep=[';',',','\t'].sort((a,b)=>header.split(b).length-header.split(a).length)[0];
+  const header=text.split(/\r?\n/,1)[0],sep=separator||[';',',','\t'].sort((a,b)=>header.split(b).length-header.split(a).length)[0];
   const rows=[];let row=[],cell='',quoted=false;
   for(let i=0;i<text.length;i++){
    const x=text[i];
@@ -26,7 +26,7 @@
  function table(name,rows,{epoch1904=false,holidays=[]}={}){
   const header=(rows[0]||[]).map(C.norm),idx=label=>header.indexOf(C.norm(label));
   const columns={date:idx('DATA'),quantity:idx('AULAS'),content:idx('Objetos de Conhecimento'),mode:idx('MODO DE AULA'),type:idx('TIPO DE AULA'),method:idx('METODOLOGIA'),observations:idx('OBSERVAÇÕES'),registered:idx('REGISTRADO')};
-  if(['date','quantity','content'].some(k=>columns[k]<0))return null;
+  if(['date','content'].some(k=>columns[k]<0))return null;
   if(rows.length>MAX_ROWS+1)throw Error('Use até 5.000 linhas por aba.');
   const get=(r,k,fallback='')=>columns[k]<0?fallback:r[columns[k]]??fallback;
   const clean=x=>String(x??'').trim();
@@ -36,7 +36,6 @@
    const rawQuantity=get(r,'quantity'),quantity=Number(rawQuantity),registered=get(r,'registered');
    const entry={line:i+2,date:date(get(r,'date'),epoch1904),quantity:Number.isInteger(quantity)&&quantity>=1&&quantity<=9?quantity:null,content:clean(get(r,'content')),mode:clean(get(r,'mode','Aula')),type:clean(get(r,'type','Avulso')),method:clean(get(r,'method','Aula dialogada')),observations:clean(get(r,'observations')),sheetRegistered:registered===true||registered===1||['true','verdadeiro','1'].includes(C.norm(registered)),errors:[]};
    if(!entry.date)entry.errors.push('Data ausente ou inválida');
-   if(!entry.quantity)entry.errors.push('AULAS deve indicar a quantidade de aulas, de 1 a 9');
    if(!entry.content||entry.content.length>2000)entry.errors.push('Preencha o conteúdo (até 2.000 caracteres)');
    if(C.norm(entry.mode)==='avaliacao')entry.mode='Avaliação';else if(C.norm(entry.mode)==='aula')entry.mode='Aula';
    if(!['aula','avaliacao'].includes(C.norm(entry.mode)))entry.errors.push('Modo de aula não reconhecido');
@@ -47,8 +46,22 @@
    data.push(entry);
   });
   const counts=new Map();for(const r of data)if(r.date)counts.set(r.date,(counts.get(r.date)||0)+1);
-  for(const r of data)if(counts.get(r.date)>1)r.errors.push('Data repetida na aba; reúna a quantidade e o conteúdo em uma linha');
+  for(const r of data)if(counts.get(r.date)>1)r.errors.push('Data repetida na aba; mantenha uma única linha de conteúdo por data');
   return {name,rows:data};
+ }
+ function paste(text){
+  if(!String(text??'').trim())throw Error('Copie as linhas da planilha e cole no campo abaixo.');
+  const rows=csv(text,String(text).includes('\t')?'\t':null).filter(r=>r.some(v=>String(v??'').trim()));
+  const hasHeader=(rows[0]||[]).some(v=>C.norm(v)==='data');
+  if(hasHeader){const result=table('Dados colados',rows);if(!result)throw Error('Inclua as colunas DATA e Objetos de Conhecimento no cabeçalho.');return result;}
+  if(rows.some(r=>r.length<7||r.length>9))throw Error('Selecione as colunas de DATA até METODOLOGIA ou OBSERVAÇÕES, sem as antigas colunas MÊS e DIA DO MÊS.');
+  const result=table('Dados colados',[['DATA','DIA','AULAS','MODO DE AULA','TIPO DE AULA','Objetos de Conhecimento','METODOLOGIA','OBSERVAÇÕES','REGISTRADO'],...rows]);
+  result.rows.forEach(r=>r.line--);return result;
+ }
+ function mergePasted(previous,incoming){
+  const rows=(Array.isArray(previous)?previous:[]).map(r=>JSON.parse(JSON.stringify(r)));
+  for(const row of incoming){const index=C.validISO(row.date)?rows.findIndex(r=>r.date===row.date):-1;const copy=JSON.parse(JSON.stringify(row));if(index<0)rows.push(copy);else rows[index]=copy;}
+  return rows.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
  }
  function xlsx(bytes){
   if(!root.fflate)throw Error('Leitor Excel indisponível. Recarregue a extensão.');
@@ -91,14 +104,15 @@
  async function read(file){
   if(!file||file.size>MAX_BYTES)throw Error('Selecione um arquivo Excel ou CSV de até 8 MB.');
   const sheets=/\.xlsx$/i.test(file.name)?xlsx(new Uint8Array(await file.arrayBuffer())):/\.csv$/i.test(file.name)?[table(file.name,csv(await file.text()))].filter(Boolean):null;
-  if(!sheets)throw Error('Use .xlsx ou .csv.');if(!sheets.length)throw Error('Não encontrei abas com DATA, AULAS e Objetos de Conhecimento.');return sheets;
+  if(!sheets)throw Error('Use .xlsx ou .csv.');if(!sheets.length)throw Error('Não encontrei abas com DATA e Objetos de Conhecimento.');return sheets;
  }
  function assess(row,ws,classId,{now=Date.now(),today=C.today()}={}){
   const c=ws?.classes?.[classId];
   if(!c||!ws.scope||row.date?.slice(0,4)!==String(ws.year))return {code:'review',label:'Confira turma e ano letivo'};
   const ledger=C.ledgerInfo(c.lessons,now),cal=C.calendarDay(c,row.date,ws.year,now);
   if(!ledger.stale&&ledger.rows.some(r=>r.date===row.date)||c.calendar?.checkedAt&&now-c.calendar.checkedAt>=0&&now-c.calendar.checkedAt<C.TTL&&c.calendar.days[row.date]==='registered')return {code:'registered',label:'Já registrada no SIAGE'};
-  if(row.errors?.length)return {code:'review',label:row.errors.join(' · ')};
+  const errors=(row.errors||[]).filter(e=>e!=='AULAS deve indicar a quantidade de aulas, de 1 a 9');
+  if(errors.length)return {code:'review',label:errors.join(' · ')};
   if(row.sheetRegistered)return {code:'review',label:'Marcada como registrada na planilha; conferir no SIAGE'};
   if(row.date>today)return {code:'future',label:'Planejada para uma data futura'};
   if(cal.type!=='regular')return {code:'review',label:cal.reason};
@@ -107,5 +121,5 @@
   if(!c.routeId)return {code:'review',label:'Consulte o diário para vincular a turma'};
   return {code:'ready',label:'Pronta para revisão',period:cal.period};
  }
- root.EduQRLessonImport=Object.freeze({read,csv,table,date,xlsx,assess});
+ root.EduQRLessonImport=Object.freeze({read,csv,table,date,xlsx,assess,paste,mergePasted});
 })(globalThis);

@@ -19,7 +19,7 @@ for(const file of ['vendor/fflate.js','core.js','batch.js','pagination.js','pref
  const file={name:'Teste.csv',size:200,text:async()=>'DATA,DIA,AULAS,MODO DE AULA,TIPO DE AULA,Objetos de Conhecimento,METODOLOGIA,OBSERVAÇÕES,REGISTRADO\n14/12/2026,seg.,2,Aula,Avulso,Conteúdo,Aula dialogada,,FALSE'};
  Object.defineProperty($('file'),'files',{value:[file]});await $('file').onchange();assert.equal($('sheet').options.length,1);
  $('class').value='c';await $('associate').onclick();assert.equal(local.eduqrLessonImports.length,1);assert.equal(local.eduqrLessonImports[0].rows[0].quantity,2);
- const review=()=>$('rows').querySelector('button');review().click();assert.match($('preview').textContent,/Quantidade de aulas: 2/);
+ const review=()=>$('rows').querySelector('button');review().click();assert.match($('preview').textContent,/Quantidade de aulas \(controle pessoal\): 2/);
  await $('fill').onclick();assert.equal(filled.length,0);assert.match($('notice').textContent,/Confirme a revisão/);
  $('confirmed').checked=true;formScope='other';await $('fill').onclick();assert.equal(filled.length,0);assert.match($('notice').textContent,/conta ou o ano/);
  formScope='teacher-scope';formRoute='wrong';await $('fill').onclick();assert.equal(filled.length,0);assert.match($('notice').textContent,/outra turma/);

@@ -7,7 +7,7 @@ const inScope=d=>d.year===ws?.year&&d.scope===ws?.scope;
 const documentFor=()=>documents.find(d=>inScope(d)&&d.classId===$('class').value);
 const currentSheet=()=>/^\d+$/.test($('sheet').value)?sheets[Number($('sheet').value)]:null;
 const button=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.type='button';b.onclick=fn;return b;};
-function lock(value){busy=value;for(const id of ['consult','read','pages','file','class','sheet','associate','fill','copy','export','sheetLink','importLink','refreshLink'])$(id).disabled=value||id==='associate'&&!currentSheet()||id==='sheet'&&!sheets.length||id==='refreshLink'&&documentFor()?.source?.kind!=='google';$('stop').disabled=!running;}
+function lock(value){busy=value;for(const id of ['consult','read','pages','file','class','sheet','associate','fill','copy','export','sheetLink','importLink','refreshLink','pasteText','pasteClipboard','previewPaste','next'])$(id).disabled=value||id==='associate'&&!currentSheet()||id==='sheet'&&!sheets.length||id==='refreshLink'&&documentFor()?.source?.kind!=='google'||id==='next'&&!documentFor()?.rows.some(r=>I.assess(r,ws,$('class').value).code==='ready');$('stop').disabled=!running;}
 async function load(){({eduqrWorkspace:ws}=await chrome.storage.session.get('eduqrWorkspace'));const {eduqrLessonImports:saved=[]}=await chrome.storage.local.get('eduqrLessonImports');documents=Array.isArray(saved)?saved:[];}
 function classes(){
  const old=$('class').value;$('class').replaceChildren();
@@ -17,7 +17,7 @@ function classes(){
 function render(){
  selected=null;$('review').hidden=true;$('confirmed').checked=false;$('rows').replaceChildren();
  sourceInfo();incoming();
- const doc=documentFor();if(!doc){$('summary').textContent='Escolha uma turma e importe a aba correspondente.';return;}
+ const doc=documentFor();if(!doc){$('summary').textContent='Escolha uma turma e cole os dados ou importe a aba correspondente.';$('next').disabled=true;return;}
  let ready=0,registered=0;
  for(const row of doc.rows){
   const state=I.assess(row,ws,doc.classId),tr=document.createElement('tr');if(state.code==='ready')ready++;if(state.code==='registered')registered++;
@@ -25,11 +25,12 @@ function render(){
   const action=document.createElement('td');if(state.code==='ready')action.append(button('Revisar',()=>review(doc,row)));tr.append(action);$('rows').append(tr);
  }
  $('summary').textContent=doc.sheet+' · '+ws.year+' · '+doc.rows.length+' datas · '+ready+' prontas para revisão · '+registered+' já registradas no SIAGE.';
+ $('next').disabled=busy||!ready;
 }
 function review(doc,row){
  const state=I.assess(row,ws,doc.classId);if(state.code!=='ready'){note(state.label);render();return;}
  selected={doc,row};$('confirmed').checked=false;$('review').hidden=false;
- const c=ws.classes[doc.classId];$('preview').textContent=['Turma: '+c.label,'Disciplina: '+c.subject,'Escola: '+c.school,'Data: '+C.display(row.date),'Quantidade de aulas: '+row.quantity,'Período: '+state.period+'º Período','Modo de aula: '+row.mode,'Tipo: '+row.type,'Objetos de conhecimento: '+row.content,'Metodologia: '+row.method,'Observações: '+row.observations].join('\n');
+ const c=ws.classes[doc.classId];$('preview').textContent=['Turma: '+c.label,'Disciplina: '+c.subject,'Escola: '+c.school,'Data: '+C.display(row.date),...(row.quantity?['Quantidade de aulas (controle pessoal): '+row.quantity]:[]),'Período: '+state.period+'º Período','Modo de aula: '+row.mode,'Tipo: '+row.type,'Objetos de conhecimento: '+row.content,'Metodologia: '+row.method,'Observações: '+row.observations].join('\n');
  $('review').scrollIntoView?.({block:'start',behavior:'smooth'});
 }
 async function source(){
@@ -39,19 +40,20 @@ async function source(){
 async function readTab(){const tab=await source();const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},files:['scanner.js']});if(!r?.result||r.result.login||!r.result.year||!r.result.scope)throw Error('Entre no SIAGE e selecione o ano letivo. A extensão não solicita credenciais.');return r.result;}
 async function consume(scan,options={}){ws=C.merge(ws,scan,Date.now(),options).ws;await chrome.storage.session.set({eduqrWorkspace:ws});}
 async function persist(){await chrome.storage.local.set({eduqrLessonImports:documents});}
+$('next').onclick=()=>{if(busy)return;const doc=documentFor(),row=doc?.rows.filter(r=>I.assess(r,ws,doc.classId).code==='ready').sort((a,b)=>a.date.localeCompare(b.date))[0];if(row)review(doc,row);else{note('Nenhuma outra aula pronta. Confira os conteúdos, o calendário e a consulta do SIAGE.');render();}};
 function sourceInfo(){
  const doc=documentFor();
  $('refreshLink').disabled=busy||doc?.source?.kind!=='google';
  if(doc?.source?.kind==='google'){
   if(!pendingSource)$('sheetLink').value=doc.source.url;
-  $('onlineInfo').textContent='Link salvo para esta turma. Última importação: '+new Date(doc.source.fetchedAt).toLocaleString('pt-BR')+'. Clique em Atualizar para buscar alterações e confira antes de substituir.';
+  $('onlineInfo').textContent='Link salvo para esta turma. Última importação: '+new Date(doc.source.fetchedAt).toLocaleString('pt-BR')+'. Clique em Atualizar para buscar alterações e confira antes de substituir.'+(doc.manualChanges?' Há datas ajustadas por colagem; uma atualização pelo link pode substituí-las.':'');
  }else $('onlineInfo').textContent='A primeira leitura pede permissão do Chrome para acessar o Google Planilhas e o serviço de download do Google. Não solicita senha e não altera a planilha. Se exigir login, use Excel ou CSV.';
 }
 function incoming(){
  const sheet=currentSheet(),doc=documentFor();$('incomingRows').replaceChildren();$('importCheck').hidden=!sheet;
  if(!sheet)return;
- const diff=R.difference(doc?.rows||[],sheet.rows);
- $('incomingSummary').textContent=sheet.name+' · '+sheet.rows.length+' datas · '+diff.added+' novas · '+diff.changed+' alteradas · '+diff.removed+' removidas. O planejamento salvo só muda após clicar em Usar esta aba e confirmar.';
+ const pasted=pendingSource?.kind==='paste',target=pasted?I.mergePasted(doc?.rows,sheet.rows):sheet.rows,diff=R.difference(doc?.rows||[],target);
+ $('incomingSummary').textContent=sheet.name+' · '+sheet.rows.length+' datas recebidas · '+diff.added+' novas · '+diff.changed+' alteradas · '+diff.removed+' removidas.'+(pasted?' As outras datas serão mantidas.':'')+' O planejamento salvo só muda após clicar em Usar dados nesta turma e confirmar.';
  for(const row of sheet.rows){const tr=document.createElement('tr');for(const text of [row.date?C.display(row.date):'Data inválida',row.quantity??'—',row.content||'Conteúdo vazio',row.errors.join(' · ')||'Dados importados; ainda depende da conferência no SIAGE']){const td=document.createElement('td');td.textContent=text;tr.append(td);}$('incomingRows').append(tr);}
 }
 function showSheets(next,source,preferred=''){
@@ -61,6 +63,23 @@ function showSheets(next,source,preferred=''){
  incoming();$('importCheck').open=true;
  if(preferred&&index<0){$('sheet').value='';$('incomingRows').replaceChildren();$('incomingSummary').textContent='A aba anteriormente associada não foi encontrada. Escolha a aba correta antes de atualizar.';}
 }
+function preparePaste(){
+ try{const sheet=I.paste($('pasteText').value);if(!sheet.rows.length)throw Error('Nenhuma linha de aula encontrada.');showSheets([sheet],{kind:'paste'});note(sheet.rows.length+' linha(s) recebida(s). Confira a prévia e escolha a turma; nada foi salvo no SIAGE.');}
+ catch(e){sheets=[];pendingSource=null;$('sheet').replaceChildren();incoming();note(e.message);}
+ lock(false);
+}
+$('previewPaste').onclick=()=>{if(!busy)preparePaste();};
+$('pasteClipboard').onclick=async()=>{
+ if(busy)return;lock(true);let manual=false;
+ try{
+  if(!chrome.permissions?.request||!navigator.clipboard?.readText)throw Error('Use Ctrl+V para colar no campo e clique em Conferir dados colados.');
+  const allowed=await chrome.permissions.request({permissions:['clipboardRead']});
+  if(!allowed)throw Error('Leitura da área de transferência não autorizada. Cole no campo com Ctrl+V e clique em Conferir dados colados.');
+  $('pasteText').value=await navigator.clipboard.readText();preparePaste();
+ }catch(e){manual=true;note(e.message||'Não foi possível ler a área de transferência. Use Ctrl+V no campo.');}
+ finally{lock(false);if(manual)$('pasteText').focus();}
+};
+$('pasteText').addEventListener('input',()=>{if(pendingSource?.kind==='paste'){sheets=[];pendingSource=null;$('sheet').replaceChildren();incoming();lock(busy);}note('Texto alterado. Clique em Conferir dados colados para atualizar a prévia.');});
 async function online(raw,preferred=''){
  if(busy)return;
  let source;try{source=R.parse(raw);}catch(e){note(e.message);return;}
@@ -91,10 +110,12 @@ $('associate').onclick=async()=>{
   const previous=Array.isArray(latest)?latest:[],existing=previous.find(d=>d.year===ws.year&&d.scope===ws.scope&&d.classId===classId);
   if(existing?.id!==old?.id)throw Error('Outra janela alterou o planejamento. Reabra a turma para conferir antes de substituir.');
   const {eduqrWorkspace:live}=await chrome.storage.session.get('eduqrWorkspace');if(live?.year!==ws.year||live?.scope!==ws.scope)throw Error('A conta ou o ano mudou. Consulte as turmas novamente antes de importar.');
-  if(old&&!confirm('Substituir apenas o planejamento importado desta turma? Confira as alterações na prévia. Os registros oficiais e outros planejamentos serão preservados.'))return;
+  const pasted=pendingSource?.kind==='paste';
+  if(old&&!confirm(pasted?'Adicionar ou atualizar as datas coladas nesta turma? As demais datas e os registros oficiais serão preservados.':'Substituir apenas o planejamento importado desta turma? Confira as alterações na prévia. Os registros oficiais e outros planejamentos serão preservados.'))return;
   const preparedByDate=R.progress(existing?.rows,existing?.preparedByDate);
-  const doc={id:crypto.randomUUID(),year:ws.year,scope:ws.scope,classId,label:c.label,subject:c.subject,school:c.school,sheet:sheet.name,rows:R.mergeRows(existing?.rows,sheet.rows,preparedByDate),preparedByDate,...(pendingSource?{source:{...pendingSource}}:{})};
-  documents=[...previous.filter(d=>!(d.year===doc.year&&d.scope===doc.scope&&d.classId===classId)),doc];await persist();pendingSource=null;render();note('Planejamento importado. AULAS representa a quantidade no dia. Linhas incompletas ficam sinalizadas.');
+  const source=pasted?(existing?.source||{kind:'paste'}):pendingSource,target=pasted?I.mergePasted(existing?.rows,sheet.rows):sheet.rows;
+  const doc={id:crypto.randomUUID(),year:ws.year,scope:ws.scope,classId,label:c.label,subject:c.subject,school:c.school,sheet:pasted&&existing?existing.sheet:sheet.name,rows:R.mergeRows(existing?.rows,target,preparedByDate),preparedByDate,...(source?{source:{...source}}:{}),...(pasted?{manualChanges:true}:{})};
+  documents=[...previous.filter(d=>!(d.year===doc.year&&d.scope===doc.scope&&d.classId===classId)),doc];await persist();pendingSource=null;render();note('Dados salvos nesta turma. Quantidade e tempos são informativos; confira as linhas sinalizadas antes do preenchimento.');
  }catch(e){note(e.message);}finally{lock(false);}
 };
 $('class').onchange=render;$('sheet').onchange=()=>{selected=null;$('review').hidden=true;incoming();lock(busy);};
@@ -118,7 +139,7 @@ $('consult').onclick=async()=>{if(busy)return;lock(true);try{const tab=await sou
 $('stop').onclick=async()=>{await chrome.runtime.sendMessage({type:'EDUQR_GENERAL_STOP'});note('Interrupção solicitada. Aguarde a consulta em andamento terminar.');};
 $('fill').onclick=async()=>{
  if(busy||!selected)return;
- if(!$('confirmed').checked){note('Confirme a revisão e configure a data, o período e a quantidade no formulário do SIAGE.');return;}
+ if(!$('confirmed').checked){note('Confirme a revisão da turma, do conteúdo, da data e do período no formulário do SIAGE.');return;}
  const {doc,row}=selected,expected={year:doc.year,scope:doc.scope};lock(true);
  try{
   const scan=await readTab();if(scan.year!==expected.year||scan.scope!==expected.scope)throw Error('A conta ou o ano do SIAGE mudou. Consulte e associe novamente a turma.');
@@ -131,10 +152,10 @@ $('fill').onclick=async()=>{
   current.preparedAt=Date.now();stored.preparedByDate={...stored.preparedByDate,[current.date]:current.preparedAt};await persist();
   const payload={year:ws.year,routeId:c.routeId,displayDate:C.display(current.date),periodLabel:state.period+'º Período',mode:current.mode,content:current.content,method:current.method,observations:current.observations};
   const [r]=await chrome.scripting.executeScript({target:{tabId:sourceTab},func:prepareLessonDraft,args:[payload]});
-  note((r?.result?.reason||'Preenchimento não confirmado. Confira o formulário no SIAGE.')+' Quantidade de aulas: '+current.quantity+'. A quantidade e os tempos precisam ser conferidos manualmente.');render();
+  note((r?.result?.reason||'Preenchimento não confirmado. Confira o formulário no SIAGE.')+' Confira os campos no portal e salve manualmente. Quantidade e tempos são apenas controles da planilha.');render();
  }catch(e){note(e.message);}finally{lock(false);}
 };
 $('copy').onclick=async()=>{if(!selected)return;try{await navigator.clipboard.writeText($('preview').textContent+'\nRascunho: confira os campos e salve manualmente no SIAGE.');note('Registro copiado. Nenhum lançamento oficial foi feito.');}catch{note('Não foi possível copiar. Selecione o texto da revisão para copiar.');}};
 $('export').onclick=async()=>{try{const {eduqrLessonImports:all=[]}=await chrome.storage.local.get('eduqrLessonImports');const scoped=(Array.isArray(all)?all:[]).filter(inScope);if(!scoped.length)throw Error('Nenhum planejamento importado para esta conta e ano.');const blob=new Blob([JSON.stringify({format:'eduqr-lesson-imports',version:1,year:ws.year,documents:scoped},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EduQR-planejamentos-'+ws.year+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);note('Backup preparado. Os dados locais foram preservados.');}catch(e){note(e.message);}};
 window.addEventListener('pagehide',()=>clearTimeout(timer));
-(async()=>{lock(true);await load();classes();render();note('Importe a planilha pelo link ou arquivo e selecione a turma. A frequência será feita manualmente no SIAGE.');await poll();})().catch(e=>note('Não foi possível carregar: '+e.message));
+(async()=>{lock(true);await load();classes();render();note('Copie as linhas da planilha, clique em Colar dados e selecione a turma. A frequência será feita manualmente no SIAGE.');await poll();})().catch(e=>note('Não foi possível carregar: '+e.message));

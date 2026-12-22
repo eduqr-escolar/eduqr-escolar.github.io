@@ -26,7 +26,7 @@
    const bytes=new Uint8Array(total);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}
    if(bytes[0]!==80||bytes[1]!==75)throw Error('O link não retornou um Excel válido. Use a importação por arquivo.');
    const sheets=root.EduQRLessonImport.xlsx(bytes);
-   if(!sheets.length)throw Error('Não encontrei abas com DATA, AULAS e Objetos de Conhecimento.');
+   if(!sheets.length)throw Error('Não encontrei abas com DATA e Objetos de Conhecimento.');
    return {sheets,source:{kind:'google',url:checked.url,fetchedAt:Date.now()}};
   }catch(e){if(e.name==='AbortError')throw Error('A leitura demorou mais de 30 segundos. Tente novamente ou importe Excel/CSV.');if(e instanceof TypeError)throw Error('Não foi possível ler a planilha. Confira a internet e a permissão do Chrome; Excel e CSV continuam disponíveis.');throw e;}
   finally{clearTimeout(timer);}

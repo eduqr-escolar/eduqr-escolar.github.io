@@ -10,6 +10,14 @@ try{
  assert.equal(rows.length,2);assert.equal(rows[1][5],'Conteúdo; com\nlinha e "aspas"');
  const table=I.table('Turma',[header,good]);assert.equal(table.rows[0].quantity,2);assert.equal(table.rows[0].date,'2026-12-14');assert.equal(table.rows[0].errors.length,0);
  assert.equal(I.table('Config',[['Calendário']]),null);assert.equal(I.table('Vazia',[header,['','','','Aula','Avulso','','Aula dialogada']]).rows.length,0);
+ const pasted=I.paste('14/12/2026\tseg.\t\tAula\tAvulso\tConteúdo, com vírgula\tAula dialogada\tObservação\n15/12/2026\tter.\t2\tAvaliação\tAvulso\tSegundo conteúdo\tAvaliação\t');
+ assert.equal(pasted.rows.length,2);assert.equal(pasted.rows[0].line,1);assert.equal(pasted.rows[0].quantity,null);assert.equal(pasted.rows[0].errors.length,0);assert.equal(pasted.rows[0].content,'Conteúdo, com vírgula');
+ assert.equal(I.paste('DATA\tObjetos de Conhecimento\n14/12/2026\tConteúdo').rows[0].errors.length,0);
+ assert.equal(I.paste('14/12/2026\tseg.\t\tAula\tAvulso\t"Texto com\nquebra e ""aspas"""\tAula dialogada').rows[0].content,'Texto com\nquebra e "aspas"');
+ assert.throws(()=>I.paste(''),/Copie/);assert.throws(()=>I.paste('14/12/2026\tSó duas colunas'),/Selecione as colunas/);
+ assert.throws(()=>I.paste('DATA\tMODO DE AULA\n14/12/2026\tAula'),/Objetos de Conhecimento/);
+ const merged=I.mergePasted([{...pasted.rows[0],content:'Anterior'},{...pasted.rows[1],date:'2026-12-16',content:'Preservar'}],pasted.rows);
+ assert.equal(merged.length,3);assert.equal(merged.find(r=>r.date==='2026-12-16').content,'Preservar');assert.equal(merged.find(r=>r.date==='2026-12-14').content,'Conteúdo, com vírgula');
  assert.ok(I.table('Duas',[header,good,good]).rows.every(r=>r.errors.some(x=>x.includes('repetida'))));
  assert.ok(I.table('Sem conteúdo',[header,[...good.slice(0,5),'']]).rows[0].errors.some(x=>x.includes('conteúdo')));
  assert.ok(I.table('Feriado',[header,good],{holidays:['2026-12-14']}).rows[0].errors.some(x=>x.includes('Feriados')));
@@ -17,6 +25,8 @@ try{
  const c={routeId:'route',label:'1ª Série B',subject:'Sociologia',school:'Teste',lessons:{startedAt:now,checkedAt:now,total:0,pages:{1:[]}},calendar:{checkedAt:now,days:{'2026-12-14':'regular','2026-12-21':'special'},dayKinds:{'2026-12-21':'recovery'},periods:[{number:1,start:'2026-02-10',end:'2026-04-23'},{number:2,start:'2026-04-24',end:'2026-07-23'},{number:3,start:'2026-07-24',end:'2026-10-05'},{number:4,start:'2026-10-06',end:'2026-12-18'}]}};
  const ws={year:2026,scope:'scope',classes:{c}},row=table.rows[0],opts={now,today:'2026-12-22'};
  assert.equal(I.assess(row,ws,'c',opts).code,'ready');assert.equal(I.assess({...row,quantity:2},ws,'c',opts).period,4);
+ assert.equal(I.assess({...row,quantity:null,errors:['AULAS deve indicar a quantidade de aulas, de 1 a 9']},ws,'c',opts).code,'ready');
+ assert.equal(I.assess({...row,quantity:null,errors:['Preencha o conteúdo (até 2.000 caracteres)']},ws,'c',opts).code,'review');
  assert.equal(I.assess({...row,date:'2026-12-21'},ws,'c',opts).code,'review');assert.match(I.assess({...row,date:'2026-12-21'},ws,'c',opts).label,/Recuperação/);
  assert.equal(I.assess({...row,date:'2027-02-10'},ws,'c',opts).code,'review');
  assert.equal(I.assess({...row,preparedAt:now},ws,'c',opts).code,'review');

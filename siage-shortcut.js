@@ -1,7 +1,7 @@
 /* SIAGE landing page: extension instructions and export of existing EduQR data. */
 (function(root){
   'use strict';
-  const VERSION='0.7.1',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
+  const VERSION='0.7.2',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
   function collect(storage,owner){
     if(typeof owner!=='string'||!owner)return [];
     const prefix='eduqr-siage-',suffix=':'+owner,records=[];
