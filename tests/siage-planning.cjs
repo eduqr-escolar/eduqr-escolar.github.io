@@ -8,6 +8,7 @@ const source=html.slice(html.indexOf('let siageYearSelection='),html.indexOf('fu
 const dom=new JSDOM('<div id="view"></div>',{url:'https://eduqr-escolar.github.io/',runScripts:'outside-only'});
 const w=dom.window,$=id=>w.document.getElementById(id),tick=()=>new Promise(r=>setTimeout(r,0));
 w.eval(fs.readFileSync(path.join(__dirname,'../siage-drafts.js'),'utf8'));
+w.eval(fs.readFileSync(path.join(__dirname,'../siage-attendance.js'),'utf8'));
 const alerts=[];w.alert=s=>alerts.push(s);w.confirm=()=>true;
 w.eval(`let user={id:'teacher-a'};const turmas=['1ª A'];const $=id=>document.getElementById(id);const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');const EduQRSubjects={list:['Sociologia','Geografia']};function siagePlaceholder(){$('view').innerHTML='<section><h2 id="siageTitle">SIAGE</h2><div id="siageMenu"></div><div id="siageDetail"></div></section>';}`+source+'\nwindow.siageTestEval=source=>eval(source);');
 const run=s=>w.siageTestEval(s);
@@ -63,6 +64,19 @@ const backup=(year,owner='teacher-a',plan={'1:2':'Recuperado'})=>({files:[{text:
  assert.equal($('siageDetail').querySelectorAll('.siage-batch-drafts fieldset').length,1);
  assert.match($('siageDetail').querySelector('.siage-batch-drafts').textContent,/Conteúdo do planejamento 2026/);
  assert.ok(!$('siageDetail').querySelector('.siage-batch-drafts').textContent.includes('Conteúdo original de 2027'));
+ result.rows.push({ref:'c1',date:'2026-12-21',time:'3',attendance:'calendar-review',lesson:'calendar-review',calendarKind:'recovery',calendarReason:'Recuperação: conferir eventual registro específico'});
+ run('siagePreview("attendance")');
+ const attendanceButtons=[...$('siageDetail').querySelectorAll('button')].filter(b=>b.textContent==='Preparar conferência de frequência');
+ assert.equal(attendanceButtons.length,1);assert.match($('siageDetail').textContent,/Recuperação: conferir/);attendanceButtons[0].click();
+ const frequency=$('siageDetail').querySelector('.siage-attendance-draft');
+ frequency.querySelector('textarea').value='Estudante Teste';frequency.querySelector('textarea').dispatchEvent(new w.Event('input'));frequency.querySelector('input[type=checkbox]').checked=true;
+ const saveAttendance=[...frequency.querySelectorAll('button')].find(b=>b.textContent==='Salvar rascunho de frequência');saveAttendance.click();
+ assert.equal(run('siageLocal(2026).attendanceDrafts[0].absences[0]'),'Estudante Teste');
+ assert.equal(run('siageLocal(2026).attendanceDrafts[0].time'),'1');assert.equal(run('siageLocal(2027).attendanceDrafts'),undefined);
+ const beforeForeign=w.localStorage.getItem('eduqr-siage-2026:teacher-a');run('user={id:"teacher-b"}');saveAttendance.click();assert.equal(w.localStorage.getItem('eduqr-siage-2026:teacher-a'),beforeForeign);assert.equal(w.localStorage.getItem('eduqr-siage-2026:teacher-b'),null);run('user={id:"teacher-a"}');
+ const entry=run('siageLocal(2026).attendanceDrafts[0]');
+ await w.siageRestoreDraft({files:[{text:async()=>JSON.stringify({version:1,year:2026,owner:'teacher-a',data:{attendanceDrafts:[{...entry,absences:['Substituir']},{...entry,time:'2'}]}})}],value:'file'});
+ assert.equal(run('siageLocal(2026).attendanceDrafts.length'),2);assert.equal(run('siageLocal(2026).attendanceDrafts[0].absences[0]'),'Estudante Teste');
  assert.equal(w.localStorage.getItem('eduqr-siage-2027:teacher-a'),JSON.stringify({plan:seed,schedule:[]}));
  console.log('PASS: year-specific planning, legacy 2027 data, teacher isolation, unsaved edits, backup year/profile checks, delayed restore, coverage, 2026 lesson drafts and multi-lesson toolbar.');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>dom.window.close());
