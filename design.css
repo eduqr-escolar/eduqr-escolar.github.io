@@ -173,3 +173,16 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 #nav button:nth-child(5){--nav-icon-light:#ffffff;--nav-icon-dark:#dce5ed}
 #nav button:nth-child(6){--nav-icon-light:#94a3b8;--nav-icon-dark:#475569}
 .panel-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* Main shortcuts and profile settings. */
+@media screen {
+#cloudActions .teacher-profile-details{flex:1 1 0}
+#cloudActions .teacher-connection{white-space:normal}
+#cloudActions .teacher-settings{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;margin:0 0 0 auto;padding:9px;border-radius:12px;border:1px solid #c5d7ed;background:#e8f1fa;color:#173b58}
+#cloudActions .teacher-settings svg{width:22px;height:22px;flex:none}
+#cloudActions .teacher-settings[aria-current="page"]{background:#2563eb;color:#fff;border-color:#2563eb}
+#cloudActions .teacher-settings:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+#nav button:nth-child(5){--nav-icon-light:#64748b;--nav-icon-dark:#334155}
+#nav button:nth-child(6){--nav-icon-light:#ffffff;--nav-icon-dark:#dce5ed}
+.panel-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
