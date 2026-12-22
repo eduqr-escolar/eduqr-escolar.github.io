@@ -10,6 +10,12 @@
 .siage-batch-drafts legend{max-width:100%;padding:0 6px;font-weight:600;color:#173b58;white-space:normal}
 .siage-batch-drafts fieldset:disabled{opacity:.75}
 .siage-attendance-draft{margin-top:12px;padding:12px;border:1px solid #cad7e6;border-radius:10px;background:#f5f8fc}
+.siage-shortcut-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.siage-shortcut-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;box-sizing:border-box;border-radius:10px;background:#173b58;color:#fff;text-decoration:none;font-weight:600}
+.siage-shortcut-actions a:focus-visible{outline:3px solid #458bc2;outline-offset:2px}
+.siage-shortcut-actions a+a{background:#e8f1fa;color:#173b58;border:1px solid #cad7e6}
+.siage-shortcut details{margin:16px 0}.siage-shortcut summary{cursor:pointer;font-weight:600}.siage-shortcut li{margin:10px 0}
+.siage-shortcut-backup{margin-top:22px;padding-top:14px;border-top:1px solid #dbe4ef}.siage-shortcut-backup small{display:block;color:#536982}
 .siage-live-result{padding:12px 14px;border:1px solid #dce5ef;border-radius:9px;background:#fff;margin:8px 0}
 .siage-live-result p{margin:6px 0}.siage-live-result small{display:block;color:#64748b;margin:6px 0}
 .siage-excluded-list{border:1px solid #dbe4ef;background:#f5f8fc;border-radius:9px;padding:12px;margin:12px 0}
@@ -37,7 +43,7 @@
   <button class="alt" onclick="logout()">Sair</button>
   <button id="manageTeachers" class="alt" hidden onclick="location.href='./cadastro-professor.html'">Gerenciar professores</button>
   <small id="appUpdateStatus" role="status" style="display:block;color:inherit"></small>
-</div></section><nav id="nav"></nav><div id="msg" role="status" hidden></div><div id="view"></div></main><script src="./school-calendar.js"></script><script src="./school.js?v=83"></script><script src="./classes.js?v=83"></script><script src="./nav-icons.js"></script><script src="./activity-filters.js"></script><script src="./lessons.js"></script><script src="./lessons-view.js?v=83"></script><script src="./pedagogical-summary.js?v=83"></script><script src="./siage-drafts.js"></script><script src="./siage-attendance.js"></script><script>
+</div></section><nav id="nav"></nav><div id="msg" role="status" hidden></div><div id="view"></div></main><script src="./school-calendar.js"></script><script src="./school.js?v=83"></script><script src="./classes.js?v=83"></script><script src="./nav-icons.js"></script><script src="./activity-filters.js"></script><script src="./lessons.js"></script><script src="./lessons-view.js?v=83"></script><script src="./pedagogical-summary.js?v=83"></script><script src="./siage-drafts.js"></script><script src="./siage-attendance.js"></script><script src="./siage-shortcut.js"></script><script>
 const KEY='eduqr-v1';let activeKey=KEY,db={students:[],activities:[],records:{}},page='Painel',selected='',scanner=null,filterTurma='',filterBim='',filterSubject='',panelFilters={};const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>crypto.randomUUID(),turmas=[],opts=(xs,v)=>xs.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join(''),today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const chooseOpts=(xs,v='')=>'<option value="" '+(!xs.includes(v)?'selected':'')+'>Selecione</option>'+opts(xs,v);
 const validBim=v=>['1','2','3','4'].includes(v);
@@ -400,7 +406,7 @@ const EduQRSiageLive=(()=>{
     box.append(panel);
   }
   async function copy(text){try{await navigator.clipboard.writeText(text);message('Rascunho copiado. Nenhum registro oficial foi alterado.');}catch{const e=tag('textarea');e.value=text;e.readOnly=true;const host=$('siageLiveStatus');if(host){host.replaceChildren(e);e.select();}}}
-  return {mount,view,leave:()=>{mode=null;}};
+  return {mount,view,leave:()=>{mode=null;},disconnect:()=>{reset();mode=null;owner=null;}};
 })();
 
 const siageOriginalPlaceholder060=siagePlaceholder,siageOriginalPreview060=siagePreview;
@@ -413,7 +419,13 @@ siagePlaceholder=function(){
 };
 siagePreview=function(key){if(key==='plan'){EduQRSiageLive.leave();siageOriginalPreview060(key);}else EduQRSiageLive.view(key);};
 
-function panelView(){if(uiPrefs.panelMode==='siage'){siagePlaceholder();return}if(uiPrefs.panelMode==='report')reports();else if(uiPrefs.panelMode==='lessons')lessonView();else painel();mountPedagogicalSummary()}
+function siageShortcut(){
+  EduQRSiageLive.disconnect();
+  if(!user)return;
+  const teacher=String(user.id),host=$('view');
+  EduQRSiageShortcut.mount({host,owner:teacher,storage:localStorage,isCurrent:()=>String(user?.id)===teacher&&page==='Painel'&&uiPrefs.panelMode==='siage',download});
+}
+function panelView(){if(uiPrefs.panelMode==='siage'){siageShortcut();return}if(uiPrefs.panelMode==='report')reports();else if(uiPrefs.panelMode==='lessons')lessonView();else painel();mountPedagogicalSummary()}
 async function switchPanelMode(mode){if(!user||page!=='Painel'||panelChanging||!['activity','lessons','report','siage'].includes(mode)||mode===(uiPrefs.panelMode||'activity'))return;panelChanging=true;try{await stop();if(!user||page!=='Painel')return;uiPrefs.panelMode=mode;uiSave();panelView()}finally{panelChanging=false}}
 function painel(){scanCount=0;last='';lastAt=0;panelFilters=normalizeActivityFilters(panelFilters);selected=EduQRActivityFilters.selected(schoolActivities(),panelFilters,selected);$('view').innerHTML=panelTabs('activity')+'<section><h2>Controle de atividades</h2><div id="panelChoices"></div><div id="stats"></div></section><section id="scanSection"><h2>Leitor QR Code</h2><button id="openCamera" onclick="startScan()">'+eduqrNavIcon('Correção de provas')+'Abrir câmera</button> <button class="alt" onclick="stop()">Fechar câmera</button><label><input id="scanSound" type="checkbox" style="width:20px;min-height:20px" checked> Som de confirmação</label><p id="scanSummary" role="status">0 registros nesta sessão do painel.</p><div id="reader"></div></section><section id="rosterSection"><h2>Estudantes</h2><button id="rosterExport" class="alt" onclick="exportCSV()">Exportar CSV</button><div id="roster"></div></section>';uiApply(['scanSound']);drawPanelChoices();refresh()}
 function drawPanelChoices(){const f=panelFilters,rows=EduQRActivityFilters.rows(schoolActivities(),f);$('panelChoices').innerHTML=filterMarkup('panel',f)+'<label for="panelActivity">Atividade</label><select required id="panelActivity" '+(!rows.length?'disabled':'')+'><option value="">'+(f.turma&&f.subject&&f.period&&!rows.length?'Nenhuma atividade encontrada':'Selecione a atividade')+'</option>'+rows.map(a=>'<option value="'+esc(a.id)+'" '+(a.id===selected?'selected':'')+'>'+esc(a.titulo+' · '+(a.data||''))+'</option>').join('')+'</select>';$('panelTurma').onchange=e=>changePanelFilters({...f,turma:e.target.value,subject:''});$('panelSubject').onchange=e=>changePanelFilters({...f,subject:e.target.value});$('panelPeriod').onchange=e=>changePanelFilters({...f,period:e.target.value});$('panelActivity').onchange=e=>changeActivity(e.target.value)}
