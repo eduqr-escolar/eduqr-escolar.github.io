@@ -5,6 +5,10 @@
 .siage-live-stat{display:grid;gap:5px;padding:12px 14px;border:1px solid #dbe4ef;border-radius:10px;background:#f5f8fc}
 .siage-live-stat small{color:#536982;font-size:.8rem}.siage-live-stat strong{font-size:1.42rem;font-weight:700;color:#173650}
 .siage-live-results{scroll-margin-top:220px;margin-top:14px}
+.siage-batch-drafts{margin:16px 0;padding:14px;border:1px solid #dbe4ef;border-radius:12px;background:#f5f8fc}
+.siage-batch-drafts fieldset{min-width:0;margin:14px 0;padding:12px;border:1px solid #cad7e6;border-radius:10px;background:#fff}
+.siage-batch-drafts legend{max-width:100%;padding:0 6px;font-weight:600;color:#173b58;white-space:normal}
+.siage-batch-drafts fieldset:disabled{opacity:.75}
 .siage-live-result{padding:12px 14px;border:1px solid #dce5ef;border-radius:9px;background:#fff;margin:8px 0}
 .siage-live-result p{margin:6px 0}.siage-live-result small{display:block;color:#64748b;margin:6px 0}
 .siage-excluded-list{border:1px solid #dbe4ef;background:#f5f8fc;border-radius:9px;padding:12px;margin:12px 0}
@@ -32,7 +36,7 @@
   <button class="alt" onclick="logout()">Sair</button>
   <button id="manageTeachers" class="alt" hidden onclick="location.href='./cadastro-professor.html'">Gerenciar professores</button>
   <small id="appUpdateStatus" role="status" style="display:block;color:inherit"></small>
-</div></section><nav id="nav"></nav><div id="msg" role="status" hidden></div><div id="view"></div></main><script src="./school-calendar.js"></script><script src="./school.js?v=83"></script><script src="./classes.js?v=83"></script><script src="./nav-icons.js"></script><script src="./activity-filters.js"></script><script src="./lessons.js"></script><script src="./lessons-view.js?v=83"></script><script src="./pedagogical-summary.js?v=83"></script><script>
+</div></section><nav id="nav"></nav><div id="msg" role="status" hidden></div><div id="view"></div></main><script src="./school-calendar.js"></script><script src="./school.js?v=83"></script><script src="./classes.js?v=83"></script><script src="./nav-icons.js"></script><script src="./activity-filters.js"></script><script src="./lessons.js"></script><script src="./lessons-view.js?v=83"></script><script src="./pedagogical-summary.js?v=83"></script><script src="./siage-drafts.js"></script><script>
 const KEY='eduqr-v1';let activeKey=KEY,db={students:[],activities:[],records:{}},page='Painel',selected='',scanner=null,filterTurma='',filterBim='',filterSubject='',panelFilters={};const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),uid=()=>crypto.randomUUID(),turmas=[],opts=(xs,v)=>xs.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join(''),today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const chooseOpts=(xs,v='')=>'<option value="" '+(!xs.includes(v)?'selected':'')+'>Selecione</option>'+opts(xs,v);
 const validBim=v=>['1','2','3','4'].includes(v);
@@ -321,11 +325,30 @@ const EduQRSiageLive=(()=>{
     }
     const results=tag('section',undefined,'siage-live-results');results.id='siagePendingResults';
     results.append(tag('h4','Resultado do período'));
+    const chosen=new Set(),choices=[],batchHost=tag('div');
+    const batchCurrent=()=>active()&&snapshot===s&&!expired()&&mode===key;
+    const prepare=btn('Preparar selecionadas (0)',()=>{
+      if(!batchCurrent()){message('Consulta expirada ou alterada. Confira novamente as pendências.');return;}
+      if(!globalThis.EduQRSiageDrafts){message('Atualize o app para preparar várias aulas.');return;}
+      EduQRSiageDrafts.mount({host:batchHost,rows:rows.filter(r=>chosen.has(r.ref+'|'+r.date)),classes:s.classes,year:s.year,getPlan:year=>siageLocal(year).plan,send,isCurrent:batchCurrent});
+      batchHost.scrollIntoView?.({block:'start',behavior:'smooth'});
+    },false);prepare.disabled=true;
+    const updateChoices=()=>{prepare.textContent='Preparar selecionadas ('+chosen.size+')';prepare.disabled=!chosen.size;};
+    if(kind==='lesson'&&rows.some(r=>r.lesson==='pending'&&Number(r.period)>=1&&Number(r.period)<=4)){
+      const toolbar=tag('div');toolbar.append(tag('p','Selecione até 50 aulas para revisar os conteúdos e salvar rascunhos locais no Connect.'));
+      toolbar.append(btn('Selecionar até 50 aulas',()=>{for(const {input,id} of choices){if(chosen.size>=50)break;chosen.add(id);input.checked=true;}updateChoices();}),btn('Limpar seleção',()=>{chosen.clear();choices.forEach(c=>c.input.checked=false);updateChoices();}),prepare);
+      results.append(toolbar,batchHost);
+    }
     if(!rows.length)results.append(tag('p','Nenhuma possível pendência ou situação de revisão na rotina letiva deste intervalo, considerando os horários cadastrados.'));
     if(s.truncated)results.append(tag('p','Limite de exibição atingido. Consulte um intervalo menor.'));
     for(const row of rows){
       const cls=cByRef(row.ref);if(!cls)continue;
       const box=tag('div',undefined,'siage-live-result');box.append(tag('strong',display(row.date)+' · '+cls.label),tag('p',cls.subject+(kind==='attendance'?' · '+timeName(row.time):'')+(row.period?' · '+row.period+'º período':'')+' · '+status(row[kind])));
+      if(kind==='lesson'&&row.lesson==='pending'&&Number(row.period)>=1&&Number(row.period)<=4){
+        const label=tag('label'),input=tag('input'),id=row.ref+'|'+row.date;input.type='checkbox';input.style.width='22px';input.style.minHeight='22px';
+        label.append(input,document.createTextNode(' Incluir na preparação de aulas'));box.append(label);choices.push({input,id});
+        input.onchange=()=>{if(input.checked&&chosen.size>=50){input.checked=false;message('Prepare até 50 aulas por vez.');return;}if(input.checked)chosen.add(id);else chosen.delete(id);updateChoices();};
+      }
       if(row.calendarReason&&row.calendarKind!=='regular')box.append(tag('small',row.calendarReason));
       if(row[kind]==='unknown'&&row.calendarKind==='regular')box.append(tag('small','Cobertura dos registros não confirmada. Refaça a consulta.'));
       if(row[kind]==='pending')box.append(btn(kind==='lesson'?'Preparar rascunho de aula':'Preparar conferência de frequência',()=>draft(box,row,cls,kind)));

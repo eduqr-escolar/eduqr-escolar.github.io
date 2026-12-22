@@ -7,6 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const source=html.slice(html.indexOf('let siageYearSelection='),html.indexOf('function panelView()'));
 const dom=new JSDOM('<div id="view"></div>',{url:'https://eduqr-escolar.github.io/',runScripts:'outside-only'});
 const w=dom.window,$=id=>w.document.getElementById(id),tick=()=>new Promise(r=>setTimeout(r,0));
+w.eval(fs.readFileSync(path.join(__dirname,'../siage-drafts.js'),'utf8'));
 const alerts=[];w.alert=s=>alerts.push(s);w.confirm=()=>true;
 w.eval(`let user={id:'teacher-a'};const turmas=['1ª A'];const $=id=>document.getElementById(id);const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');const EduQRSubjects={list:['Sociologia','Geografia']};function siagePlaceholder(){$('view').innerHTML='<section><h2 id="siageTitle">SIAGE</h2><div id="siageMenu"></div><div id="siageDetail"></div></section>';}`+source+'\nwindow.siageTestEval=source=>eval(source);');
 const run=s=>w.siageTestEval(s);
@@ -55,6 +56,13 @@ const backup=(year,owner='teacher-a',plan={'1:2':'Recuperado'})=>({files:[{text:
  assert.match($('siageDetail').textContent,/Conteúdo do planejamento 2026/);
  assert.match($('siageDetail').textContent,/Conteúdo de 2026/);
  assert.ok(!$('siageDetail').textContent.includes('Conteúdo original de 2027'));
+ // The live tab mounts the batch editor using the connected year's planning.
+ const batchSelect=[...$('siageDetail').querySelectorAll('button')].find(b=>b.textContent==='Selecionar até 50 aulas');batchSelect.click();
+ const prepare=[...$('siageDetail').querySelectorAll('button')].find(b=>b.textContent==='Preparar selecionadas (1)');
+ assert.ok(prepare&&!prepare.disabled);prepare.click();
+ assert.equal($('siageDetail').querySelectorAll('.siage-batch-drafts fieldset').length,1);
+ assert.match($('siageDetail').querySelector('.siage-batch-drafts').textContent,/Conteúdo do planejamento 2026/);
+ assert.ok(!$('siageDetail').querySelector('.siage-batch-drafts').textContent.includes('Conteúdo original de 2027'));
  assert.equal(w.localStorage.getItem('eduqr-siage-2027:teacher-a'),JSON.stringify({plan:seed,schedule:[]}));
- console.log('PASS: year-specific planning, legacy 2027 data, teacher isolation, unsaved edits, backup year/profile checks, delayed restore, coverage and 2026 lesson drafts.');
+ console.log('PASS: year-specific planning, legacy 2027 data, teacher isolation, unsaved edits, backup year/profile checks, delayed restore, coverage, 2026 lesson drafts and multi-lesson toolbar.');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>dom.window.close());
