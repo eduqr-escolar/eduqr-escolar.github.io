@@ -1,6 +1,6 @@
 /* Backup completo 7.0.1: notas existentes nunca são sobrescritas na recuperação. */
 let backupBusy=false;
-function settings(){$('view').innerHTML='<section><h2>Configurações</h2><button onclick="trashView()">Lixeira</button><p><small>Recuperar estudantes e atividades excluídos.</small></p><button onclick="backup()">Backup e restauração</button><p><small>Exportar atividades, estudantes, lixeira e notas; recuperar cópias.</small></p>'+schoolSettings()+'<hr><h3>Informações do sistema</h3><p><strong>'+EduQRBrand.name+'</strong><br><small>Versão '+EduQRBrand.version+'</small><br>ECIT Gertrudes Leite</p><small>Controle de atividades e notas.</small></section>'}
+function settings(){$('view').innerHTML='<section><h2>Configurações</h2><button id="manageTeachers" class="alt" hidden onclick="location.href=\'./cadastro-professor.html\'">Gerenciar professores</button><button onclick="trashView()">Lixeira</button><p><small>Recuperar estudantes e atividades excluídos.</small></p><button onclick="backup()">Backup e restauração</button><p><small>Exportar atividades, estudantes, lixeira e notas; recuperar cópias.</small></p>'+schoolSettings()+'<hr><h3>Informações do sistema</h3><p><strong>'+EduQRBrand.name+'</strong><br><small>Versão '+EduQRBrand.version+'</small><br>ECIT Gertrudes Leite</p><small>Controle de atividades e notas.</small></section>';if(typeof checkTeacherAdmin==='function')void checkTeacherAdmin(user)}
 function schoolSettings(){
  if(user?.id!==EduQRClasses.admin)return '';
  const active=EduQRSchool.get(user.id).active;
