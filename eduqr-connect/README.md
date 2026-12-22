@@ -1,3 +1,192 @@
+# EduQR Connect 0.9.7 — Conferência após fechar a confirmação
+
+A captura da extensão mostrou que a paginação foi bloqueada por uma janela após salvar; a captura seguinte do SIAGE já mostrava a lista normal. Esta atualização trata a transição sem considerar o salvamento falho imediatamente.
+
+A conferência espera enquanto houver diálogo ativo. Se o diálogo aparecer entre a leitura da tela e a tentativa de consultar outra página, apenas esse erro transitório de janela aberta é aguardado e a leitura é repetida dentro do limite de confirmação. Nenhum clique em Salvar ou na senha é repetido.
+
+As verificações de janela agora distinguem os diálogos visíveis de estruturas que o portal mantém com hidden/aria-hidden, opacidade zero ou modal Bootstrap sem show. Janelas efetivamente abertas continuam bloqueando paginação e abertura de novo registro. A extensão não fecha automaticamente uma mensagem desconhecida.
+
+Depois de observar a data registrada, o lote avança para a próxima aula. As datas já registradas são ignoradas. Atualize na mesma pasta, recarregue e reabra a extensão com a lista da turma aberta. Para repetir o bloco 01/12 e 08/12, confira primeiro se 01/12 já consta e 08/12 continua pendente; o primeiro será ignorado se confirmado na lista.
+
+A correção passou por testes simulados de diálogos que fecham durante a consulta, estruturas de modal invisíveis mantidas na página, duas aulas em sequência, confirmação por senha e reconhecimento de registros existentes. Falta validar a continuidade no SIAGE real.
+
+---
+
+# EduQR Connect 0.9.6 — Continuidade entre aulas do lote
+
+Mantém a execução ativa depois da primeira aula, aguardando a atualização da lista do SIAGE antes de avançar. Uma primeira leitura sem a nova data não encerra mais a confirmação: a extensão continua conferindo até observar o registro, sem repetir o salvamento nem a senha daquela aula.
+
+O próximo registro aguarda a lista e os controles ficarem disponíveis. Se o portal já mantiver aberta a janela reconhecida de mês e dia, a extensão usa essa janela para escolher a próxima data, sem tentar abrir outra. A senha permanece na memória durante todo o lote e cada aula recebe sua própria confirmação. O andamento mostra quantas datas ainda restam; o botão Registrar aulas permanece desabilitado enquanto o lote está ativo.
+
+Se o registro não aparecer dentro da espera ou o portal mudar de conta/turma, a execução para e conserva a data sem confirmação. Não há reenvio automático. O botão Interromper permanece disponível.
+
+Validação: cenário simulado com lista que inicialmente retorna sem o registro recém-salvo, controle de nova aula temporariamente indisponível e duas datas concluídas em uma única chamada do botão da extensão. A continuidade no SIAGE real ainda deve ser validada. As datas 02/12 e 09/12 já concluídas no teste anterior serão reconhecidas como existentes; use outras datas realmente pendentes para testar novos lançamentos.
+
+Atualize na mesma pasta, recarregue e reabra a extensão. Cole todas as datas pendentes em um único bloco, confira e clique uma vez em Registrar aulas. Aguarde com as duas abas abertas.
+
+---
+
+# EduQR Connect 0.9.5 — Confirmação individual de senha
+
+Reconhece a confirmação personalizada mostrada no SIAGE: **Atenção! Faz-se necessária a confirmação da sua senha para concluir o lançamento do registro!**, campo **Digite a senha** e botão **Confirmar**. A versão anterior dependia de um container com papel de diálogo ou de formulário; esta também identifica o cartão pelo contexto específico da mensagem.
+
+A senha é preenchida somente no formulário novo da turma, com conta e ano conferidos e um único campo identificado. Os eventos de edição são disparados e a extensão aguarda o botão Confirmar ficar habilitado antes do clique. Não preenche login nem repete a confirmação automaticamente quando o portal não confirma o resultado. A confirmação só é considerada concluída após releitura da data na lista.
+
+Para uma tentativa anterior sem confirmação, após consultar a lista completa e não encontrar a data, a tela solicita autorização explícita para tentar de novo. Feche o formulário e qualquer janela de senha pendente e confira a ausência do registro antes de autorizar. Depois da autorização, a lista é consultada novamente antes da liberação. Não há reenvio automático de tentativa incerta.
+
+Atualize na mesma pasta e recarregue. Feche a confirmação aberta, retorne à lista de aulas e reabra a tela da extensão. Confira se a data continua sem registro antes de repetir. A opção de salvar senha localmente continua disponível.
+
+Testes simulados cobrem o cartão de senha sem role dialog, o botão inicialmente desabilitado que habilita após digitar, a preservação do sigilo, dois registros completos e a recusa/autorização explícita de repetição. A confirmação no SIAGE real ainda precisa de validação.
+
+---
+
+# EduQR Connect 0.9.4 — Metodologia e senha opcional
+
+## Correção da metodologia
+
+O HTML de referência do SIAGE mostra que as metodologias escolhidas ficam em **app-list-box[name="metodologiaData"]**, numa linha separada do autocomplete. As versões anteriores procuravam somente dentro do campo de busca. Esta atualização confere a lista efetivamente selecionada, incluindo os itens com botão de remover, e aguarda sua atualização antes de prosseguir. A mesma verificação é usada antes de Salvar. Uma opção apenas visível no menu não é considerada selecionada.
+
+Os passos seguintes continuam sendo Salvar, preencher a senha na confirmação reconhecida e confirmar o registro pela listagem. A correção não presume que houve salvamento pelo preenchimento da metodologia.
+
+## Salvar senha neste Chrome
+
+A tela inclui **Salvar senha neste Chrome**, desmarcada por padrão, e **Apagar senha salva**. Com a opção marcada, ao iniciar um registro na turma/conta conferida, a extensão salva a senha criptografada no perfil local e a recupera quando a tela for aberta ou a turma atualizada. Sem a opção, a senha vale apenas para a execução.
+
+O armazenamento usa Web Crypto AES-GCM, IV aleatório por gravação e uma chave não exportável guardada no IndexedDB da origem da extensão. O ciphertext é separado pelo contexto local do professor e ano; o armazenamento é restrito a contextos confiáveis da extensão. Não usa sincronização, site EduQR, serviços externos ou os backups de planejamento. Desmarcar a opção remove a senha salva daquele contexto; o botão de apagar também limpa o campo. A senha não integra o histórico de aulas nem as mensagens de resultados.
+
+A criptografia é uma proteção de armazenamento local: o próprio perfil precisa conseguir recuperar a senha para confirmar registros automaticamente. Utilize a opção somente no seu perfil pessoal do Chrome. Remover a extensão ou limpar os dados do perfil elimina o acesso à senha salva.
+
+## Validação
+
+Testes verificam o item de metodologia em lista separada com botão de remover, a rejeição de uma opção ainda não selecionada e o fluxo completo com dois registros, senha e releitura. Os testes de credenciais usam Web Crypto real para gravação/recuperação, nova inicialização, separação por professor, chave não exportável, remoção, atualizações simultâneas e armazenamento sem senha em texto aberto.
+
+Falta validar no SIAGE real os passos de salvar e confirmar a senha após esta correção. Atualize na mesma pasta, recarregue a extensão, feche a tela antiga e volte à lista de aulas da turma antes de repetir o teste de uma data pendente.
+
+---
+
+# EduQR Connect 0.9.3 — Confirmar a data com Registrar
+
+Inclui o passo visível na captura do SIAGE: depois de selecionar o dia no calendário mensal, clicar em **Registrar** nessa janela para abrir o formulário da aula.
+
+A automação aguarda o botão ficar disponível, confere o mês e o dia, rejeita seleção divergente ou controles ambíguos, e clica somente no Registrar da janela reconhecida da turma. Esse botão abre o formulário; o salvamento oficial ocorre depois do preenchimento, com a confirmação por senha já implementada. A variante que abre diretamente o formulário ao clicar no dia continua aceita.
+
+Testes simulados incluem seleção do dia, habilitação do Registrar, dois cliques de abertura de formulário em sequência, preenchimento, confirmação por senha e releitura sem duplicidade. A próxima validação no portal real deve começar com uma única aula pendente.
+
+Atualize na mesma pasta e recarregue a extensão. Feche a tela antiga da extensão e a janela de calendário que ficou aberta no SIAGE antes de repetir.
+
+---
+
+# EduQR Connect 0.9.2 — Seletor personalizado de mês
+
+Corrige o bloqueio "O seletor de mês não foi identificado" quando a janela usa um componente personalizado em vez de select nativo.
+
+Se o título do calendário já indica o mês planejado de forma inequívoca, a extensão usa o dia sem abrir o seletor. Quando precisa mudar o mês, aceita select nativo ou um único componente de seleção reconhecido (app-autocomplete, p-dropdown, combobox), escolhe a opção pelo nome e aguarda o título do calendário confirmar a mudança. Não presume o mês por índice nem clica no dia enquanto o calendário estiver em outro mês.
+
+Testes simulados cobrem mudança de mês em componente personalizado, mês já exibido sem tocar no seletor, controles ambíguos e o ciclo de dois registros com senha e confirmação na lista. A estrutura efetiva do seletor do professor ainda precisa ser confirmada no SIAGE real.
+
+Atualize na mesma pasta e recarregue a extensão. Feche a tela antiga da extensão e a janela de seleção de data que ficou aberta no SIAGE; deixe a lista de aulas da turma aberta e repita o teste de uma única data pendente.
+
+---
+
+# EduQR Connect 0.9.1 — Calendário antes do formulário
+
+Corrige a espera pelo formulário quando o SIAGE abre a janela **Selecione um mês e uma data para o registro de aula**. O scanner reconhece essa etapa sobre a listagem; a automação escolhe o mês pelo nome, aguarda a exibição desse mês e clica no dia planejado. Datas marcadas como registradas ou indisponíveis são bloqueadas. Conta, ano e turma continuam sendo conferidos.
+
+Depois da seleção, a automação aguarda o formulário e confere a data já preenchida pelo portal, aceitando o campo desabilitado quando seu valor corresponde exatamente à data planejada. A abertura direta do formulário, disponível nos testes anteriores, continua compatível.
+
+A correção foi validada em simulação com a janela intermediária, mudança de mês, duas aulas, confirmação por senha e releitura dos registros. A seleção no SIAGE real ainda deve ser validada. A captura do professor confirmou a janela e a data 16 em branco; não comprovou nenhum salvamento nessa tentativa.
+
+Para repetir: atualize na mesma pasta, recarregue a extensão, feche a tela antiga da extensão e feche o calendário mensal aberto no SIAGE. Deixe a lista da turma aberta e inicie novamente com uma única data pendente. A extensão abrirá o calendário e escolherá o dia.
+
+---
+
+# EduQR Connect 0.9.0 — Registro simples por turma
+
+## Fluxo principal
+
+1. No SIAGE, abra a turma e a aba **Registro de Aula**, na listagem sem filtros.
+2. Abra a extensão e clique em **Registrar aulas**. A tela identifica a turma aberta automaticamente.
+3. Cole **Data e Conteúdo**, com ou sem cabeçalho, ou a faixa DATA até OBSERVAÇÕES da planilha anterior. Clique em **Conferir aulas**.
+4. Informe a senha individual do professor no campo da extensão e clique em **Registrar aulas**. Esse clique autoriza o registro das datas coladas, com os conteúdos exibidos.
+5. Aguarde com as duas abas abertas, sem navegar no SIAGE. A extensão consulta o calendário e a lista apenas da turma aberta, ignora datas existentes, abre o formulário, seleciona data e período, preenche os campos, salva e trata a confirmação por senha.
+6. Veja o resultado por data. Para a próxima turma, abra-a no portal e clique em **Atualizar turma**. Ao mudar de turma, as linhas da tela são limpas para evitar reutilização acidental dos conteúdos.
+
+O modelo de interação segue o fluxo solicitado pelo professor: turma aberta, colagem, senha e registro. A implementação é própria; não contém código de outra extensão.
+
+## Simplificações
+
+- Sem consulta geral, seleção manual de turma, associação de planilha, intervalo de datas ou escolha de aba no fluxo principal.
+- Com duas colunas, os padrões são Aula, Avulso, Aula dialogada e observações vazias. O período vem do calendário oficial da turma. O formato anterior da planilha continua aceito.
+- A lista inteira é consultada uma vez no começo. Após cada salvamento, a extensão procura a data no resultado visível; só percorre as páginas novamente se necessário. As datas confirmadas atualizam o conjunto local da execução.
+- O botão de criação aceita nomes de navegação como Registrar, Cadastrar e Novo registro, incluindo botões sem type explícito e controles dentro do formulário da listagem. Controles duplicados, de outras rotas e de linhas da tabela são rejeitados.
+- O seletor de data aceita o campo editável e o calendário PrimeNG com campo desabilitado, selecionando o mês e o dia pelos controles visíveis.
+
+## Senha e confirmação
+
+A senha fica somente na memória da execução. O campo da extensão é limpo ao iniciar; a referência em memória é apagada ao encerrar, interromper ou fechar a tela. Não é gravada em storage, planejamento, histórico, mensagens de resultado ou arquivos.
+
+A senha só é preenchida no SIAGE oficial, no formulário novo da turma, com ano e contexto conferidos, diante de um único campo de senha em uma confirmação identificada por texto de senha e um único botão de confirmar/salvar/registrar/assinar. Não preenche login. Há no máximo uma tentativa de confirmação por aula; se o portal não confirmar o registro, não repete senha nem salvamento automaticamente.
+
+Permanece o histórico local anterior ao clique em Salvar. Tentativas sem confirmação são bloqueadas até que o registro seja reconhecido no portal. A extensão não edita aulas existentes, não registra frequência nem notas. Até 100 datas distintas por execução; datas futuras, calendários ambíguos e conteúdos inválidos exigem revisão. Mantenha o SIAGE sem outras operações durante a execução.
+
+## Validação e limites
+
+Os testes simulam a interface simples completa, incluindo identificação da turma, calendário da turma, colagem em duas colunas, botão Cadastrar em formulário, dois registros com confirmação por senha individual, releitura, preservação do sigilo da senha e repetição sem duplicatas. Também verificam o calendário com campo desabilitado e as proteções de contexto/controles ambíguos.
+
+A etapa de senha e os novos controles ainda precisam ser validados no SIAGE real. As análises anteriores recuperadas confirmam o botão Salvar (btn-submit), os componentes do formulário e o modelo de interação; não continham a estrutura exata do diálogo de senha. O adaptador desta versão reconhece o diálogo pelos controles visíveis e para caso a estrutura não seja inequívoca.
+
+O fluxo anterior permanece nos arquivos para preservar compatibilidade e dados, mas o botão principal abre a tela simples. O EduQR principal permanece na versão 7.2 e a aba SIAGE do aplicativo continua em construção.
+
+---
+
+# EduQR Connect 0.8.0 — Registro sequencial de aulas
+
+## Uso
+
+1. Atualize os arquivos na mesma pasta da extensão, recarregue em chrome://extensions, feche a tela antiga de planejamento e reabra pela extensão.
+2. Consulte as turmas e aulas para atualizar o calendário e os vínculos. Importe/cole o planejamento, selecione a turma e revise os conteúdos da tabela.
+3. No SIAGE, abra a lista de registros de aula dessa turma, sem filtros. Na extensão, escolha o intervalo e marque a autorização de salvamento.
+4. Clique em **Registrar aulas pendentes desta turma**. Mantenha a página da extensão aberta e não navegue no SIAGE durante a execução.
+5. A extensão percorre todas as páginas antes de cada data, pula registros existentes, confere o calendário e os dados, abre um formulário novo pelo controle disponível no portal, seleciona data/período, preenche e salva. Após o retorno à lista, lê os registros novamente para confirmar a data antes de avançar.
+6. Confira os resultados por data. O botão **Interromper registros** impede novas aulas; um envio já iniciado ainda será conferido. O botão **Conferir registros após salvar** está visível no início da tela.
+
+## Limites
+
+- Até 100 datas distintas da turma selecionada por execução. Não há execução agendada nem em segundo plano com esta tela fechada. Uma turma por vez; o vínculo, ano e conta são conferidos durante o fluxo.
+- Não registra datas futuras, calendário sem período confirmado, conteúdo inválido, erros de leitura ou marcações que exigem revisão. Não altera aulas já existentes nem registra frequência ou notas.
+- Um marcador local é salvo antes do clique em Salvar. Falha/fechamento após esse ponto deixa a data sem confirmação. Em nova execução, uma leitura positiva reconhece o registro; se ainda não houver confirmação, o sistema interrompe sem reenviar. Confira essa data no portal e, se necessário, conclua manualmente antes de continuar.
+- Há exclusão entre duas execuções automáticas em janelas da extensão pelo Web Locks do Chrome. A consulta geral usa o mesmo bloqueio para não navegar durante os registros; mantenha o portal sem outras operações durante os registros.
+- Controles desconhecidos, data bloqueada para digitação, metodologia não identificada, sessão expirada, mudança de turma/ano e salvamento sem retorno confirmado interrompem a execução. Nunca se presume sucesso pelo clique.
+- A seleção automática da data aceita o campo de data editável e o seletor nativo de período. Se o SIAGE exigir exclusivamente um calendário de data somente leitura, essa variante precisa de mapeamento antes de automatizar.
+
+## Validação
+
+Testes simulados cobrem a sequência completa de duas novas aulas com uma existente, scanner real de DOM, preenchimento, clique em Salvar, releitura, atualização da tabela, repetição sem duplicidade, revisão prévia, bloqueio entre janelas, interrupção, falhas de armazenamento e tentativas sem confirmação preservadas após reinício. A automação completa ainda não foi testada no SIAGE real. Faça a primeira validação com uma única aula realmente ministrada e pendente. O preenchimento assistido 0.7.4 já havia sido validado pelo professor; isso não valida o novo salvamento automático.
+
+O EduQR principal continua na versão 7.2. A versão 0.8.0 identifica somente a extensão.
+
+---
+
+# EduQR Connect 0.7.4 — Identificação do formulário novo
+
+Corrige a mensagem de turma incorreta quando o novo formulário não mostra o cabeçalho da turma. A identificação usa o ID da turma na rota do portal, comparado ao diário consultado. Ano, conta, turma, data e período continuam sendo conferidos.
+
+O formulário de criação também é reconhecido quando começa com Plano de Ensino e ainda não mostra o campo de conteúdo. O preenchimento seleciona Avulso, aguarda os campos e preserva texto divergente. Seletores nativos de período e metodologia passam a ser aceitos quando identificados de forma inequívoca; os seletores anteriores continuam disponíveis. O professor revisa e salva no próprio SIAGE.
+
+Atualize na mesma pasta, recarregue em chrome://extensions e feche a tela antiga de planejamento. Reabra pela extensão, consulte os registros da turma e revise a data novamente. A tentativa anterior pode exigir uma consulta nova antes de repetir. Validação feita em testes simulados; o teste no SIAGE real continua pendente.
+
+---
+
+# EduQR Connect 0.7.3 — Reconhecimento de aulas já registradas
+
+A conferência reconhece uma aula pela turma, ano e data, mesmo quando o conteúdo, modo ou quantidade na planilha são diferentes. O conteúdo oficial é preservado.
+
+Correção: uma aula encontrada em uma listagem filtrada também comprova que a data está registrada. Esse resultado bloqueia a preparação de outra aula na mesma data, sem contar como consulta completa nem comprovar ausência em outras datas. A confirmação expira em 30 minutos; uma nova consulta sem filtros substitui a evidência anterior. Conflitos no formato de data invalidam a confirmação.
+
+Atualize os arquivos na mesma pasta da extensão e clique em **Recarregar** em `chrome://extensions`. No SIAGE, faça uma nova consulta e confira a data. A versão foi validada em testes simulados; a correção ainda precisa ser conferida no portal real. O número 0.7.3 é da extensão; a aplicação EduQR mantém sua versão 7.2.
+
+---
+
 # EduQR Connect 0.7.2 — Colar dados e revisar a próxima aula
 
 ## Forma mais simples: copiar e colar

@@ -38,7 +38,7 @@
   };
   const labels=[...document.querySelectorAll('nav a,nav button,[role="menuitem"],a,button,h1,h2,h3,h4,h5,h6,label,[role="tab"]')].filter(visible).map(e=>norm(tx(e)||e.getAttribute('aria-label')));
   const has=r=>labels.some(s=>r.test(s));
-  const login=[...document.querySelectorAll('input[type="password"]')].some(visible);
+  const login=!/^\/diario\/minhas-turmas\/listagem-turmas\/turma\/[^/]+\/registro-aula(?:\/|$)/.test(location.pathname)&&[...document.querySelectorAll('input[type="password"]')].some(visible);
   const header=[...document.querySelectorAll('a')].find(e=>visible(e)&&norm(tx(e)).startsWith('ano letivo:'));
   const year=Number(tx(header).match(/\b(20\d{2})\b/)?.[1]||0)||null;
   const route=location.pathname;
@@ -46,10 +46,12 @@
   const diagnostic={login,logout:has(/^(sair|encerrar sessao|logout)$/),turmas:has(/\bturmas?\b/),aulas:has(/\baulas?\b|diario de classe/),conteudos:has(/\bconteudos?\b|objetos de conhecimento/)||[...document.querySelectorAll('textarea')].some(e=>visible(e)&&norm(e.placeholder).includes('objetos de conhecimento')),frequencia:has(/\bfrequencias?\b|\bchamada\b/),pendencias:has(/\bpendencias?\b|notificacoes pendentes|calendario escolar anual/)};
   // Derive a local-only context tag from the displayed year/enrollment header; never retain that text.
   let scope=null;if(header){let h=2166136261;for(const ch of tx(header)){h=Math.imul(h^ch.charCodeAt(0),16777619)}scope=(h>>>0).toString(16);}
+  const modalVisible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).opacity!=='0'&&!e.closest('[hidden],[aria-hidden="true"]')&&!(e.closest('.modal')&&!e.closest('.modal').classList.contains('show'));
   const output={year,scope,login,diagnostic,path:route,screen:'other',classes:[]};
+  output.blockingDialog=[...document.querySelectorAll('[role="dialog"],.modal.show')].some(modalVisible);
   if(login){output.screen='login';return output;}
   if(!year)return output;
-  const tables=[...document.querySelectorAll('table')].filter(visible);
+  const tables=[...document.querySelectorAll('table')].filter(modalVisible);
   const headers=t=>[...t.querySelectorAll('thead th, tr:first-child th')].map(e=>norm(tx(e)));
   const findTable=required=>tables.find(t=>required.every(n=>headers(t).includes(n)));
   const rows=t=>[...t.querySelectorAll('tbody tr')].map(r=>[...r.querySelectorAll(':scope > td')].map(tx));
@@ -65,7 +67,7 @@
     const count=match?Number(match[1]):null,total=match?Number(match[2]):null;
     const page=activeNumber?Number(activeNumber[1]):sr?Number(sr[1]):(total!==null&&count===total?1:null);
     // If filters are nonempty, their values are never exported and the list cannot prove absence.
-    const filters=[...document.querySelectorAll('input[placeholder="dd/mm/aaaa"],input[role="searchbox"]')].filter(visible);
+    const filters=[...document.querySelectorAll('input[placeholder="dd/mm/aaaa"],input[role="searchbox"]')].filter(modalVisible);
     const filtered=filters.some(e=>e.value.trim()!=='')||[...document.querySelectorAll('.ui-multiselect-label')].filter(visible).some(e=>!/^selecione$/i.test(tx(e)));
     return {page,total,filtered};
   }
@@ -74,6 +76,7 @@
     output.screen='classes';output.classList=metadata(list); output.classes=rows(list).filter(r=>r.length>=9).map(r=>({school:r[0],stage:r[1],label:r[2],shift:r[3],subject:r[4],structure:r[5],weekly:Number(r[8])||null}));return output;
   }
   if(detail){
+    output.routeId=detail[1];
     const heading=[...document.querySelectorAll('h4')].filter(visible).find(e=>tx(e).includes(' - ')&&!norm(tx(e)).includes('calendario'));
     const strong=[...document.querySelectorAll('strong')].filter(visible).find(e=>norm(tx(e))==='componente curricular:');
     let subject='';
@@ -162,7 +165,16 @@
       const periods=data.map(r=>({number:Number(r[0]?.match(/[1-4]/)?.[0]),start:tableDate(r[1]||'',dateOrder),end:tableDate(r[2]||'',dateOrder)})).filter(p=>p.number&&p.start&&p.end&&p.start<=p.end);
       if(Object.keys(days).length>0){output.screen='annual-calendar';output.calendar={days,periods,dateOrder,dayKinds,legendKinds:[...new Set([...colorMap.values()].filter(s=>s.size===1).flatMap(s=>[...s]))]};}
     }
-    if(output.screen==='other'&&document.querySelector('#textarea-objetosConhecimento'))output.screen='lesson-form';
+    // The portal opens this month/day dialog before navigating to the new form.
+    const pickerHeading=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(modalVisible).find(e=>norm(tx(e))==='selecione um mes e uma data para o registro de aula');
+    const picker=pickerHeading?.closest('[role="dialog"],.modal.show,.modal-content');
+    if(picker&&modalVisible(picker)){
+      output.screen='lesson-date-picker';
+      const months=[...picker.querySelectorAll('select')].filter(visible);
+      output.lessonPicker={month:months.length===1?norm(months[0].selectedOptions[0]?.textContent):null,
+        days:[...picker.querySelectorAll('.calendario-dia,button,a,[role="button"]')].filter(e=>visible(e)&&/^\d{1,2}$/.test(tx(e))).map(e=>({day:Number(tx(e)),registered:!!e.closest('.registrado'),disabled:e.disabled||e.getAttribute('aria-disabled')==='true'}))};
+    }
+    if(output.screen==='other'&&(document.querySelector('#textarea-objetosConhecimento')||/\/registro-aula\/(registrar|cadastrar)\/?$/.test(route)&&[...document.querySelectorAll('input[placeholder="dd/mm/aaaa"]')].some(visible)))output.screen='lesson-form';
     if(output.screen==='other'&&document.querySelector('#mutiselect-tempo'))output.screen='attendance-form';
     if(output.screen==='other')output.screen='class-detail';
   }

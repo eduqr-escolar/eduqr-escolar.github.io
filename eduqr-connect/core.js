@@ -22,10 +22,10 @@
   function normalizeList(ws,kind,scan){
     if(!scan)return null;ws.dateOrders||={};
     if(scan.dateOrder==='conflict'){
-      delete ws.dateOrders[kind];for(const c of Object.values(ws.classes))delete c[kind];return null;
+      delete ws.dateOrders[kind];for(const c of Object.values(ws.classes)){delete c[kind];if(kind==='lessons')delete c.lessonsObserved};return null;
     }
     if(['DMY','MDY'].includes(scan.dateOrder)){
-      if(ws.dateOrders[kind]&&ws.dateOrders[kind]!==scan.dateOrder)for(const c of Object.values(ws.classes))delete c[kind];
+      if(ws.dateOrders[kind]&&ws.dateOrders[kind]!==scan.dateOrder)for(const c of Object.values(ws.classes)){delete c[kind];if(kind==='lessons')delete c.lessonsObserved};
       ws.dateOrders[kind]=scan.dateOrder;
     }
     const order=scan.dateOrder||ws.dateOrders[kind];
@@ -86,9 +86,19 @@
       const c=ws.classes[classId];c.scanAt=now;
       for(const [kind,list] of [['lessons',scan.lessonList],['attendance',scan.attendanceList]]){
         if(!list)continue;
-        if(options.freshCoverage)delete c[kind];
+        if(options.freshCoverage){delete c[kind];if(kind==='lessons')delete c.lessonsObserved;}
         const normalized=normalizeList(ws,kind,list);
         if(!normalized){delete c[kind];continue;}
+        // A filtered list proves presence, never absence or complete pagination.
+        // Retain dates only: knowledge content is irrelevant to duplicate detection.
+        if(kind==='lessons'){
+          if(!normalized.filtered)delete c.lessonsObserved;
+          else {
+            const observed=Object.fromEntries(Object.entries(c.lessonsObserved||{}).filter(([,at])=>now-at>=0&&now-at<TTL));
+            for(const r of normalized.rows)if(validISO(r.date))observed[r.date]=now;
+            c.lessonsObserved=Object.fromEntries(Object.entries(observed).slice(-10000));
+          }
+        }
         const previous=c[kind];
         // Re-interpret earlier ambiguous dates only after direct evidence established the same table's order.
         if(previous&&ws.dateOrders[kind]){
@@ -125,6 +135,13 @@
     if(!periods)return {type:'unknown',reason:'Os quatro períodos letivos não estão confirmados',period:null};
     return {type:'regular',reason:'Dia letivo no período consultado',period};
   }
+  function lessonRegistered(c,date,now=Date.now()){
+    if(!validISO(date))return false;
+    const lessons=ledgerInfo(c?.lessons,now),at=c?.lessonsObserved?.[date];
+    return freshCalendar(c,now)?.days?.[date]==='registered'||
+      (Number.isFinite(c?.lessons?.startedAt)&&now-c.lessons.startedAt>=0&&!lessons.stale&&lessons.rows.some(r=>r.date===date))||
+      (Number.isFinite(at)&&now-at>=0&&now-at<TTL);
+  }
   function evaluate(ws,schedules,from,to,now=Date.now(),localToday=today()){
     const rows=[];if(!ws?.year||!validISO(from)||!validISO(to)||from>to)return rows;
     for(const date of dateRange(from,to)){
@@ -132,8 +149,8 @@
       for(const s of schedules.filter(x=>x.year===ws.year&&(x.scope??null)===(ws.scope??null)&&x.weekday===weekday(date))){
         const c=ws.classes[s.classId];if(!c)continue;
         const lessons=ledgerInfo(c.lessons,now),att=ledgerInfo(c.attendance,now);
-        const cal=freshCalendar(c,now)?.days?.[date],day=calendarDay(c,date,ws.year,now);
-        const lessonFound=cal==='registered'||(!lessons.stale&&lessons.rows.some(r=>r.date===date));
+        const day=calendarDay(c,date,ws.year,now);
+        const lessonFound=lessonRegistered(c,date,now);
         const attFound=!att.stale&&att.rows.some(r=>r.date===date&&validTimes(r)&&(Array.isArray(r.times)?r.times.includes(s.time):r.time===s.time));
         const excluded=day.type==='excluded'&&!lessonFound&&!attFound;
         const unresolved=day.type==='special'||day.type==='excluded'?'calendar-review':'unknown';
@@ -156,5 +173,5 @@
   function summarize(ws,schedules,from,to,now=Date.now()){
     return {classes:Object.keys(ws?.classes||{}).length,...summarizeRows(evaluate(ws,schedules,from,to,now))};
   }
-  return {norm,validISO,iso,display,today,dateRange,weekday,tempo,timeLabel,classKey,fresh,merge,ledgerInfo,evaluate,summarize,summarizeRows,verifiedPeriods,calendarDay,isExcluded,needsReview,periodFor,parseTableDate,statusLabel,TTL};
+  return {norm,validISO,iso,display,today,dateRange,weekday,tempo,timeLabel,classKey,fresh,merge,ledgerInfo,lessonRegistered,evaluate,summarize,summarizeRows,verifiedPeriods,calendarDay,isExcluded,needsReview,periodFor,parseTableDate,statusLabel,TTL};
 });

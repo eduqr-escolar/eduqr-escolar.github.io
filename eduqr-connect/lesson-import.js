@@ -110,7 +110,7 @@
   const c=ws?.classes?.[classId];
   if(!c||!ws.scope||row.date?.slice(0,4)!==String(ws.year))return {code:'review',label:'Confira turma e ano letivo'};
   const ledger=C.ledgerInfo(c.lessons,now),cal=C.calendarDay(c,row.date,ws.year,now);
-  if(!ledger.stale&&ledger.rows.some(r=>r.date===row.date)||c.calendar?.checkedAt&&now-c.calendar.checkedAt>=0&&now-c.calendar.checkedAt<C.TTL&&c.calendar.days[row.date]==='registered')return {code:'registered',label:'Já registrada no SIAGE'};
+  if(C.lessonRegistered(c,row.date,now))return {code:'registered',label:'Já registrada no SIAGE'};
   const errors=(row.errors||[]).filter(e=>e!=='AULAS deve indicar a quantidade de aulas, de 1 a 9');
   if(errors.length)return {code:'review',label:errors.join(' · ')};
   if(row.sheetRegistered)return {code:'review',label:'Marcada como registrada na planilha; conferir no SIAGE'};

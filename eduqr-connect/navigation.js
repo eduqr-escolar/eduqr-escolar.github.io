@@ -5,6 +5,7 @@ function navigateSiage(r){
   const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\uE000-\uF8FF]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
   const tx=e=>(e?.innerText||e?.textContent||'').replace(/\s+/g,' ').trim();
   const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+  const modalVisible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).opacity!=='0'&&!e.closest('[hidden],[aria-hidden="true"]')&&!(e.closest('.modal')&&!e.closest('.modal').classList.contains('show'));
   const base='/diario/minhas-turmas/listagem-turmas';
   if(location.origin!=='https://professor.see.pb.gov.br'||location.pathname!==r.path)return fail('A tela do SIAGE mudou.');
   const header=[...document.querySelectorAll('a')].find(e=>visible(e)&&norm(tx(e)).startsWith('ano letivo:'));
@@ -12,7 +13,7 @@ function navigateSiage(r){
   const year=Number(headerText.match(/\b(20\d{2})\b/)?.[1]||0)||null;
   let scope=null;if(header){let h=2166136261;for(const ch of headerText)h=Math.imul(h^ch.charCodeAt(0),16777619);scope=(h>>>0).toString(16);}
   if(!year||year!==r.year||scope!==r.scope)return fail('O ano letivo ou a sessão mudou.');
-  const dialogs=[...document.querySelectorAll('[role="dialog"],.modal.show')].filter(visible).filter((e,_,a)=>!a.some(x=>x!==e&&x.contains(e)));
+  const dialogs=[...document.querySelectorAll('[role="dialog"],.modal.show')].filter(modalVisible).filter((e,_,a)=>!a.some(x=>x!==e&&x.contains(e)));
   function allowed(e,expectedHref){
     if(!visible(e)||e.disabled||e.closest('[aria-disabled="true"],.disabled,[disabled]'))return false;
     if(e.tagName==='BUTTON')return e.getAttribute('type')==='button'||!e.closest('form');
@@ -37,7 +38,7 @@ function navigateSiage(r){
   if(r.action==='open-class'){
     if(location.pathname!==base||!r.target)return fail('A listagem de turmas não está aberta.');
     // Only the exact displayed row is eligible, never an ordinal or guessed route.
-    if([...document.querySelectorAll('input[placeholder="dd/mm/aaaa"],input[role="searchbox"]')].filter(visible).some(e=>e.value.trim()!=='')||
+    if([...document.querySelectorAll('input[placeholder="dd/mm/aaaa"],input[role="searchbox"]')].filter(modalVisible).some(e=>e.value.trim()!=='')||
       [...document.querySelectorAll('.ui-multiselect-label')].filter(visible).some(e=>!/^selecione$/i.test(tx(e))))return fail('Os filtros estão ativos.');
     const table=[...document.querySelectorAll('table')].filter(visible).find(t=>['escola','etapa','turma','turno','componente curricular','carga horaria'].every(h=>[...t.querySelectorAll('th')].some(x=>norm(tx(x))===h)));
     if(!table)return fail('A tabela de turmas não foi reconhecida.');

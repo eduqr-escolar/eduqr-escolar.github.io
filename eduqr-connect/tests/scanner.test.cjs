@@ -33,6 +33,9 @@ const headers=['MÊS/DIAS',...Array.from({length:31},(_,i)=>String(i+1).padStart
 const cells=Array.from({length:31},(_,i)=>'<div class="presenca'+(i===15?' presente':'')+'" style="background-color:'+(i===16?'rgb(248, 203, 173)':'rgb(255, 255, 255)')+';width:12px;height:12px"></div>');
 result=await visit(base+'/turma/test-id/registro-aula',head+classHeading+'<div role="dialog">'+table(headers,[['Dezembro',...cells,'1']])+table(['PERÍODO','INÍCIO DO PERÍODO','FIM DO PERÍODO','DIAS LETIVOS'],[['1º Período','10/02/2026','23/04/2026','45'],['2º Período','24/04/2026','23/07/2026','53'],['3º Período','24/07/2026','05/10/2026','51'],['4º Período','06/10/2026','18/12/2026','49']])+'</div>');
 assert.equal(result.screen,'annual-calendar');assert.equal(result.calendar.dateOrder,'DMY');assert.equal(result.calendar.periods.length,4);assert.equal(result.calendar.periods[3].start,'2026-10-06');assert.equal(result.calendar.periods[3].end,'2026-12-18');assert.equal(result.calendar.days['2026-12-16'],'registered');assert.equal(result.calendar.days['2026-12-17'],'special');assert.equal(result.calendar.days['2026-12-15'],'regular');
+// The new form has no class heading and can initially show Plano de Ensino.
+result=await visit(base+'/turma/test-id/registro-aula/registrar',head+'<input placeholder="dd/mm/aaaa" value="16/12/2026"><select><option>4º Período</option></select>');
+assert.equal(result.screen,'lesson-form');assert.equal(result.routeId,'test-id');assert.equal(result.context,undefined);
 // No attendance roster parsing, even if a form happens to be open.
 result=await visit(base+'/turma/test-id/frequencia/cadastrar',head+'<h4>Informações Sobre a Aula</h4><div id="mutiselect-tempo"></div>'+table(['NOME','2º TEMPO'],[['ESTUDANTE-FICTICIO-NAO-EXPORTAR','<input type="checkbox" checked>']]));
 assert.ok(!JSON.stringify(result).includes('ESTUDANTE-FICTICIO'));

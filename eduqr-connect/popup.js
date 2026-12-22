@@ -335,4 +335,4 @@ $('prefill').onclick=async()=>{
 $('copy').onclick=async()=>{if(!lastDraft)return;try{await navigator.clipboard.writeText(lastDraft);alert('Rascunho copiado. Revise antes de registrar.','success');}catch{alert('Não foi possível copiar. Selecione e copie o texto do rascunho.','error');}};
 init().catch(()=>alert('Não foi possível carregar o armazenamento local.','error'));
 
-$('openPlanner').onclick=async()=>{const tab=await activeSIAGE();if(!tab){alert('Abra o SIAGE e clique novamente no ícone da extensão.','error');document.querySelector('details').open=true;return;}await chrome.tabs.create({url:chrome.runtime.getURL('planner.html')+'?siageTab='+tab.id});};
+$('openPlanner').onclick=async()=>{const tab=await activeSIAGE();if(!tab){alert('Abra o SIAGE e clique novamente no ícone da extensão.','error');document.querySelector('details').open=true;return;}await chrome.tabs.create({url:chrome.runtime.getURL('simple.html')+'?siageTab='+tab.id});};

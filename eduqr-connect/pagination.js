@@ -12,14 +12,15 @@ function paginateSiage(request) {
   let scope=null;if(header){let h=2166136261;for(const ch of headerText){h=Math.imul(h^ch.charCodeAt(0),16777619)}scope=(h>>>0).toString(16);}
   if(year!==request.year||scope!==request.scope)return fail('O ano letivo ou a sessão do professor mudou.');
   if(!Number.isInteger(request.from)||!Number.isInteger(request.to)||request.to<1||Math.abs(request.to-request.from)!==1)return fail('Destino de paginação inválido.');
+  const modalVisible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).opacity!=='0'&&!e.closest('[hidden],[aria-hidden="true"]')&&!(e.closest('.modal')&&!e.closest('.modal').classList.contains('show'));
   const base='/diario/minhas-turmas/listagem-turmas';
   if(request.screen==='classes'&&request.path!==base)return fail('Listagem de turmas não reconhecida.');
   if(request.screen==='lesson-list'&&!request.path.endsWith('/registro-aula'))return fail('Listagem de aulas não reconhecida.');
   if(request.screen==='attendance-list'&&!request.path.endsWith('/frequencia'))return fail('Listagem de frequência não reconhecida.');
   if(!['classes','lesson-list','attendance-list'].includes(request.screen))return fail('A paginação automática só funciona nas três listagens.');
-  if([...document.querySelectorAll('[role="dialog"],.modal.show')].some(visible))return fail('Feche o calendário ou qualquer janela aberta antes de consultar as páginas.');
+  if([...document.querySelectorAll('[role="dialog"],.modal.show')].some(modalVisible))return fail('Feche o calendário ou qualquer janela aberta antes de consultar as páginas.');
   // Reject active filters; the actual values are never returned.
-  if([...document.querySelectorAll('input[placeholder="dd/mm/aaaa"],input[role="searchbox"]')].filter(visible).some(e=>e.value.trim()!=='')||
+  if([...document.querySelectorAll('input[placeholder="dd/mm/aaaa"],input[role="searchbox"]')].filter(modalVisible).some(e=>e.value.trim()!=='')||
      [...document.querySelectorAll('.ui-multiselect-label')].filter(visible).some(e=>!/^selecione$/i.test(tx(e))))return fail('Os filtros estão ativos. Limpe-os antes da consulta.');
   const navs=[...document.querySelectorAll('nav,[role="navigation"],ul.ngx-pagination')].filter(e=>visible(e)&&/pagination/i.test(e.getAttribute('aria-label')||''));
   // Exclude nested copies of the same control, but reject separate ambiguous paginators.

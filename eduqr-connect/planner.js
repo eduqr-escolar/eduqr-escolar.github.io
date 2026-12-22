@@ -1,13 +1,14 @@
 'use strict';
 const C=EduQRCore,I=EduQRLessonImport,R=EduQRSheetLink,$=id=>document.getElementById(id);
 const sourceTab=Number(new URL(location.href).searchParams.get('siageTab'));
+let autoRunning=false,autoCancelled=false;
 let ws=null,documents=[],sheets=[],selected=null,busy=false,running=false,timer=null,pendingSource=null;
 const note=text=>$('notice').textContent=text;
 const inScope=d=>d.year===ws?.year&&d.scope===ws?.scope;
 const documentFor=()=>documents.find(d=>inScope(d)&&d.classId===$('class').value);
 const currentSheet=()=>/^\d+$/.test($('sheet').value)?sheets[Number($('sheet').value)]:null;
 const button=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.type='button';b.onclick=fn;return b;};
-function lock(value){busy=value;for(const id of ['consult','read','pages','file','class','sheet','associate','fill','copy','export','sheetLink','importLink','refreshLink','pasteText','pasteClipboard','previewPaste','next'])$(id).disabled=value||id==='associate'&&!currentSheet()||id==='sheet'&&!sheets.length||id==='refreshLink'&&documentFor()?.source?.kind!=='google'||id==='next'&&!documentFor()?.rows.some(r=>I.assess(r,ws,$('class').value).code==='ready');$('stop').disabled=!running;}
+function lock(value){busy=value;for(const id of ['consult','read','pages','file','class','sheet','associate','fill','copy','export','sheetLink','importLink','refreshLink','pasteText','pasteClipboard','previewPaste','next','afterSave','autoStart','autoFrom','autoTo','autoConsent'])$(id).disabled=value||id==='associate'&&!currentSheet()||id==='sheet'&&!sheets.length||id==='refreshLink'&&documentFor()?.source?.kind!=='google'||id==='next'&&!documentFor()?.rows.some(r=>I.assess(r,ws,$('class').value).code==='ready');$('stop').disabled=!running;$('autoStop').disabled=!autoRunning;}
 async function load(){({eduqrWorkspace:ws}=await chrome.storage.session.get('eduqrWorkspace'));const {eduqrLessonImports:saved=[]}=await chrome.storage.local.get('eduqrLessonImports');documents=Array.isArray(saved)?saved:[];}
 function classes(){
  const old=$('class').value;$('class').replaceChildren();
@@ -118,7 +119,7 @@ $('associate').onclick=async()=>{
   documents=[...previous.filter(d=>!(d.year===doc.year&&d.scope===doc.scope&&d.classId===classId)),doc];await persist();pendingSource=null;render();note('Dados salvos nesta turma. Quantidade e tempos são informativos; confira as linhas sinalizadas antes do preenchimento.');
  }catch(e){note(e.message);}finally{lock(false);}
 };
-$('class').onchange=render;$('sheet').onchange=()=>{selected=null;$('review').hidden=true;incoming();lock(busy);};
+$('class').onchange=()=>{render();$('autoConsent').checked=false;};$('sheet').onchange=()=>{selected=null;$('review').hidden=true;incoming();lock(busy);};
 $('read').onclick=async()=>{if(busy)return;lock(true);try{const s=await readTab();await load();await consume(s);classes();render();note('Página atual consultada. Abra o calendário anual para conferir os períodos ou consulte todas as páginas de aulas.');}catch(e){note(e.message);}finally{lock(false);}};
 $('pages').onclick=async()=>{
  if(busy)return;lock(true);try{
@@ -129,6 +130,7 @@ $('pages').onclick=async()=>{
  }catch(e){note(e.message);}finally{lock(false);}
 };
 async function poll(){
+ if(autoRunning)return;
  clearTimeout(timer);try{
   const r=await chrome.runtime.sendMessage({type:'EDUQR_GENERAL_STATUS'}),job=r?.job;
   if(job){running=job.status==='running';$('progress').textContent=(job.visited||0)+'/'+(job.classTotal??'—')+' turmas · '+job.message;}
@@ -148,7 +150,7 @@ $('fill').onclick=async()=>{
   if(stored?.id!==doc.id)throw Error('O planejamento foi alterado. Abra a data novamente.');
   const current=stored.rows.find(r=>r.line===row.line&&r.date===row.date),state=current&&I.assess(current,ws,doc.classId);
   if(state?.code!=='ready')throw Error(state?.label||'Confira novamente o planejamento.');
-  const c=ws.classes[doc.classId];if(c.routeId!==scan.context?.id)throw Error('O formulário aberto pertence a outra turma.');
+  const c=ws.classes[doc.classId];if(c.routeId!==(scan.routeId||scan.context?.id))throw Error('O formulário aberto pertence a outra turma.');
   current.preparedAt=Date.now();stored.preparedByDate={...stored.preparedByDate,[current.date]:current.preparedAt};await persist();
   const payload={year:ws.year,routeId:c.routeId,displayDate:C.display(current.date),periodLabel:state.period+'º Período',mode:current.mode,content:current.content,method:current.method,observations:current.observations};
   const [r]=await chrome.scripting.executeScript({target:{tabId:sourceTab},func:prepareLessonDraft,args:[payload]});
@@ -159,3 +161,82 @@ $('copy').onclick=async()=>{if(!selected)return;try{await navigator.clipboard.wr
 $('export').onclick=async()=>{try{const {eduqrLessonImports:all=[]}=await chrome.storage.local.get('eduqrLessonImports');const scoped=(Array.isArray(all)?all:[]).filter(inScope);if(!scoped.length)throw Error('Nenhum planejamento importado para esta conta e ano.');const blob=new Blob([JSON.stringify({format:'eduqr-lesson-imports',version:1,year:ws.year,documents:scoped},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EduQR-planejamentos-'+ws.year+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);note('Backup preparado. Os dados locais foram preservados.');}catch(e){note(e.message);}};
 window.addEventListener('pagehide',()=>clearTimeout(timer));
 (async()=>{lock(true);await load();classes();render();note('Copie as linhas da planilha, clique em Colar dados e selecione a turma. A frequência será feita manualmente no SIAGE.');await poll();})().catch(e=>note('Não foi possível carregar: '+e.message));
+
+$('afterSave').onclick=()=>{if(!busy)return $('pages').onclick();};
+$('autoStop').onclick=()=>{autoCancelled=true;$('autoProgress').textContent='Interrupção solicitada. Um salvamento já enviado ainda será conferido.';};
+$('autoStart').onclick=async()=>{
+ if(busy)return;
+ if(!$('autoConsent').checked){note('Revise os conteúdos e marque a autorização para salvar as aulas desta turma.');return;}
+ if(!navigator.locks){note('Este navegador não oferece o controle necessário para evitar duas automações simultâneas.');return;}
+ await navigator.locks.request('eduqr-siage-lesson-writes',{ifAvailable:true},async lease=>{
+  if(!lease){note('Há outra janela registrando aulas. Aguarde sua conclusão.');return;}
+  autoRunning=true;autoCancelled=false;lock(true);clearTimeout(timer);
+  try{
+   await load();const doc=documentFor(),c=ws?.classes?.[doc?.classId];
+   if(!doc||!c?.routeId)throw Error('Escolha uma turma com planejamento e diário consultado.');
+   const from=$('autoFrom').value,to=$('autoTo').value;
+   if(!C.validISO(from)||!C.validISO(to)||from>to)throw Error('Escolha um intervalo válido para os registros.');
+   const planned=JSON.parse(JSON.stringify(doc.rows.filter(r=>r.date>=from&&r.date<=to)));
+   if(!planned.length)throw Error('Não há aulas planejadas nesse intervalo.');
+   const expected={year:ws.year,scope:ws.scope,routeId:c.routeId},docId=doc.id,classId=doc.classId;
+   const list='/diario/minhas-turmas/listagem-turmas/turma/'+c.routeId+'/registro-aula';
+   const allowed=p=>p===list||p===list+'/registrar'||p===list+'/cadastrar';
+   const read=async()=>{
+    const status=await chrome.runtime.sendMessage({type:'EDUQR_GENERAL_STATUS'});
+    if(status?.job?.status==='running')throw Error('Há uma consulta geral em andamento. Aguarde antes de registrar aulas.');
+    const s=await readTab();
+    if(s.year!==expected.year||s.scope!==expected.scope||(s.routeId||s.context?.id)!==expected.routeId||!allowed(s.path))throw Error('A turma, conta ou tela mudou durante a automação.');
+    return s;
+   };
+   const first=await read();if(first.screen!=='lesson-list'||first.path!==list)throw Error('Abra a lista de registros de aula da turma escolhida no SIAGE.');
+   const waitFor=async screen=>{
+    const screens=Array.isArray(screen)?screen:[screen];
+    let previous=null;
+    for(let i=0;i<60;i++){
+     const s=await read(),stamp=JSON.stringify([s.path,s.screen,s.lessonList,s.lessonPicker]);
+     if(screens.includes(s.screen)&&stamp===previous)return s;
+     previous=screens.includes(s.screen)?stamp:null;await new Promise(resolve=>setTimeout(resolve,250));
+    }
+    throw Error('O SIAGE não confirmou a mudança de tela. Confira o portal antes de repetir.');
+   };
+   const inject=async(func,args)=>{const [r]=await chrome.scripting.executeScript({target:{tabId:sourceTab},func,args:[args]});return r?.result;};
+   const refresh=async()=>{
+    const s=await read();if(s.screen!=='lesson-list')throw Error('A lista de aulas não está disponível para conferir os registros.');
+    await load();if(documentFor()?.id!==docId)throw Error('O planejamento foi alterado em outra janela.');
+    const result=await EduQRBatch.collectAllPages({read,navigate:r=>inject(paginateSiage,r),consume:(s,o)=>consume(s,{freshCoverage:o.first}),isCancelled:()=>false});
+    if(!result.ok)throw Error(result.reason);
+    if(!C.ledgerInfo(ws.classes[classId]?.lessons).complete)throw Error('A consulta não confirmou todas as datas. Não foi enviado novo registro.');
+   };
+   const payload=(row,state)=>({...expected,displayDate:C.display(row.date),periodLabel:state.period+'º Período',mode:row.mode,content:row.content,method:row.method,observations:row.observations});
+   const key=JSON.stringify([expected.year,expected.scope,expected.routeId]);
+   const {eduqrAutoJournal:all={}}=await chrome.storage.local.get('eduqrAutoJournal');const journal=all?.[key]||{};
+   const labels={preparing:'Preparando formulário',saving:'Enviando e aguardando confirmação',registered:'Registro confirmado no SIAGE',existing:'Já registrada no SIAGE',review:'Revisar',stopped:'Interrompida',uncertain:'Salvamento sem confirmação; conferir no SIAGE'};
+   const result=await EduQRAutomation.run({rows:planned,journal,cancelled:()=>autoCancelled,refresh,
+    assess:row=>I.assess(row,ws,classId),
+    async open(row,state){
+     await read();const r=await inject(automateLessonControl,{...payload(row,state),action:'open'});if(!r?.ok)throw Error(r?.reason||'Não foi possível abrir o novo registro.');
+     const opened=await waitFor(['lesson-form','lesson-date-picker']);
+     if(opened.screen==='lesson-date-picker'){
+      if(autoCancelled)throw Error('Automação interrompida pelo professor.');
+      const picked=await inject(automateLessonControl,{...payload(row,state),action:'pick-date'});if(!picked?.ok)throw Error(picked?.reason||'Não foi possível escolher a data.');
+      await waitFor('lesson-form');
+     }
+     if(autoCancelled)throw Error('Automação interrompida pelo professor.');
+     const chosen=await inject(automateLessonControl,{...payload(row,state),action:'date'});if(!chosen?.ok)throw Error(chosen?.reason||'Não foi possível selecionar a data.');
+    },
+    prepare:async(row,state)=>{await read();return inject(prepareLessonDraft,payload(row,state));},
+    save:async(row,state)=>{await read();return inject(automateLessonControl,{...payload(row,state),action:'save'});},
+    async confirm(row){await waitFor('lesson-list');await refresh();return C.lessonRegistered(ws.classes[classId],row.date);},
+    async record(date,entry){journal[date]=entry;const {eduqrAutoJournal:latest={}}=await chrome.storage.local.get('eduqrAutoJournal');await chrome.storage.local.set({eduqrAutoJournal:{...latest,[key]:journal}});},
+    async report(state){
+     $('autoResults').replaceChildren();for(const row of state.rows){const tr=document.createElement('tr');for(const value of [C.display(row.date),(labels[row.status]||row.status)+(row.reason?' · '+row.reason:'')]){const td=document.createElement('td');td.textContent=value;tr.append(td);}$('autoResults').append(tr);}
+     $('autoProgress').textContent=state.registered+' registradas · '+state.existing+' já existentes · '+state.review+' para revisão'+(state.reason?' · '+state.reason:'');
+    }
+   });
+   note((result.status==='completed'?'Execução concluída. ':'Execução interrompida. ')+(result.reason||'Confira os resultados por data.'));render();
+  }catch(e){note(e.message);$('autoProgress').textContent=e.message;}
+  finally{autoRunning=false;$('autoConsent').checked=false;lock(false);}
+ });
+};
+// Past dates only by default; the calendar and actual imported rows are still checked.
+$('autoFrom').value=C.today().slice(0,4)+'-01-01';$('autoTo').value=C.today();

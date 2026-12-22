@@ -88,7 +88,12 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
         await saveGeneral(generalState);
         const tab=await chrome.tabs.get(message.tabId);
         if(!tab?.url||new URL(tab.url).origin!=='https://professor.see.pb.gov.br'||new URL(tab.url).pathname!==generalBase)throw new Error('Abra a listagem de turmas no SIAGE.');
-        await runGeneral(message.tabId,token,message.lessonsOnly===true);
+        if(globalThis.navigator?.locks){
+          await navigator.locks.request('eduqr-siage-lesson-writes',{ifAvailable:true},async lease=>{
+            if(!lease)throw Error('Aguarde o registro automático de aulas antes de consultar turmas.');
+            await runGeneral(message.tabId,token,message.lessonsOnly===true);
+          });
+        }else await runGeneral(message.tabId,token,message.lessonsOnly===true);
       }catch(e){
         await saveGeneral({...generalState,status:'incomplete',phase:'stopped',finishedAt:Date.now(),message:'A consulta foi interrompida. Confira se a aba do SIAGE continua aberta.'}).catch(()=>{});
       }finally{generalRunner=null;}

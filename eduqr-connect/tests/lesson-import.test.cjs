@@ -34,6 +34,12 @@ try{
  c.lessons.pages[1]=[{date:row.date}];c.lessons.total=1;assert.equal(I.assess(row,ws,'c',opts).code,'registered');
  c.lessons.pages={1:[]};c.lessons.total=1;assert.equal(I.assess(row,ws,'c',opts).code,'review');c.lessons.total=0;
  assert.equal(I.assess(row,ws,'c',{...opts,now:now+C.TTL}).code,'review');
+ // Existing content, mode, type or quantity never authorize overwriting a recorded date.
+ c.lessonsObserved={[row.date]:now};
+ assert.equal(I.assess({...row,content:'Outro conteúdo',quantity:9,mode:'Avaliação'},ws,'c',opts).code,'registered');
+ assert.equal(I.assess({...row,content:'',errors:['Preencha o conteúdo (até 2.000 caracteres)']},ws,'c',opts).code,'registered');
+ assert.equal(I.assess(row,ws,'c',{...opts,now:now+C.TTL}).code,'review');
+ delete c.lessonsObserved;
  const xml='<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>DATA</t></is></c><c r="C1" t="inlineStr"><is><t>AULAS</t></is></c><c r="F1" t="inlineStr"><is><t>Objetos de Conhecimento</t></is></c></row><row r="2"><c r="A2"><v>46063</v></c><c r="C2"><v>2</v></c><c r="F2" t="inlineStr"><is><t>Conteúdo teste</t></is></c></row></sheetData></worksheet>';
  const zip=w.fflate.zipSync({'xl/workbook.xml':new TextEncoder().encode('<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Turma" r:id="r1"/></sheets></workbook>'),'xl/_rels/workbook.xml.rels':new TextEncoder().encode('<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>'),'xl/worksheets/sheet1.xml':new TextEncoder().encode(xml)});
  assert.equal(I.xlsx(zip)[0].rows[0].quantity,2);assert.equal(I.xlsx(zip)[0].rows[0].date,'2026-02-10');

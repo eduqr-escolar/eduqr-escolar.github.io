@@ -9,7 +9,7 @@ const clone=x=>JSON.parse(JSON.stringify(x)),storage=obj=>({get:async keys=>Obje
 let formScope='teacher-scope',formRoute='route',filled=[],messages=[];
 w.chrome={storage:{session:storage(session),local:storage(local)},tabs:{get:async()=>({id:7,url:'https://professor.see.pb.gov.br/diario/minhas-turmas/listagem-turmas/turma/route/registro-aula/cadastrar'})},runtime:{sendMessage:async m=>{messages.push(m);return {job:null};}},scripting:{executeScript:async args=>{
  assert.equal(args.target.tabId,7);
- if(args.files)return [{result:{screen:'lesson-form',year:2026,scope:formScope,context:{id:formRoute}}}];
+ if(args.files)return [{result:{screen:'lesson-form',year:2026,scope:formScope,routeId:formRoute}}];
  filled.push(args.args[0]);return [{result:{ok:true,reason:'Conteúdo preparado. Salvamento manual.'}}];
 }}};
 const tick=()=>new Promise(r=>setTimeout(r,10));
