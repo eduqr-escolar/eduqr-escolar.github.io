@@ -1,12 +1,30 @@
 /* Backup completo 7.0.1: notas existentes nunca são sobrescritas na recuperação. */
 let backupBusy=false;
-function settings(){$('view').innerHTML='<section><h2>Configurações</h2><button id="manageTeachers" class="alt" hidden onclick="location.href=\'./cadastro-professor.html\'">Gerenciar professores</button><button onclick="trashView()">Lixeira</button><p><small>Recuperar estudantes e atividades excluídos.</small></p><button onclick="backup()">Backup e restauração</button><p><small>Exportar atividades, estudantes, lixeira e notas; recuperar cópias.</small></p>'+schoolSettings()+'<hr><h3>Informações do sistema</h3><p><strong>'+EduQRBrand.name+'</strong><br><small>Versão '+EduQRBrand.version+'</small><br>ECIT Gertrudes Leite</p><small>Controle de atividades e notas.</small></section>';if(typeof checkTeacherAdmin==='function')void checkTeacherAdmin(user)}
+function settings(){
+ const icons={
+  classes:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9"/><circle cx="9" cy="7" r="4"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+  teachers:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M5 17a4 4 0 0 1 8 0M15 8h3M15 12h3"/>',
+  trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',
+  backup:'<path d="M12 3v12M7 10l5 5 5-5M5 16v5h14v-5"/>'
+ };
+ const card=(id,title,detail,handler,icon,hidden=false)=>'<button type="button" id="'+id+'" class="settings-action alt" '+(hidden?'hidden ':'')+'onclick="'+handler+'"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[icon]+'</svg><span><strong>'+title+'</strong><small>'+detail+'</small></span></button>';
+ $('view').innerHTML='<div class="settings-page"><section class="settings-heading"><h2>Configurações</h2><p>Gerencie os cadastros e os dados do aplicativo.</p></section>'+
+  '<section class="settings-group" aria-labelledby="settingsManagement"><h3 id="settingsManagement">Gerenciamento</h3><div class="settings-actions">'+
+  card('manageClasses','Gerenciar turmas','Cadastre e organize as turmas.',"go('Turmas')",'classes')+
+  card('manageTeachers','Gerenciar professores','Cadastre professores e controle o acesso.',"location.href='./cadastro-professor.html'",'teachers',true)+
+  '</div></section>'+
+  '<section class="settings-group" aria-labelledby="settingsData"><h3 id="settingsData">Dados e recuperação</h3><div class="settings-actions">'+
+  card('settingsBackup','Backup e restauração','Exporte seus dados ou recupere uma cópia.','backup()','backup')+
+  card('settingsTrash','Lixeira','Recupere estudantes e atividades excluídos.','trashView()','trash')+
+  '</div></section>'+schoolSettings()+
+  '<section class="settings-group" aria-labelledby="settingsSystem"><h3 id="settingsSystem">Informações do sistema</h3><dl class="settings-info"><div><dt>Aplicativo</dt><dd>'+EduQRBrand.name+'</dd></div><div><dt>Versão</dt><dd>'+EduQRBrand.version+'</dd></div><div><dt>Escola</dt><dd>ECIT Gertrudes Leite</dd></div></dl></section></div>';
+ if(typeof checkTeacherAdmin==='function')void checkTeacherAdmin(user);
+}
 function schoolSettings(){
  if(user?.id!==EduQRClasses.admin)return '';
  const active=EduQRSchool.get(user.id).active;
- return '<hr><h3>Cadastro da escola</h3><p><small>Os professores consultam as turmas e estudantes cadastrados neste perfil. O mesmo cartão abre todas as disciplinas no portal.</small></p>'+
-  (active?'<p>Cadastro compartilhado ativo.</p><button class="alt" id="schoolSwitch" onclick="configureSchool(true)">Vincular matrículas antigas</button>':
-   '<button id="schoolSwitch" onclick="configureSchool(false)">Ativar cadastro compartilhado</button>');
+ return '<section class="settings-group" aria-labelledby="settingsSchool"><h3 id="settingsSchool">Cadastro da escola</h3><p>Os professores consultam as turmas e estudantes cadastrados neste perfil. O mesmo cartão abre todas as disciplinas no portal.</p>'+
+  (active?'<p>Cadastro compartilhado ativo.</p><button class="alt" id="schoolSwitch" onclick="configureSchool(true)">Vincular matrículas antigas</button>':'<button id="schoolSwitch" onclick="configureSchool(false)">Ativar cadastro compartilhado</button>')+'</section>';
 }
 async function configureSchool(reconcile){
  if(user?.id!==EduQRClasses.admin||!client||!navigator.onLine||busy||dirty){

@@ -186,3 +186,27 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 #nav button:nth-child(6){--nav-icon-light:#ffffff;--nav-icon-dark:#dce5ed}
 .panel-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Settings groups and aligned teacher profile. */
+@media screen {
+#cloudActions .teacher-profile{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:12px;width:100%}
+#cloudActions .teacher-profile-details{align-self:center;min-width:0}
+#cloudActions .teacher-settings{align-self:center;justify-self:end;margin:0}
+.settings-page{display:grid;gap:12px}
+.settings-page>section{margin:0}
+.settings-heading p{margin:0;color:var(--eduqr-muted)}
+.settings-group h3{margin:0 0 14px;font-size:16px;color:var(--eduqr-navy)}
+.settings-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.settings-actions .settings-action{display:flex;align-items:center;gap:12px;margin:0;min-height:88px;width:100%;padding:14px;text-align:left;border:1px solid var(--eduqr-border);border-radius:12px;background:#f5f8fc;color:var(--eduqr-navy);box-shadow:none}
+.settings-actions:has(> .settings-action[hidden]){grid-template-columns:1fr}
+.settings-action>svg{flex:0 0 24px;width:24px;height:24px;color:#2563eb}
+.settings-action>span{display:block;min-width:0}
+.settings-action strong,.settings-action small{display:block}
+.settings-action strong{font-size:15px;line-height:1.35}
+.settings-action small{margin-top:4px;font-size:13px;font-weight:400;color:var(--eduqr-muted);line-height:1.4}
+.settings-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.settings-info>div{min-width:0}
+.settings-info dt{font-size:12px;color:var(--eduqr-muted);margin-bottom:4px}
+.settings-info dd{margin:0;overflow-wrap:anywhere;font-weight:600;font-size:14px}
+@media(max-width:640px){.settings-actions{grid-template-columns:1fr}.settings-info{grid-template-columns:1fr;gap:12px}.settings-actions .settings-action{min-height:80px}}
+}
