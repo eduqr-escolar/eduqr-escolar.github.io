@@ -18,7 +18,7 @@
     return {records:verified.validCount,total:verified.total??total,read:verified.readCount??readCount??verified.rows?.length??0,
       complete:verified.complete,pages:verified.pages,invalidDates:verified.invalidDates||0,invalidTimes:verified.invalidTimes||0,issues:verified.issues||[]};
   }
-  async function run({read,turnPage,hop,collect,consume,bind,clearCoverage,verify,report,isCancelled=()=>false,wait=delay,transitionMs=12000,pollMs=250,timeoutMs=12*60*1000,maxClasses=100}){
+  async function run({read,turnPage,hop,collect,consume,bind,clearCoverage,verify,report,isCancelled=()=>false,wait=delay,transitionMs=12000,pollMs=250,timeoutMs=12*60*1000,maxClasses=100,lessonsOnly=false}){
     const began=Date.now();let state={status:'running',phase:'directory',classTotal:null,visited:0,completed:0,review:0,rows:[],startedAt:began,updatedAt:began,message:'Localizando todas as turmas.'},initial=null,current=null;
     const cancelled=()=>isCancelled()||Date.now()-began>=timeoutMs;
     const cancellation=()=>isCancelled()?'Consulta interrompida pelo professor.':'Tempo limite da consulta geral atingido.';
@@ -113,21 +113,21 @@
         if(row.calendar.complete)await consume({...current,lessonList:undefined,attendanceList:undefined},{});
         await move('close-calendar',{classId:routeId},s=>sameClass(s)&&s.screen==='lesson-list',p=>p===detail+'/registro-aula');
         // An incomplete calendar remains unverified; the next list can still be consulted safely.
-        await move('attendance',{classId:routeId},s=>sameClass(s)&&s.screen==='attendance-list'&&s.path===detail+'/frequencia',p=>p===detail+'/registro-aula'||p===detail+'/frequencia');
-        await collectList('attendance-list',row);
-        row.status=row.lessons?.complete&&row.attendance?.complete&&row.calendar?.complete?'complete':'review';
+        if(!lessonsOnly){await move('attendance',{classId:routeId},s=>sameClass(s)&&s.screen==='attendance-list'&&s.path===detail+'/frequencia',p=>p===detail+'/registro-aula'||p===detail+'/frequencia');
+        await collectList('attendance-list',row);}
+        row.status=row.lessons?.complete&&(lessonsOnly||row.attendance?.complete)&&row.calendar?.complete?'complete':'review';
         state.visited++;if(row.status==='complete')state.completed++;else state.review++;
         await refresh({phase:'returning',message:row.label+(row.status==='complete'?' concluída':' consultada com ressalvas')+' · '+state.visited+'/'+entries.length+' turmas.'});
-        await move('directory',{classId:routeId},s=>s?.screen==='classes'&&s.path===base&&s.classList?.total===entries.length&&!s.classList?.filtered,p=>p===detail+'/frequencia'||p===base);
+        await move('directory',{classId:routeId},s=>s?.screen==='classes'&&s.path===base&&s.classList?.total===entries.length&&!s.classList?.filtered,p=>p===detail+(lessonsOnly?'/registro-aula':'/frequencia')||p===base);
       }
       // Later evidence can change a shared date format or expire earlier coverage.
       // Recheck every consulted class before presenting final totals.
       for(const row of state.rows){
-        for(const kind of ['lessons','attendance']){
+        for(const kind of (lessonsOnly?['lessons']:['lessons','attendance'])){
           const old=row[kind],verified=await verify(row.classId,kind);
           row[kind]={...coverage(verified,old?.total,old?.read),read:old?.read??verified.readCount??0};
         }
-        row.status=row.lessons.complete&&row.attendance.complete&&row.calendar?.complete?'complete':'review';
+        row.status=row.lessons.complete&&(lessonsOnly||row.attendance?.complete)&&row.calendar?.complete?'complete':'review';
       }
       state.completed=state.rows.filter(r=>r.status==='complete').length;
       state.review=state.visited-state.completed;

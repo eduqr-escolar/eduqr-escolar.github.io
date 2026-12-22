@@ -34,7 +34,7 @@ async function saveGeneral(job){
   generalState=job;
   await chrome.storage.session.set({eduqrGeneralJob:job});
 }
-async function runGeneral(tabId,token){
+async function runGeneral(tabId,token,lessonsOnly=false){
   let {eduqrWorkspace:ws}=await chrome.storage.session.get('eduqrWorkspace');
   const inject=async options=>{
     const [res]=await chrome.scripting.executeScript({target:{tabId},...options});return res?.result||null;
@@ -59,7 +59,7 @@ async function runGeneral(tabId,token){
     await chrome.storage.session.set({eduqrWorkspace:ws,siageDiagnostic:diagnostic});
   };
   return EduQRGeneral.run({
-    read,turnPage:r=>inject({func:paginateSiage,args:[r]}),hop:r=>inject({func:navigateSiage,args:[r]}),
+    lessonsOnly,read,turnPage:r=>inject({func:paginateSiage,args:[r]}),hop:r=>inject({func:navigateSiage,args:[r]}),
     collect:o=>EduQRBatch.collectAllPages(o),consume,
     async bind(target,context){
       const key=exactKey(target);if(!key||ws.contexts[context.id]&&ws.contexts[context.id]!==key||ws.classes[key].routeId&&ws.classes[key].routeId!==context.id)return null;
@@ -68,7 +68,7 @@ async function runGeneral(tabId,token){
     async clearCoverage(targets){
       if(targets.some(t=>!exactKey(t)))throw new Error('Não foi possível conciliar todas as turmas locais.');
       // Revalidate against freshly scanned pages, never count old coverage as part of this operation.
-      for(const c of Object.values(ws.classes)){delete c.lessons;delete c.attendance;delete c.calendar;}
+      for(const c of Object.values(ws.classes)){delete c.lessons;if(!lessonsOnly)delete c.attendance;delete c.calendar;}
       await cache();
     },
     verify:(id,kind)=>EduQRCore.ledgerInfo(ws.classes[id]?.[kind]),
@@ -88,7 +88,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
         await saveGeneral(generalState);
         const tab=await chrome.tabs.get(message.tabId);
         if(!tab?.url||new URL(tab.url).origin!=='https://professor.see.pb.gov.br'||new URL(tab.url).pathname!==generalBase)throw new Error('Abra a listagem de turmas no SIAGE.');
-        await runGeneral(message.tabId,token);
+        await runGeneral(message.tabId,token,message.lessonsOnly===true);
       }catch(e){
         await saveGeneral({...generalState,status:'incomplete',phase:'stopped',finishedAt:Date.now(),message:'A consulta foi interrompida. Confira se a aba do SIAGE continua aberta.'}).catch(()=>{});
       }finally{generalRunner=null;}

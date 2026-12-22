@@ -1,4 +1,23 @@
-# EduQR Connect 0.6.1 — Calendário e pendências mais precisos
+# EduQR Connect 0.7.0 — Registro de aulas por planilha
+
+## Fluxo principal
+
+1. Atualize os arquivos na mesma pasta já instalada e clique em Recarregar em `chrome://extensions`. Não remova a instalação anterior: horários, rascunhos e planejamentos existentes são preservados.
+2. Com o SIAGE aberto no ano correto, clique no ícone da extensão e em **Registro de aulas por planilha**. A tela maior mantém a referência àquela aba do portal; deixe-a aberta.
+3. Na listagem de turmas sem filtros, use **Consultar turmas e aulas**. Este novo fluxo consulta apenas turmas, aulas e calendários; a frequência é manual.
+4. Escolha um arquivo `.xlsx` ou `.csv`, selecione a aba e associe à turma/disciplina consultada. O Excel usa valores já calculados; a extensão não recalcula fórmulas nem solicita acesso ao Google.
+5. Confira as datas. Conteúdo vazio, datas repetidas, dados inválidos, registros existentes, datas futuras, calendário incompleto ou especial impedem a preparação. Datas também listadas na aba Feriados do Excel exigem conferência. AULAS representa a quantidade no dia, não o número do tempo.
+6. Clique em **Revisar** em uma data disponível. Abra um **novo** formulário da turma no SIAGE e configure a data, o período e a quantidade de aulas. Confirme essa revisão na tela da extensão.
+7. Use **Preencher conteúdo e metodologia**. O adaptador existente confere turma, ano, data e período; preenche modo, tipo Avulso, conteúdo, metodologia e observações. Quantidade e tempos são conferidos manualmente. **Não há clique em Salvar nem envio automático.**
+8. Revise e salve no SIAGE. Retorne à listagem de aulas e use **Consultar páginas de aulas**. O registro só aparece como existente quando observado no portal; um formulário preparado, sozinho, não confirma salvamento e não pode ser repetido sem nova consulta.
+
+Os arquivos são lidos neste navegador. A associação à turma e o planejamento importado são gravados em `chrome.storage.local`, separados por conta, ano e turma, em uma chave nova; as chaves anteriores não são apagadas. O backup desta tela contém os planejamentos importados da conta e do ano consultados.
+
+**Limites:** uma aba e uma data por vez; `.xlsx` e `.csv` de até 8 MB; até 5.000 linhas por aba. Não importa frequência nem listas de estudantes. Não atualiza a planilha do Google. As ferramentas anteriores continuam recolhidas no popup, para compatibilidade. A validação dos novos controles no SIAGE real ainda precisa ser feita pelo professor; os testes automatizados usam páginas simuladas e leitura local do arquivo fornecido, sem lançar registros oficiais.
+
+**Leitura XLSX:** fflate 0.8.4, distribuída localmente sob licença MIT (`vendor/fflate-LICENSE.txt`). O ZIP não contém planilhas particulares do professor.
+
+## Histórico — 0.6.1
 
 A consulta do calendário oficial usa os quatro períodos da turma, sem datas fixas de 2026 ou 2027. A versão conserva o fluxo da 0.6.0, a autorização temporária, os horários locais e os rascunhos. Não envia nem altera registros oficiais.
 

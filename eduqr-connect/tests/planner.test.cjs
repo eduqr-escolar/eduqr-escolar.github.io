@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {JSDOM}=require(process.env.EDUQR_JSDOM||'jsdom'),root=path.join(__dirname,'..');
+const now=Date.parse('2026-12-22T12:00:00Z'),clock=class extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};
+const c={routeId:'route',label:'1ª Série B',subject:'Sociologia',school:'Teste',lessons:{startedAt:now,checkedAt:now,total:0,pages:{1:[]}},calendar:{checkedAt:now,days:{'2026-12-14':'regular'},periods:[{number:1,start:'2026-02-10',end:'2026-04-23'},{number:2,start:'2026-04-24',end:'2026-07-23'},{number:3,start:'2026-07-24',end:'2026-10-05'},{number:4,start:'2026-10-06',end:'2026-12-18'}]}};
+const session={eduqrWorkspace:{schema:2,year:2026,scope:'teacher-scope',classes:{c},contexts:{route:'c'},diagnostic:{},lastScan:now}},local={eduqrPlans:[{id:'legacy'}],eduqrSchedules:[{id:'schedule'}]};
+const dom=new JSDOM(fs.readFileSync(path.join(root,'planner.html'),'utf8'),{url:'chrome-extension://test/planner.html?siageTab=7',runScripts:'outside-only'}),w=dom.window,$=id=>w.document.getElementById(id);
+w.Date=clock;w.TextDecoder=TextDecoder;w.TextEncoder=TextEncoder;w.confirm=()=>true;Object.defineProperty(w,'crypto',{value:crypto.webcrypto});
+const clone=x=>JSON.parse(JSON.stringify(x)),storage=obj=>({get:async keys=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,clone(obj[k]??null)])),set:async data=>Object.assign(obj,clone(data))});
+let formScope='teacher-scope',formRoute='route',filled=[],messages=[];
+w.chrome={storage:{session:storage(session),local:storage(local)},tabs:{get:async()=>({id:7,url:'https://professor.see.pb.gov.br/diario/minhas-turmas/listagem-turmas/turma/route/registro-aula/cadastrar'})},runtime:{sendMessage:async m=>{messages.push(m);return {job:null};}},scripting:{executeScript:async args=>{
+ assert.equal(args.target.tabId,7);
+ if(args.files)return [{result:{screen:'lesson-form',year:2026,scope:formScope,context:{id:formRoute}}}];
+ filled.push(args.args[0]);return [{result:{ok:true,reason:'Conteúdo preparado. Salvamento manual.'}}];
+}}};
+const tick=()=>new Promise(r=>setTimeout(r,10));
+for(const file of ['vendor/fflate.js','core.js','batch.js','pagination.js','prefill.js','lesson-import.js','planner.js'])w.eval(fs.readFileSync(path.join(root,file),'utf8')+(file==='planner.js'?'\nwindow.plannerTest=source=>eval(source);':''));
+(async()=>{
+ await tick();assert.equal($('class').options.length,2);
+ const file={name:'Teste.csv',size:200,text:async()=>'DATA,DIA,AULAS,MODO DE AULA,TIPO DE AULA,Objetos de Conhecimento,METODOLOGIA,OBSERVAÇÕES,REGISTRADO\n14/12/2026,seg.,2,Aula,Avulso,Conteúdo,Aula dialogada,,FALSE'};
+ Object.defineProperty($('file'),'files',{value:[file]});await $('file').onchange();assert.equal($('sheet').options.length,1);
+ $('class').value='c';await $('associate').onclick();assert.equal(local.eduqrLessonImports.length,1);assert.equal(local.eduqrLessonImports[0].rows[0].quantity,2);
+ const review=()=>$('rows').querySelector('button');review().click();assert.match($('preview').textContent,/Quantidade de aulas: 2/);
+ await $('fill').onclick();assert.equal(filled.length,0);assert.match($('notice').textContent,/Confirme a revisão/);
+ $('confirmed').checked=true;formScope='other';await $('fill').onclick();assert.equal(filled.length,0);assert.match($('notice').textContent,/conta ou o ano/);
+ formScope='teacher-scope';formRoute='wrong';await $('fill').onclick();assert.equal(filled.length,0);assert.match($('notice').textContent,/outra turma/);
+ formRoute='route';await $('fill').onclick();assert.equal(filled.length,1);assert.equal(filled[0].content,'Conteúdo');assert.equal(filled[0].method,'Aula dialogada');assert.equal(filled[0].periodLabel,'4º Período');
+ assert.ok(local.eduqrLessonImports[0].rows[0].preparedAt);assert.match($('rows').textContent,/consulte novamente/);assert.equal(review(),null);
+ c.lessons.pages[1]=[{date:'2026-12-14'}];c.lessons.total=1;c.lessons.checkedAt=now+1;await w.plannerTest('load()');w.plannerTest('classes();');$('class').value='c';w.plannerTest('render()');assert.match($('rows').textContent,/Já registrada no SIAGE/);assert.equal(review(),null);
+ assert.deepEqual(local.eduqrPlans,[{id:'legacy'}]);assert.deepEqual(local.eduqrSchedules,[{id:'schedule'}]);
+ assert.ok(!messages.some(m=>String(m.type).includes('ATTENDANCE')));
+ assert.equal($('confirmed').checked,false);
+ console.log('PASS: file import, class association, quantity review, teacher confirmation, wrong account/class rejection, draft preparation, repeat blocking, official reread and legacy-data preservation.');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>dom.window.close());

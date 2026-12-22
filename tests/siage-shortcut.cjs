@@ -12,9 +12,9 @@ const saved={
 };Object.entries(saved).forEach(([k,v])=>store.setItem(k,v));
 const mount=()=>api.mount({host,owner:'teacher-a',storage:store,isCurrent:()=>current,download:(name,text,type)=>downloads.push({name,data:JSON.parse(text),type})});
 try{
- mount();assert.match(host.textContent,/no computador/);assert.match(host.textContent,/0\.6\.1/);
+ mount();assert.match(host.textContent,/no computador/);assert.match(host.textContent,/0\.7\.0/);
  assert.equal(host.querySelector('a').href,'https://professor.see.pb.gov.br/auth');assert.equal(host.querySelector('a').rel,'noopener noreferrer');
- assert.equal(host.querySelectorAll('a')[1].download,'EduQR-Connect-0.6.1.zip');assert.match(host.querySelectorAll('a')[1].href,/downloads\/EduQR-Connect-0\.6\.1\.zip$/);
+ assert.equal(host.querySelectorAll('a')[1].download,'EduQR-Connect-0.7.0.zip');assert.match(host.querySelectorAll('a')[1].href,/downloads\/EduQR-Connect-0\.7\.0\.zip$/);
  assert.equal(host.querySelectorAll('input').length,0);assert.ok(!host.textContent.includes('Código temporário'));assert.ok(!host.textContent.includes('Conectar'));
  assert.equal(host.querySelector('ol').children.length,5);assert.match(host.textContent,/mesma pasta/);
  host.querySelector('button').click();assert.equal(downloads.length,1);assert.equal(downloads[0].data.version,2);assert.equal(downloads[0].data.owner,'teacher-a');assert.equal(downloads[0].data.years.length,2);

@@ -59,7 +59,7 @@ function fixture({size=13,missingControl=false,wrongClass=false,invalidAt=-1,com
 async function run(opts={}){
  const f=fixture(opts);let ws=null,cancel=false,history=[];
  try{
-   const state=await G.run({read:f.read,hop:f.hop,turnPage:f.turnPage,collect:o=>B.collectAllPages({...o,wait:async()=>{},pollMs:1,pageWaitMs:4000}),consume:async(s,o)=>{ws=C.merge(ws,s,Date.now(),o).ws;},
+   const state=await G.run({lessonsOnly:opts.lessonsOnly===true,read:f.read,hop:f.hop,turnPage:f.turnPage,collect:o=>B.collectAllPages({...o,wait:async()=>{},pollMs:1,pageWaitMs:4000}),consume:async(s,o)=>{ws=C.merge(ws,s,Date.now(),o).ws;},
      bind:async(c,ctx)=>{const k=C.classKey(ws.year,c);ws.classes[k].routeId=ctx.id;ws.contexts[ctx.id]=k;return k;},
      clearCoverage:async()=>{},verify:(id,k)=>C.ledgerInfo(ws.classes[id]?.[k]),
      report:async s=>{history.push(s);if(opts.cancelAfter&&s.completed===opts.cancelAfter)cancel=true;},isCancelled:()=>cancel,wait:async()=>{},pollMs:1,transitionMs:400,timeoutMs:120000});
@@ -68,6 +68,7 @@ async function run(opts={}){
  }finally{f.dom.window.close()}
 }
 (async()=>{
+ const only=await run({lessonsOnly:true});assert.equal(only.state.status,'complete',only.state.message);assert.equal(only.state.completed,13);assert.ok(!only.clicks.includes('attendance'));assert.ok(only.state.rows.every(r=>r.attendance===null));
  const r=await run();assert.equal(r.state.status,'complete',r.state.message);assert.equal(r.state.classTotal,13);assert.equal(r.state.completed,13);assert.equal(r.state.rows[0].lessons.records,38);assert.equal(r.state.rows[0].attendance.records,81);
  assert.equal(r.state.rows.reduce((n,x)=>n+x.lessons.records,0),170);assert.equal(r.state.rows.reduce((n,x)=>n+x.attendance.records,0),225);assert.equal(r.state.rows.every(x=>x.calendar.complete&&x.calendar.dates===365),true);assert.equal(Object.keys(r.ws.classes).length,13);assert.equal(r.clicks.filter(x=>x.startsWith('open:')).length,13);
  assert.ok(r.history.some(h=>h.phase==='calendar'&&h.currentLabel==='Turma 13'));
