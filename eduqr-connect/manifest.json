@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "EduQR Connect",
-  "version": "0.3.2",
-  "description": "Diagnóstico local da página SIAGE, sem envio de dados.",
+  "version": "0.6.1",
+  "description": "Consulta geral de turmas e registros do SIAGE, horários, pendências e rascunhos locais. Sem envio oficial.",
   "permissions": [
     "activeTab",
     "scripting",

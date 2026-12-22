@@ -1,7 +1,156 @@
-# EduQR Connect 0.3.2
+# EduQR Connect 0.6.1 — Calendário e pendências mais precisos
 
-Atualize os quatro arquivos manifest.json, popup.html, popup.js e background.js na mesma pasta da extensão instalada. Em chrome://extensions, clique em Recarregar. Aceite as permissões adicionais se solicitado.
+A consulta do calendário oficial usa os quatro períodos da turma, sem datas fixas de 2026 ou 2027. A versão conserva o fluxo da 0.6.0, a autorização temporária, os horários locais e os rascunhos. Não envia nem altera registros oficiais.
 
-Abra o portal SIAGE autorizado, clique na extensão e em Verificar página atual. No EduQR, configure o ID se necessário e clique em Consultar diagnóstico do portal em até cinco minutos. O resumo contém somente indicadores booleanos de menus e horário da verificação, armazenados temporariamente na sessão do Chrome. Não lê valores de campos nem envia registros escolares. O reconhecimento de textos é heurístico e não comprova autenticação ou acesso a dados. Nenhum registro é alterado.
+## Classificação
+- Dia regimental dentro de um dos quatro períodos validados: possível pendência somente se o horário semanal e a cobertura da lista oficial estiverem confirmados.
+- Feriados, recessos, férias/matrículas, fim de semana identificado no calendário e dia não letivo: fora da rotina letiva, quando reconhecidos na legenda ou identificação da célula.
+- Antes, entre ou após os períodos regulares: separado da lista de pendências. Uma marcação especial desconhecida continua visível na lista de fora da rotina, com indicação de revisão de eventuais atividades. Uma indicação explícita de dia letivo fora do período é tratada como revisão, não como ausência.
+- Recuperação, início/fim de período ou ano, reposição/atividade especial: revisar calendário quando identificados.
+- Calendário vencido, cobertura parcial, períodos ausentes ou cor/legenda ambígua dentro do período: não verificado ou revisar calendário; não presume ausência.
+- Registro oficial positivo em uma data especial permanece reconhecido; se o outro tipo de registro estiver ausente, exige revisão.
 
-Para reunir indicadores, verifique diferentes telas na mesma janela de cinco minutos. Use Reiniciar diagnóstico antes de iniciar outra sessão. Os indicadores são apenas heurísticos.
+A leitura de cores associa amostras ao texto da legenda quando a associação é inequívoca. Não fixa um RGB de feriado/recesso ou presume que todos os sábados sejam não letivos. Se a legenda não puder ser lida na interface real, a marcação permanece desconhecida, com revisão quando necessário.
+
+No EduQR: os indicadores de horários completos e totais, possíveis pendências, tempos a conferir e fora da rotina letiva aparecem separadamente. Em Registrar aulas/frequência, o resultado apresenta o motivo e exibe uma seção expansível de datas excluídas da conferência regular. Intervalos selecionados são preservados; após Conferir período a interface leva ao resultado.
+
+## Teste recomendado
+Atualize os arquivos na mesma pasta da extensão e recarregue-a; não desinstale. Atualize o EduQR, consulte novamente todas as turmas, gere uma nova conexão e verifique 14/12 a 21/12/2026 com a turma já cadastrada. A data 21/12 está após o encerramento do último período regular informado (18/12); dependendo da marcação oficial, ela deve aparecer fora da rotina letiva ou como recuperação/atividade especial a revisar, nunca como pendência regular só por data e horário.
+
+A versão foi validada em testes simulados de leitura de legenda, cores ambíguas, períodos, feriados, recessos, férias, fim de semana, recuperação e registros positivos. O novo leitor precisa ser validado na página real do SIAGE.
+
+---
+
+# EduQR Connect 0.6.0 — Integração da consulta com o EduQR 2027
+
+Esta versão mantém o mecanismo de consulta geral validado na versão 0.5.1 e acrescenta conexão local com a aba SIAGE.
+
+## Instalação e uso
+1. Atualize os arquivos na mesma pasta da extensão e recarregue-a em chrome://extensions. Não desinstale caso queira preservar horários e rascunhos locais.
+2. Entre diretamente no SIAGE, selecione o ano letivo/matrícula e abra a listagem de turmas sem filtros. Execute **Consultar todas as turmas**.
+3. Na extensão, seção Consulta, clique em **Gerar conexão**, depois **Copiar conexão**. No site EduQR 2027, aba SIAGE, cole em Código temporário e clique Conectar. A autorização dura 20 minutos, é vinculada ao ano/conta consultados e à primeira aba/documento que usa o código. Para trocar de aba ou recarregar, gere outro código; revogue a autorização na extensão quando desejar.
+4. Em Horário semanal do SIAGE, cadastre turma, dia e tempo oficial (por exemplo, 2º Tempo). Os horários podem ser cadastrados na extensão ou no EduQR; ambos usam o mesmo armazenamento local da extensão. Não se convertem automaticamente horários antigos de início por relógio, nem se copia de 2026 para 2027.
+5. Em Aulas a conferir / Frequências a conferir, escolha um intervalo de até 92 dias do ano consultado e uma turma, ou todas. O resultado depende de registros, calendário e horários realmente conferidos, e só inclui datas não futuras. Não se presume ausência em cobertura incompleta.
+6. Para uma possível pendência de aula, prepare o conteúdo efetivamente ministrado. Metodologia inicial: Aula dialogada. Em 2027, é possível selecionar conteúdo do planejamento anual já salvo, sem inferir automaticamente a aula do dia. Copie o rascunho ou envie para o planejamento local da extensão (se ainda não existir).
+7. Para frequência, prepare um checklist; confirme os presentes e faltosos no SIAGE. **Nenhum registro oficial é criado, enviado, alterado ou salvo automaticamente pela integração.**
+
+A extensão não lê listas de estudantes, senhas ou credenciais. A conexão detalhada envia ao site apenas rótulos de turmas/disciplinas/escolas, cobertura agregada, horários e possíveis pendências por data/tempo, sob autorização temporária. Não compartilha o identificador da matrícula, CPF, rota oficial do diário, nem nomes de estudantes. O código fica apenas na memória do site. Os horários e rascunhos ficam no armazenamento local da extensão. O site não os envia ao Supabase.
+
+Validação: testes simulados de consulta de 13 turmas, autorização/expiração/revogação, rejeição de outra aba/documento, conflito de horários, cobertura incompleta, planejamento local, e interface do EduQR. A versão 0.6.0 necessita teste no navegador real com os horários do professor.
+
+---
+
+# EduQR Connect 0.5.1 — Continuidade e revisão de registros
+
+A versão 0.5.1 preserva a consulta geral da 0.5.0 e diferencia duas situações:
+- Consulta interrompida quando a navegação, o escopo, a paginação ou a sessão deixa de ser confiável.
+- Consulta percorrida com ressalvas quando a lista inteira foi lida, mas uma ou mais datas, tempos ou calendários não foram validados.
+
+Uma turma com dados a revisar não impede a consulta das demais quando a navegação está confirmada. O painel exibe quantas turmas foram percorridas, quantas estão completas, e os registros validados. Em Resultado por turma, localize página e linha das exceções. São mostrados até oito exemplos por lista, sem informações de estudantes nem nomes dos responsáveis.
+
+Frequências que listam vários tempos de forma explícita (por exemplo, "2º Tempo, 3º Tempo") continuam contando como um único registro do SIAGE, mas podem comprovar cada tempo indicado. Um formato desconhecido não será presumido válido, e uma cobertura incompleta não comprova ausência de frequência.
+
+**Teste:** simulação com 13 turmas, exceção na décima e consulta segura das três restantes. O SIAGE real ainda deve ser validado; a captura da versão 0.5.0 não permite identificar o conteúdo exato do campo que falhou. Não há envio oficial.
+
+Atualize na mesma pasta da extensão e recarregue-a em chrome://extensions. Abra a listagem de turmas sem filtros e selecione Consultar todas as turmas.
+
+---
+
+# EduQR Connect 0.5.0 — Consulta geral (experimental)
+
+## Como usar a nova versão
+1. Extraia o ZIP em uma pasta local e abra `chrome://extensions` com o modo de desenvolvedor ativado. Carregue a pasta descompactada (ou atualize os arquivos da pasta existente e clique em Recarregar).
+2. Faça login no SIAGE normalmente. Selecione o ano e a matrícula desejados.
+3. Abra Diário > Visualizar Minhas Turmas. Limpe os filtros e feche eventuais janelas.
+4. Abra EduQR Connect e clique em **Consultar todas as turmas**.
+5. Mantenha a aba do SIAGE aberta, sem navegar manualmente enquanto a consulta estiver em andamento. Você pode fechar e reabrir o popup para acompanhar o progresso. Se o navegador encerrar o serviço, a consulta será marcada como incompleta.
+6. Confira o resultado por turma. Cada turma concluída tem aulas e frequências paginadas e calendário anual com todos os dias e quatro períodos conferidos. A extensão para diante de mudanças de tela, filtros, controle desconhecido, divergência de contagem ou sessão expirada.
+7. Na seção Horário, cadastre os dias e tempos efetivamente ministrados. Depois confira as possíveis pendências na seção Pendências, escolhendo o intervalo de datas. A extensão não lança aulas nem frequência.
+
+**Validação:** a versão foi testada em páginas simuladas com 13 turmas, 170 registros de aula, 225 registros de frequência e 13 calendários. Esses números são dados de teste, não dados oficiais. A consulta geral precisa ser validada no SIAGE real. A versão anterior foi preservada. Nenhuma credencial, lista de estudantes ou registro oficial é enviado pelo novo fluxo. Os horários e planejamentos locais continuam disponíveis se a mesma instalação da extensão for atualizada, em vez de removida.
+
+## Histórico anterior
+
+# EduQR Connect 0.4.2 — integração assistida com SIAGE
+
+Atualização da versão 0.4.1, desenvolvida a partir da estrutura visual e dos formulários observados em uma sessão autorizada do SIAGE em dezembro de 2026. A versão oficial do portal de 2027 ainda precisa ser validada.
+
+## Instalação / atualização
+
+1. Extraia o ZIP para a pasta da extensão **já instalada**, substituindo os arquivos da versão anterior (faça uma cópia da pasta antes). Não mova a pasta da extensão se quiser preservar seu ID no Chrome.
+2. Abra `chrome://extensions`, localize EduQR Connect e clique em **Recarregar**. Se ainda não estiver instalada, ative o modo de desenvolvedor e escolha **Carregar sem compactação**, selecionando a pasta extraída que contém manifest.json.
+3. Caso tenha instalado em outra pasta e o ID tenha mudado, atualize o ID da extensão no EduQR 2027.
+4. Abra https://professor.see.pb.gov.br/auth e faça login você mesmo. A extensão não solicita nem armazena senhas.
+5. Na lista de turmas, abra a extensão e clique em **Consultar todas as páginas**. A leitura manual de uma página também permanece disponível. Visite pelo menos uma vez os registros de cada turma para associar o identificador do diário à turma.
+
+## Novidade 0.4.2 — consulta automática
+
+O botão **Consultar todas as páginas** funciona nas listagens de turmas, registros de aulas e registros de frequência do SIAGE. Abra uma dessas telas, limpe os filtros, feche o calendário/diálogos e clique no botão. A extensão retorna à primeira página, percorre as páginas sequencialmente e apresenta a contagem consultada e uma barra de progresso. Mantenha o popup aberto durante a execução. É possível interromper a leitura pelo botão **Interromper consulta**. As páginas já verificadas permanecem disponíveis; o restante não é presumido.
+
+- A consulta ocorre **somente na listagem aberta**. Para uma turma, execute uma consulta na lista de aulas e outra na lista de frequência; o calendário anual é consultado separadamente com Verificar página atual. Não há navegação automática entre turmas.
+- A paginação usa apenas controles numéricos ou de avanço/retorno reconhecidos dentro do paginador da página, e somente após confirmar origem, rota, ano, contexto e página atual. Não clica em registrar, editar, atualizar, remover ou salvar.
+- A nova cobertura de cada listagem de aulas/frequências substitui a cobertura temporária anterior a partir da primeira página. A extensão confere a mudança real do conjunto de dados entre páginas, a contagem total e a estabilidade das linhas; se a página não atualizar, os filtros mudarem, a sessão expirar, o total mudar, ou o usuário mudar de tela, interrompe a consulta. Registros com data/tempo não identificados são mostrados como não verificados. A consulta não é uma garantia de snapshot imutável do servidor.
+- Limites defensivos: 100 páginas, 10.000 registros, 2 minutos de varredura e espera de até 10 segundos por transição. A aba deve permanecer aberta. Se a extensão for fechada, a consulta pode ser interrompida, e só os resultados já gravados localmente ficam disponíveis.
+- Os testes simularam 13 turmas em 2 páginas, 38 aulas em 4 páginas e 81 frequências em 9 páginas, incluindo retorno de página intermediária à primeira, filtro ativo, cancelamento, link inadequado, paginação que não responde e alteração de total. O uso da paginação automática no SIAGE real ainda requer validação pelo professor.
+
+## Correção 0.4.1
+
+A validação no Chrome do professor demonstrou o formato brasileiro DD/MM/AAAA. A versão 0.4.0 assumia mês/dia em tabelas; esse comportamento poderia inverter datas ou rejeitar datas cujo dia fosse superior a 12. A nova versão detecta os dois formatos, bloqueia evidência contraditória, reinterpreta datas ambíguas após confirmação e destaca a última turma consultada, com contagem de datas válidas e períodos do calendário. A leitura temporária anterior é invalidada na atualização para impedir uso de datas invertidas; horários e planejamentos locais são preservados. Refaça a consulta nas páginas das turmas, aulas, frequência e calendário.
+
+## Uso
+
+- **Consulta:** lê somente os elementos visíveis das telas de turmas, aulas, frequência e calendário. Mostra a cobertura das páginas consultadas e indicadores de diagnóstico.
+- **Horário:** cadastre o dia e o tempo de cada aula semanal; horários iguais na mesma turma não se repetem. A frequência é vinculada à data e ao tempo (1º a 9º ou Contraturno).
+- **Pendências:** consulte o Calendário Escolar Anual de cada turma e use **Consultar todas as páginas** nas abas Registro de Aula e Frequência, sem filtros, em uma janela de até 30 minutos. A extensão compara as datas do horário real. Um registro de aula é analisado por data (pode abranger mais de um tempo); a frequência é analisada por data e tempo. Uma lista incompleta, filtrada, expirada ou com paginação não reconhecida não confirma ausência. Dias especiais e datas não verificadas são marcados para revisão. A presença de registro também é considerada mediante dados recentes.
+- **Rascunho:** prepare conteúdo, modo de aula, período, observações e metodologia (Aula dialogada por padrão). Quando o calendário oficial está consultado e recente, o período é sugerido pela data. O planejamento local admite datas futuras; gerar o rascunho de lançamento exige data não futura. Pode abrir o planejamento salvo a partir de uma possível pendência.
+- **Preenchimento assistido experimental:** abra manualmente o **novo** formulário de registro de aula no SIAGE, na turma, data e período correspondentes; gere o rascunho e escolha "Preencher novo formulário (experimental)". A extensão verifica rota, turma, ano, data, período e campos conhecidos. Não preenche formulário de edição, não sobrescreve conteúdo divergente, não envia o formulário e não clica em Salvar/Atualizar. Se o formulário de 2027 não for reconhecido ou algum campo não funcionar, copie o rascunho e complete manualmente. O professor deve conferir e salvar no portal, se desejar.
+- **Frequência:** nesta versão é consultada e conciliada por tempo. O SIAGE exibiu todos os estudantes como presentes por padrão ao abrir uma nova frequência na amostra observada. Confira a presença real, ajuste faltas e salve manualmente. A extensão não lê nomes/identificadores de estudantes, nem marca presenças/faltas ou salva frequência.
+- **Reiniciar consulta:** apaga a leitura temporária, preservando horários e planejamento locais. Exclua horários e planejamentos pelos botões da própria lista. Os dados de planejamento ficam neste perfil do navegador, sem sincronização em nuvem; não use um perfil compartilhado em computadores públicos.
+
+## Mapeamento técnico confirmado no SIAGE 2026
+
+- Diário: /diario
+- Listagem: /diario/minhas-turmas/listagem-turmas (10 registros por página na sessão observada).
+- Turma: /diario/minhas-turmas/listagem-turmas/turma/{id}
+- Aulas: .../registro-aula
+- Frequência: .../frequencia
+- Registro de aula: Data, Período, Modo Aula/Avaliação, Tipo Plano de Ensino/Avulso, Objetos de Conhecimento, Metodologia, Observações.
+- Seletores observados no formulário: #option-AULA, #option-AVALIACAO, #option-AVULSO, #option-PLANO_DE_ENSINO, #textarea-objetosConhecimento, #observacoes, app-autocomplete[name="metodologia"], app-autocomplete[name="periodo"].
+- Calendário anual: tabela MÊS/DIAS com 31 colunas; marcador .presenca.presente sinaliza dia registrado. A cor branca foi observada em dias letivos comuns. Outros marcadores sem registro são tratados como especiais, sujeitos a revisão. O calendário mensal usa .calendario-dia.registrado.
+- Tabela de registros de aula: Data, Período, Modo de Aula, Tipo de Aula, Ações. Tabela de frequência: Data, Período, Tempo, Presença, Responsável, Ações. As datas das tabelas dependem do formato apresentado pelo navegador: DD/MM/AAAA no Chrome em português do professor e M/D/YYYY no navegador integrado. A versão 0.4.1 identifica o formato por evidência inequívoca nas próprias datas, por tipo de tabela; datas ambíguas aguardam confirmação, e evidência conflitante invalida a cobertura afetada. Os campos de formulário seguem DD/MM/AAAA.
+- Frequência: seletor #mutiselect-tempo, com 1º–9º Tempo e Contraturno; dia selecionado predefine o período. Os controles individuais de presença não são lidos nem modificados.
+- Plano de Ensino e Unidade Temática também foram examinados. A versão 0.4.2 utiliza o modo Avulso, sem criação oficial de unidades ou planos.
+- Observação: o formulário de aula foi mapeado em visualização e edição de um registro existente; o caminho de criação e seu comportamento real não foram testados por envio. O adaptador de preenchimento é propositalmente restritivo e exige condições de novo formulário.
+
+## Ponte para o EduQR 2027
+
+A origem autorizada continua `https://eduqr-escolar.github.io`. Os tipos anteriores `EDUQR_CONNECT_PING` e `EDUQR_CONNECT_DIAGNOSTIC` continuam disponíveis (validade do diagnóstico: 5 minutos).
+
+Nova consulta opcional, para futura implementação na aplicação:
+```js
+chrome.runtime.sendMessage(extensionId, {
+  type: "EDUQR_CONNECT_SIAGE_SUMMARY", from: "2027-02-01", to: "2027-02-28"
+}, response => {
+  // EDUQR_CONNECT_SIAGE_SUMMARY_RESULT
+  // summary: { year, checkedAt, classes, scheduled, lessonPending,
+  //            attendancePending, unverified } ou null
+});
+```
+
+A ponte fornece somente contagens agregadas e indicadores booleanos; não retorna listas de turmas, conteúdos, nomes, identificadores de conta ou de estudantes. A interface publicada do EduQR 2027 não foi alterada. O indicador legado siageConnected continua false, pois a extensão não certifica autenticação perante o servidor.
+
+## Segurança e limites
+
+- Permissões preservadas: activeTab, scripting e storage; sem permissão ampla de sites.
+- Consulta apenas após interação do professor e na origem oficial do SIAGE.
+- Sem leitura de senha, cookies, tokens ou APIs internas, sem requisição direta ao servidor do SIAGE.
+- Aulas/frequências consultadas ficam temporariamente na sessão local, com validade de conciliação de 30 minutos. O contexto da matrícula/ano é separado por um identificador local derivado do cabeçalho, não enviado ao EduQR. Horários e conteúdos planejados persistem no armazenamento local.
+- Identificação de turma pelo nome/componente curricular quando o vínculo é inequívoco; se houver homônimos entre escolas, revise manualmente. O identificador da rota é associado à turma quando visitada.
+- Não há lançamento automático de aulas, frequência ou notas. A preparação do novo formulário é experimental, e não constitui validação de sucesso do servidor.
+- A presença de um registro de aula em uma data não comprova a quantidade de tempos ministrados. Nenhum alerta é prova de falta real ou de omissão oficial: revise o horário, eventos especiais e o diário.
+
+## Testes de desenvolvimento
+
+Foram testados lógica pura, scanner de DOM, consulta automática de páginas com DOM simulado, interface com armazenamento Chrome simulado, preenchimento de rascunho em formulário simulado e ponte agregada. Para reproduzir, com Node e jsdom disponíveis, execute `npm test`. Não é necessário Node ou npm para instalar a extensão. Os testes usam exclusivamente dados fictícios e não navegam ao SIAGE real.
+
+A extensão não foi instalada no navegador do professor nem executada contra um formulário oficial real nesta versão; a homologação desse fluxo e da estrutura 2027 permanece necessária.

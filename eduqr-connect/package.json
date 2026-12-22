@@ -1,0 +1,11 @@
+{
+  "name": "eduqr-connect",
+  "version": "0.6.1",
+  "private": true,
+  "scripts": {
+    "test": "node tests/core.test.cjs && node tests/scanner.test.cjs && node tests/popup.test.cjs && node tests/prefill.test.cjs && node tests/bridge.test.cjs && node tests/batch.test.cjs && node tests/general.test.cjs && node tests/connect.test.cjs && node tests/calendar.test.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
+  }
+}
