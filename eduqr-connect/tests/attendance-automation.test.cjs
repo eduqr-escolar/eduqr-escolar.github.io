@@ -6,11 +6,11 @@ let hash=2166136261;for(const ch of 'Ano Letivo: 2026 - TESTE')hash=Math.imul(ha
 const context={year:2026,scope:(hash>>>0).toString(16),routeId:'test-frequency'};
 const pause=()=>new Promise(resolve=>setImmediate(resolve));
 async function settle(){for(let n=0;n<15;n++)await pause();}
-function portal({readonly=false,native=false,missingPeriod=false,missingTime=false,noResult=false}={}){
+function portal({readonly=false,native=false,missingPeriod=false,missingTime=false,noResult=false,typedRejected=false,selectionDelay=0,calendarDropdown=false,withCalendar=true}={}){
  const dom=new JSDOM('',{url:'https://professor.see.pb.gov.br'+base,runScripts:'outside-only'}),w=dom.window,d=w.document;
  w.Element.prototype.getClientRects=function(){return this.closest('[hidden],[aria-hidden="true"]')||this.type==='hidden'?[]:[{width:20,height:20}];};
  w.setTimeout=fn=>setTimeout(fn,0);
- const state={rows:[{date:'16/12/2026',times:[1]}],saves:0,confirms:0,opens:0,periodEvents:0,rosterClicks:0,dateEvents:0,pending:null,delay:0,saveTargets:[],selected:[]};
+ const state={rows:[{date:'16/12/2026',times:[1]}],saves:0,confirms:0,opens:0,periodEvents:0,rosterClicks:0,dateEvents:0,pending:null,delay:0,saveTargets:[],selected:[],calendarSelections:0,typedRejections:0,selectingDate:false};
  function list(){
   w.history.replaceState({},'',base);d.body.innerHTML=header+heading+'<h2>Frequência</h2><button id="open">Registrar Frequência</button><input placeholder="dd/mm/aaaa"><div>Exibindo '+state.rows.length+' de '+state.rows.length+' registros<table><thead><tr>'+['Data','Período','Tempo','Presença','Responsável','Ações'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+state.rows.map(row=>'<tr><td>'+row.date+'</td><td>4º Período</td><td>'+row.times.map(t=>t+'º Tempo').join(', ')+'</td><td>100,00 %</td><td>NOME-FICTICIO</td><td></td></tr>').join('')+'</tbody></table></div>';
   d.getElementById('open').onclick=()=>{state.opens++;form();};
@@ -20,7 +20,7 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
   d.body.innerHTML=header+'<form><h4>Informações Sobre a Aula</h4><div class="ui-calendar"><label>Data</label><input id="date" placeholder="dd/mm/aaaa" '+(readonly?'readonly':'')+'><button id="datePicker" type="button">Calendário</button></div><label for="period">Período</label><select id="period"><option value="">Selecione</option><option value="4">4º Período</option></select>'+
    (native?'<select multiple id="mutiselect-tempo">'+Array.from({length:9},(_,n)=>'<option value="'+(n+1)+'">'+(n+1)+'º Tempo</option>').join('')+'</select>':'<div id="mutiselect-tempo"><span class="ui-multiselect-label">Selecione</span><ul hidden>'+Array.from({length:9},(_,n)=>'<li role="option"><input type="checkbox"><span role="checkbox" aria-checked="false"></span><span>'+(n+1)+'º Tempo</span></li>').join('')+'<li role="option"><input type="checkbox"><span>Contraturno</span></li></ul></div>')+
    '<table><tbody><tr><td>ESTUDANTE-FICTICIO</td><td><input class="presence" type="checkbox" checked></td><td><input class="presence" type="checkbox" checked></td></tr></tbody></table><button type="button" id="save">Salvar</button><button type="button">Cancelar</button></form>';
-  d.getElementById('date').oninput=()=>{state.dateEvents++;if(!missingPeriod)w.setTimeout(()=>{const select=d.getElementById('period');if(select)select.value='4';});};
+  d.getElementById('date').oninput=()=>{state.dateEvents++;if(typedRejected&&!state.selectingDate){state.typedRejections++;d.getElementById('date').value='';return;}if(!missingPeriod)w.setTimeout(()=>{const select=d.getElementById('period');if(select)select.value='4';});};
   d.getElementById('period').onchange=()=>state.periodEvents++;
   d.querySelectorAll('.presence').forEach(input=>input.onclick=()=>state.rosterClicks++);
   if(native)d.getElementById('mutiselect-tempo').onchange=()=>{state.selected=[...d.getElementById('mutiselect-tempo').selectedOptions].map(o=>Number(o.value));};
@@ -32,8 +32,17 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
   d.getElementById('datePicker').onclick=()=>{
    let month=11;const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
    const cal=d.createElement('div');cal.className='ui-datepicker';d.querySelector('form').append(cal);
-   function draw(){cal.innerHTML='<span class="ui-datepicker-month">'+names[month]+'</span><span class="ui-datepicker-year">2026</span><button type="button" class="ui-datepicker-prev">Anterior</button><button type="button" class="ui-datepicker-next">Próximo</button><table><tbody><tr>'+Array.from({length:31},(_,n)=>'<td><a>'+String(n+1)+'</a></td>').join('')+'</tr></tbody></table>';cal.querySelector('.ui-datepicker-prev').onclick=()=>{month--;draw();};cal.querySelector('.ui-datepicker-next').onclick=()=>{month++;draw();};cal.querySelectorAll('td a').forEach((a,index)=>a.onclick=()=>{const input=d.getElementById('date');input.value=String(index+1).padStart(2,'0')+'/'+String(month+1).padStart(2,'0')+'/2026';input.dispatchEvent(new w.Event('input',{bubbles:true}));cal.remove();});}draw();
+   function draw(){
+    cal.innerHTML=(calendarDropdown?'<select class="ui-datepicker-month">'+names.map((name,index)=>'<option '+(index===month?'selected':'')+'>'+name+'</option>').join('')+'</select><select class="ui-datepicker-year"><option>2025</option><option selected>2026</option></select>':'<span class="ui-datepicker-month">'+names[month]+'</span><span class="ui-datepicker-year">2026</span>')+'<button type="button" class="ui-datepicker-prev">Anterior</button><button type="button" class="ui-datepicker-next">Próximo</button><table><tbody><tr>'+Array.from({length:31},(_,n)=>'<td><a>'+String(n+1)+'</a></td>').join('')+'</tr></tbody></table>';
+    cal.querySelector('.ui-datepicker-prev').onclick=()=>{month--;draw();};cal.querySelector('.ui-datepicker-next').onclick=()=>{month++;draw();};
+    cal.querySelectorAll('td a').forEach((a,index)=>a.onclick=()=>{
+     const date=String(index+1).padStart(2,'0')+'/'+String(month+1).padStart(2,'0')+'/2026';state.calendarSelections++;d.getElementById('date').value='';
+     function commit(ticks){if(ticks){w.setTimeout(()=>commit(ticks-1));return;}const input=d.getElementById('date');input.value=date;state.selectingDate=true;input.dispatchEvent(new w.Event('input',{bubbles:true}));state.selectingDate=false;}
+     commit(selectionDelay);cal.remove();
+    });
+   }draw();
   };
+  if(!withCalendar)d.getElementById('datePicker').remove();
   d.getElementById('save').onclick=()=>{
    state.saves++;assert.equal(state.rosterClicks,0);assert.ok([...d.querySelectorAll('.presence')].every(el=>el.checked));
    const planned={date:d.getElementById('date').value,times:[...state.selected]};state.saveTargets.push(planned);
@@ -59,7 +68,10 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
   assert((await p.control({...request,action:'save'})).ok);const scan=p.scan();assert.equal(scan.login,false);assert.equal(scan.screen,'attendance-form');assert.equal(scan.blockingDialog,true);
   assert((await p.control({...request,action:'password',password:'senha-ficticia'})).pending);assert.equal(p.state.saves,1);assert.equal(p.state.confirms,1);assert.equal(p.state.rosterClicks,0);p.dom.window.close();
  }
- const readonly=portal({readonly:true}),request={...context,displayDate:'17/11/2026',times:[1],period:4};await readonly.control({...request,action:'open'});assert((await readonly.control({...request,action:'date'})).ok);assert.equal(readonly.d.getElementById('date').value,'17/11/2026');readonly.dom.window.close();
+ const readonly=portal({readonly:true,calendarDropdown:true}),request={...context,displayDate:'17/11/2026',times:[1],period:4};await readonly.control({...request,action:'open'});assert((await readonly.control({...request,action:'date'})).ok);assert.equal(readonly.d.getElementById('date').value,'17/11/2026');readonly.dom.window.close();
+ const masked=portal({typedRejected:true,selectionDelay:4});await masked.control({...request,action:'open'});assert((await masked.control({...request,action:'date'})).ok);assert.equal(masked.state.calendarSelections,1);assert.equal(masked.state.typedRejections,0);assert.equal(masked.state.periodEvents,0);assert.equal(masked.d.getElementById('date').value,request.displayDate);masked.dom.window.close();
+ const editable=portal({withCalendar:false});await editable.control({...request,action:'open'});assert((await editable.control({...request,action:'date'})).ok);assert.equal(editable.state.calendarSelections,0);editable.dom.window.close();
+ const discarded=portal({typedRejected:true,withCalendar:false});await discarded.control({...request,action:'open'});assert.equal((await discarded.control({...request,action:'date'})).ok,false);assert.equal(discarded.state.saves,0);discarded.dom.window.close();
  const bad=portal(),r={...context,displayDate:'17/12/2026',times:[1],period:4};await bad.control({...r,action:'open'});await bad.control({...r,action:'date'});await bad.control({...r,action:'times'});
  bad.d.getElementById('date').value='18/12/2026';assert.equal((await bad.control({...r,action:'save'})).ok,false);assert.equal(bad.state.saves,0);bad.d.getElementById('date').value=r.displayDate;
  assert.equal((await bad.control({...r,scope:'other',action:'save'})).ok,false);assert.equal((await bad.control({...r,routeId:'other',action:'save'})).ok,false);bad.dom.window.close();

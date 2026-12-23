@@ -104,17 +104,26 @@ async function automateAttendanceControl(r){
    let input=dateField();
    if(input.value&&input.value!==r.displayDate)throw Error('O formulário já contém outra data. Abra um novo registro.');
    if(input.value!==r.displayDate){
-    if(input.readOnly||input.disabled){
-     const area=input.closest('p-calendar,.ui-calendar,.p-calendar')||input.parentElement;
-     const buttons=[...area.querySelectorAll('button')].filter(enabled).filter(el=>el.type==='button');
+    const area=input.closest('p-calendar,.ui-calendar,.p-calendar')||input.parentElement;
+    const buttons=[...area.querySelectorAll('button')].filter(enabled).filter(el=>el.type==='button');
+    // Angular can discard a DOM-only value even when the input looks editable.
+    // Prefer the portal's calendar so its own selection handler updates the model.
+    if(buttons.length||input.readOnly||input.disabled){
      if(buttons.length!==1)throw Error('O botão do calendário de Data não foi reconhecido.');buttons[0].click();
      const months=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];let picked=false;
+     const position=cal=>{
+      const month=cal.querySelector('.ui-datepicker-month,.p-datepicker-month'),year=cal.querySelector('.ui-datepicker-year,.p-datepicker-year');
+      return [months.indexOf(norm(month?.selectedOptions?.[0]?.textContent||month?.textContent))+1,Number(norm(year?.selectedOptions?.[0]?.textContent||year?.textContent))];
+     };
      for(let step=0;step<37;step++){
-      await wait(100);context();
-      const calendars=[...document.querySelectorAll('.ui-datepicker,.p-datepicker')].filter(shown);
-      if(calendars.length!==1)throw Error('O calendário de Data não foi identificado.');
-      const cal=calendars[0],m=months.indexOf(text(cal.querySelector('.ui-datepicker-month,.p-datepicker-month')))+1,y=Number(text(cal.querySelector('.ui-datepicker-year,.p-datepicker-year')));
-      if(!m||!y)throw Error('O mês ou o ano do calendário não foi reconhecido.');
+      let cal=null,m=null,y=null;
+      for(let n=0;n<40;n++){
+       await wait(100);context();
+       const calendars=[...document.querySelectorAll('.ui-datepicker,.p-datepicker')].filter(shown);
+       if(calendars.length>1)throw Error('Há mais de um calendário de Data aberto.');
+       if(calendars.length===1){const current=position(calendars[0]);if(current[0]&&Number.isInteger(current[1])&&current[1]>=2000){cal=calendars[0];[m,y]=current;break;}}
+      }
+      if(!cal)throw Error('O calendário não confirmou o mês e o ano.');
       const delta=(r.year-y)*12+Number(parsed[2])-m;
       if(!delta){
        const choices=[...cal.querySelectorAll('td a,td span,td button')].filter(enabled).filter(el=>text(el)===String(Number(parsed[1]))&&!el.querySelector('a,span,button')&&!el.closest('.ui-datepicker-other-month,.p-datepicker-other-month,.ui-state-disabled,.p-disabled'));
@@ -123,7 +132,7 @@ async function automateAttendanceControl(r){
       const arrow=cal.querySelector(delta>0?'.ui-datepicker-next,.p-datepicker-next':'.ui-datepicker-prev,.p-datepicker-prev');
       if(!enabled(arrow))throw Error('A navegação do calendário está indisponível.');
       const before=[m,y].join('/');arrow.click();let changed=false;
-      for(let n=0;n<30;n++){await wait(100);context();const current=[...document.querySelectorAll('.ui-datepicker,.p-datepicker')].filter(shown);if(current.length===1){const next=[months.indexOf(text(current[0].querySelector('.ui-datepicker-month,.p-datepicker-month')))+1,Number(text(current[0].querySelector('.ui-datepicker-year,.p-datepicker-year')))].join('/');if(next!==before){changed=true;break;}}}
+      for(let n=0;n<30;n++){await wait(100);context();const current=[...document.querySelectorAll('.ui-datepicker,.p-datepicker')].filter(shown);if(current.length===1){const next=position(current[0]);if(next[0]&&Number.isInteger(next[1])&&next[1]>=2000&&next.join('/')!==before){changed=true;break;}}}
       if(!changed)throw Error('O calendário não confirmou a mudança de mês.');
      }
      if(!picked)throw Error('A data está fora do intervalo do calendário.');
@@ -132,9 +141,10 @@ async function automateAttendanceControl(r){
    let stable=null;
    for(let n=0;n<40;n++){
     await wait(150);context();input=dateField();const value=period();
-    if(input.value!==r.displayDate)throw Error('O SIAGE não manteve a data preenchida.');
+    if(input.value!==r.displayDate){stable=null;if(input.value)throw Error('O SIAGE apresentou outra data após a seleção.');continue;}
     if(value&&stable===value)return {ok:true,period:value};stable=value;
    }
+   if(dateField().value!==r.displayDate)throw Error('O SIAGE não manteve a data após a seleção. Confira o campo Data no portal.');
    throw Error('O SIAGE não preencheu automaticamente o Período para a data.');
   }
   if(r.action==='times'){

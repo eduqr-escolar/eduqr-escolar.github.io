@@ -1,3 +1,15 @@
+# SIAGEITE 0.9.16 — Seleção de data da frequência pelo calendário
+
+Corrige a etapa que interrompeu o primeiro teste real com a mensagem de que o SIAGE não manteve a data preenchida. A extensão passa a priorizar a seleção no calendário do portal mesmo quando o campo Data parece editável. Isso permite que o componente da página atualize seu estado interno e preencha o Período automaticamente.
+
+A seleção aguarda o calendário carregar, lê mês/ano tanto em texto quanto em seletores e espera a data e o período ficarem estáveis. Um campo temporariamente vazio durante a atualização não causa mais interrupção imediata. Uma data divergente ou não confirmada continua bloqueando o salvamento.
+
+Testes simulam um campo editável que descarta digitação direta, seleção pelo calendário com atualização atrasada, navegação entre meses, cabeçalhos com seletores de mês/ano e continuidade de duas frequências com senha e verificação. O novo comportamento ainda requer reteste no SIAGE real.
+
+Para repetir o teste: atualize os arquivos na mesma pasta, recarregue a extensão em chrome://extensions, feche a tela antiga da extensão e, no SIAGE, cancele o formulário pendente para voltar à listagem de Frequência. Depois reabra a área de frequências da extensão. Os dias e tempos salvos são preservados.
+
+---
+
 # SIAGEITE 0.9.15 — Registro automático de frequência (em teste)
 
 Fluxo desenvolvido a partir das capturas do SIAGE fornecidas pelo professor: abra uma turma, entre em Frequência e abra a área Registro de frequências da extensão. Confira a turma reconhecida, selecione as datas e os tempos de 1º a 9º, informe a senha individual e clique em Registrar frequências uma única vez.
