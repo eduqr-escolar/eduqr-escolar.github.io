@@ -16,7 +16,7 @@ function settings(){
   '<section class="settings-group" aria-labelledby="settingsData"><h3 id="settingsData">Dados e recuperação</h3><div class="settings-actions">'+
   card('settingsBackup','Backup e restauração','Exporte seus dados ou recupere uma cópia.','backup()','backup')+
   card('settingsTrash','Lixeira','Recupere estudantes e atividades excluídos.','trashView()','trash')+
-  '</div></section>'+schoolSettings()+
+  '</div></section>'+
   '<section class="settings-group" aria-labelledby="settingsSystem"><h3 id="settingsSystem">Informações do sistema</h3><dl class="settings-info"><div><dt>Aplicativo</dt><dd>'+EduQRBrand.name+'</dd></div><div><dt>Versão</dt><dd>'+EduQRBrand.version+'</dd></div><div><dt>Escola</dt><dd>ECIT Gertrudes Leite</dd></div></dl></section></div>';
  if(typeof checkTeacherAdmin==='function')void checkTeacherAdmin(user);
 }
