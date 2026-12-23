@@ -1,3 +1,15 @@
+# EduQR Connect 0.9.8 — Espaços de aulas, frequências e notas
+
+- Registro de aulas: fluxo automático já disponível.
+- Registro de frequências: tela própria, identificada como Em breve.
+- Notas: tela própria, identificada como Em breve.
+- Menu no ícone da extensão e navegação entre as três áreas.
+- A troca de área é bloqueada durante um registro de aulas em andamento.
+
+Para atualizar, extraia o pacote na mesma pasta instalada, clique em Recarregar em chrome://extensions e reabra a extensão. As duas novas áreas ainda não registram frequências ou notas no SIAGE.
+
+---
+
 # EduQR Connect 0.9.7 — Conferência após fechar a confirmação
 
 A captura da extensão mostrou que a paginação foi bloqueada por uma janela após salvar; a captura seguinte do SIAGE já mostrava a lista normal. Esta atualização trata a transição sem considerar o salvamento falho imediatamente.

@@ -1,7 +1,7 @@
 /* SIAGE release landing page. Official records are written by the installed extension. */
 (function(root){
   'use strict';
-  const VERSION='0.9.7',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
+  const VERSION='0.9.8',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
   function mount({host}){
     const doc=host.ownerDocument,tag=(type,text)=>{const el=doc.createElement(type);if(text!==undefined)el.textContent=text;return el;};
     const page=tag('div');page.className='settings-page siage-shortcut';

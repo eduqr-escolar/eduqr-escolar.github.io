@@ -336,3 +336,7 @@ $('copy').onclick=async()=>{if(!lastDraft)return;try{await navigator.clipboard.w
 init().catch(()=>alert('Não foi possível carregar o armazenamento local.','error'));
 
 $('openPlanner').onclick=async()=>{const tab=await activeSIAGE();if(!tab){alert('Abra o SIAGE e clique novamente no ícone da extensão.','error');document.querySelector('details').open=true;return;}await chrome.tabs.create({url:chrome.runtime.getURL('simple.html')+'?siageTab='+tab.id});};
+
+for(const [id,path] of [['openAttendance','attendance.html'],['openGrades','grades.html']]){
+ $(id).onclick=async()=>{const tab=await activeSIAGE();await chrome.tabs.create({url:chrome.runtime.getURL(path)+(tab?'?siageTab='+tab.id:'')});};
+}

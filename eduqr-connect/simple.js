@@ -178,3 +178,8 @@ $('register').onclick=async()=>{
  });
 };
 identify().catch(e=>note(e.message));
+
+// Preserve the active batch when switching between extension modules.
+document.querySelector('.module-nav')?.addEventListener('click',event=>{
+ if(busy&&event.target.closest('a')){event.preventDefault();note('Aguarde o registro terminar ou clique em Interromper antes de trocar de área.');}
+},true);

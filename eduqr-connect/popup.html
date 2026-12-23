@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EduQR Connect</title><link rel="stylesheet" href="popup.css"></head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true">EQ</span><div><h1>EduQR Connect</h1><p>SIAGE · 0.9.7</p></div></div><span class="tag">Consulta</span></header>
-<div class="actions"><button id="openPlanner" class="primary full">Registrar aulas</button></div><p class="helper" style="padding:0 14px">Abra a turma no SIAGE. Cole as aulas, informe a senha e registre. A frequência será feita manualmente no SIAGE.</p><details style="padding:0 14px"><summary>Ferramentas anteriores de consulta</summary><div id="notice" role="status" aria-live="polite">Abra o SIAGE e verifique a página atual.</div>
+<header><div class="brand"><span class="logo" aria-hidden="true">EQ</span><div><h1>EduQR Connect</h1><p>SIAGE · 0.9.8</p></div></div><span class="tag">SIAGE</span></header>
+<nav class="module-menu" aria-label="Funcionalidades da extensão"><button id="openPlanner" class="primary full">Registro de aulas <small>Disponível</small></button><button id="openAttendance" class="secondary full">Registro de frequências <small>Em breve</small></button><button id="openGrades" class="secondary full">Notas <small>Em breve</small></button></nav><p class="helper" style="padding:0 14px">Abra a turma no SIAGE. Cole as aulas, informe a senha e registre. Frequências e notas têm espaços próprios, em breve.</p><details style="padding:0 14px"><summary>Ferramentas anteriores de consulta</summary><div id="notice" role="status" aria-live="polite">Abra o SIAGE e verifique a página atual.</div>
 <div class="actions"><button id="scan" class="primary">Verificar página atual</button><button id="open" class="secondary">Abrir SIAGE</button></div>
 <div class="batch-actions"><button id="scanGeneral" class="primary full general-primary">Consultar todas as turmas</button><button id="scanAll" class="secondary full">Consultar todas as páginas</button>
 <div id="batchProgress" hidden><div class="batch-line"><strong id="batchTitle">Consulta em andamento</strong><span id="batchCount"></span></div><progress id="batchBar" max="100" value="0" aria-label="Progresso da consulta"></progress><p id="batchDetail" aria-live="polite"></p><button id="stopBatch" class="secondary full" type="button">Interromper consulta</button></div>
@@ -63,5 +63,5 @@
   <h2>Planejamento salvo</h2><div id="plans" class="list"></div>
 </section>
 </main></details>
-<footer>Somente consulta e preparação local. Sem acesso a senhas, nomes de estudantes ou envio de registros.</footer>
+<footer>Registro de aulas disponível. Frequências e notas: em breve.</footer>
 <script src="core.js"></script><script src="batch.js"></script><script src="pagination.js"></script><script src="prefill.js"></script><script src="popup.js"></script></body></html>
