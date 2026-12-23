@@ -1,3 +1,17 @@
+# EduQR Connect 0.9.9 — Preenchimento de notas por nome
+
+Abra a tela de edição das notas da turma e do período no SIAGE. Pelo ícone da extensão, abra Notas. Cole a tabela e clique em Conferir estudantes; revise os resultados e clique em Preencher notas. Confira, salve e confirme manualmente no SIAGE.
+
+Colunas sem cabeçalho: Estudante, Nota 1, Rec. 1, Nota 2, Rec. 2, Nota 3, Rec. 3 e Rec. global. Com cabeçalho, podem ser usadas apenas as colunas desejadas. Aceita tabulação ou ponto e vírgula, notas de 0 a 10 e uma casa decimal. Vazios preservam valores; zero preenche. A média não é alterada.
+
+A correspondência é pelo nome completo, sem considerar acentos, maiúsculas e espaços repetidos. Nomes repetidos ou ausentes exigem revisão. Notas diferentes existentes são preservadas por padrão; marque a opção de substituição e confira novamente para alterá-las. Troca de turma/período e alterações nas notas após a conferência bloqueiam o preenchimento.
+
+Os dados colados e os nomes lidos ficam somente na memória da tela aberta da extensão. Não são gravados no armazenamento nem enviados ao EduQR. A extensão não salva notas, não solicita senha de notas e não aciona confirmação.
+
+Validação automatizada em estruturas simuladas de tabela e blocos. A leitura do formulário real do SIAGE ainda precisa do teste pelo professor. Se a estrutura não for reconhecida, a extensão interrompe sem modificar campos.
+
+---
+
 # EduQR Connect 0.9.8 — Espaços de aulas, frequências e notas
 
 - Registro de aulas: fluxo automático já disponível.

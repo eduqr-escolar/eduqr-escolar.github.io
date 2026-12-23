@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "EduQR Connect",
-  "version": "0.9.8",
-  "description": "Registro de aulas na turma aberta do SIAGE: cole datas e conteúdos, informe a senha de confirmação e registre em sequência.",
+  "version": "0.9.9",
+  "description": "Registro automático de aulas e preenchimento de notas por nome no SIAGE. Confira e salve as notas manualmente.",
   "permissions": [
     "activeTab",
     "scripting",

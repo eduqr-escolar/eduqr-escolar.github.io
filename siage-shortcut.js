@@ -1,12 +1,12 @@
 /* SIAGE release landing page. Official records are written by the installed extension. */
 (function(root){
   'use strict';
-  const VERSION='0.9.8',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
+  const VERSION='0.9.9',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
   function mount({host}){
     const doc=host.ownerDocument,tag=(type,text)=>{const el=doc.createElement(type);if(text!==undefined)el.textContent=text;return el;};
     const page=tag('div');page.className='settings-page siage-shortcut';
     const heading=tag('section');heading.className='settings-heading';
-    const title=tag('h2','SIAGE');title.id='siageShortcutTitle';heading.append(title,tag('p','Acesse o portal e use o EduQR Connect para registrar as aulas de cada turma.'));page.append(heading);
+    const title=tag('h2','SIAGE');title.id='siageShortcutTitle';heading.append(title,tag('p','Acesse o portal e use o EduQR Connect para registrar aulas e preencher notas por turma.'));page.append(heading);
     function group(id,title){
       const section=tag('section');section.className='settings-group';section.setAttribute('aria-labelledby',id);
       const heading=tag('h3',title);heading.id=id;section.append(heading);page.append(section);return section;
@@ -35,8 +35,10 @@
     ]){const item=tag('li');item.append(tag('strong',title),tag('p',detail));steps.append(item);}
     registration.append(steps);
     const note=tag('p','A extensão seleciona mês, dia e período, confirma cada registro e ignora as datas já registradas.');note.className='siage-help';registration.append(note);
+    const grades=group('siageGrades','Como preencher notas');
+    grades.append(tag('p','Abra a tela de notas da turma e do período no SIAGE. Na extensão, entre em Notas, cole os nomes e as notas e clique em Conferir estudantes. Revise o resultado e clique em Preencher notas. Depois, confira e salve manualmente no SIAGE.'));
     const info=group('siageAvailability','Recursos disponíveis'),list=tag('dl');list.className='settings-info';
-    for(const [name,value] of [['Registro de aulas','Automático, turma por turma'],['Frequência','Preenchimento manual no SIAGE'],['Lançamento de notas','Preenchimento manual no SIAGE']]){const item=tag('div');item.append(tag('dt',name),tag('dd',value));list.append(item);}
+    for(const [name,value] of [['Registro de aulas','Automático, turma por turma'],['Frequência','Preenchimento manual no SIAGE'],['Lançamento de notas','Colagem por nome · salvamento manual']]){const item=tag('div');item.append(tag('dt',name),tag('dd',value));list.append(item);}
     info.append(list);host.replaceChildren(page);
   }
   root.EduQRSiageShortcut=Object.freeze({mount,VERSION,ARCHIVE});
