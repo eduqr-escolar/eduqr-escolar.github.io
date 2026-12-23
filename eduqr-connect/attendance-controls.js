@@ -56,7 +56,7 @@ async function automateAttendanceControl(r){
  function timeOptions(){
   const root=widget(),id=root.getAttribute('aria-controls')||root.querySelector('[aria-controls]')?.getAttribute('aria-controls'),extra=id&&document.getElementById(id);
   const scopes=extra&&!root.contains(extra)?[root,extra]:[root];
-  const candidates=[...new Set(scopes.flatMap(area=>[...area.querySelectorAll('li,[role="option"],label')]))].filter(shown).filter(el=>timeValue(text(el)));
+  const candidates=[...new Set(scopes.flatMap(area=>[...area.querySelectorAll('li,[role="option"],label')]))].filter(shown).filter(el=>!el.closest('.ui-multiselect-label')&&timeValue(text(el)));
   const selected=summary();
   return candidates.filter(el=>!candidates.some(parent=>parent!==el&&parent.contains(el))).map(el=>{
    // A label can be a sibling of the checkbox component rather than its parent.
