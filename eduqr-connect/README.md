@@ -1,3 +1,13 @@
+# EduQR Connect 0.9.10 — Colagem direta do Excel do EduQR
+
+Na exportação de um bimestre do EduQR, copie a tabela inteira do Excel, incluindo o cabeçalho Estudante e as colunas Avaliação, Recuperação e Média. Cole em Notas na extensão e clique em Conferir estudantes, depois em Preencher notas. Confira e salve manualmente no SIAGE, na mesma turma e período da planilha.
+
+Avaliação 1 a 3 corresponde a Nota 1 a 3. Recuperação 1 a 3 mantém a coluna correspondente. A coluna Média é ignorada e nunca é usada como recuperação global. Rec. global só é preenchida quando houver uma coluna específica com esse cabeçalho. Os cabeçalhos manuais Nota 1 a 3 continuam aceitos. A exportação anual não corresponde a essa tela e é recusada com uma orientação para usar um bimestre.
+
+Validação com tabelas geradas pelo código real do exportador do EduQR (duas e três avaliações), notas zero, campos vazios e recuperação; testes de preenchimento e proteções existentes preservados.
+
+---
+
 # EduQR Connect 0.9.9 — Preenchimento de notas por nome
 
 Abra a tela de edição das notas da turma e do período no SIAGE. Pelo ícone da extensão, abra Notas. Cole a tabela e clique em Conferir estudantes; revise os resultados e clique em Preencher notas. Confira, salve e confirme manualmente no SIAGE.

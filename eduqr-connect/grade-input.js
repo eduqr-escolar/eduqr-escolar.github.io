@@ -12,18 +12,23 @@
   if(/^(nome(?: do (?:aluno|estudante))?|aluno|estudante)s?$/.test(name(cells[0][0]))){
    header=true;const columns=cells.shift().slice(1);map=columns.map(value=>{
     const label=name(value).replace(/[.ªº°]/g,'').replace(/\s+/g,' ');
-    const note=label.match(/^(?:nota|n)\s*([123])$/),rec=label.match(/^(?:rec|recuperacao|rec\/rep)\s*([123])$/);
+    if(label==='media')return null;
+    if(/bimestre|^mqb$|^mpa$|^prova final$|^situacao pedagogica$/.test(label))throw Error('Use a exportação de um bimestre do EduQR. A planilha anual não corresponde às avaliações desta tela.');
+    const note=label.match(/^(?:nota|n|avaliacao)\s*([123])$/),rec=label.match(/^(?:rec|recuperacao|rec\/rep)\s*([123])$/);
     if(note)return (Number(note[1])-1)*2;if(rec)return (Number(rec[1])-1)*2+1;
     if(/^(?:rec|recuperacao)\s*global$/.test(label))return 6;
-    throw Error('Cabeçalho não reconhecido: '+value+'. Use Nota 1, Rec. 1, Nota 2, Rec. 2, Nota 3, Rec. 3 e Rec. global.');
-   });if(!map.length||map.length>7||new Set(map).size!==map.length)throw Error('Confira as colunas do cabeçalho.');
+    throw Error('Cabeçalho não reconhecido: '+value+'. Use Avaliação 1 a 3 (ou Nota 1 a 3), Recuperação 1 a 3 e Rec. global. A coluna Média é ignorada.');
+   });const mapped=map.filter(column=>column!==null);if(!mapped.length||map.length>8||new Set(mapped).size!==mapped.length||map.filter(column=>column===null).length>1)throw Error('Confira as colunas do cabeçalho. Inclua ao menos uma coluna de nota, sem duplicações.');
   }
   if(!cells.length)throw Error('Inclua ao menos um estudante.');
   return cells.map((cell,index)=>{
    const row={name:cell[0]||'',key:name(cell[0]),values:Array(7).fill(null),errors:[],line:index+(header?2:1)};
    if(row.key.split(' ').length<2)row.errors.push('Informe o nome completo.');
-   if(cell.length<2||cell.length>8||(header&&cell.length>map.length+1))row.errors.push('Confira as colunas da linha.');
-   for(let i=1;i<cell.length&&i<=7;i++)try{row.values[map[i-1]]=grade(cell[i]);}catch(e){row.errors.push(fields[map[i-1]]+': '+e.message)}
+   if(cell.length<2||cell.length>(header?map.length+1:8))row.errors.push('Confira as colunas da linha.');
+   for(let i=1;i<cell.length&&i<=map.length;i++){
+    const column=map[i-1];if(column===null)continue;
+    try{row.values[column]=grade(cell[i]);}catch(e){row.errors.push(fields[column]+': '+e.message)}
+   }
    if(!row.errors.length&&row.values.every(v=>v===null))row.errors.push('Nenhuma nota informada.');return row;
   });
  }

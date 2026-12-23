@@ -1,7 +1,7 @@
 /* SIAGE release landing page. Official records are written by the installed extension. */
 (function(root){
   'use strict';
-  const VERSION='0.9.9',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
+  const VERSION='0.9.10',ARCHIVE='./downloads/EduQR-Connect-'+VERSION+'.zip';
   function mount({host}){
     const doc=host.ownerDocument,tag=(type,text)=>{const el=doc.createElement(type);if(text!==undefined)el.textContent=text;return el;};
     const page=tag('div');page.className='settings-page siage-shortcut';
@@ -36,7 +36,7 @@
     registration.append(steps);
     const note=tag('p','A extensão seleciona mês, dia e período, confirma cada registro e ignora as datas já registradas.');note.className='siage-help';registration.append(note);
     const grades=group('siageGrades','Como preencher notas');
-    grades.append(tag('p','Abra a tela de notas da turma e do período no SIAGE. Na extensão, entre em Notas, cole os nomes e as notas e clique em Conferir estudantes. Revise o resultado e clique em Preencher notas. Depois, confira e salve manualmente no SIAGE.'));
+    grades.append(tag('p','Abra a tela de notas da turma e do período no SIAGE. Exporte as notas do bimestre pelo EduQR e copie a tabela inteira do Excel, incluindo o cabeçalho. Na extensão, entre em Notas, cole e clique em Conferir estudantes. A coluna Média será ignorada. Revise o resultado e clique em Preencher notas. Depois, confira e salve manualmente no SIAGE.'));
     const info=group('siageAvailability','Recursos disponíveis'),list=tag('dl');list.className='settings-info';
     for(const [name,value] of [['Registro de aulas','Automático, turma por turma'],['Frequência','Preenchimento manual no SIAGE'],['Lançamento de notas','Colagem por nome · salvamento manual']]){const item=tag('div');item.append(tag('dt',name),tag('dd',value));list.append(item);}
     info.append(list);host.replaceChildren(page);

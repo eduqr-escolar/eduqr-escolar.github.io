@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..');
 const paste='Estudante\tNota 1\tRec. 1\tNota 2\tRec. 2\tNota 3\tRec. 3\tRec. global\n  ANA   LÚCIA \t0\t\t8,5\t\t\t\t9\nBruno Silva\t11';
 let rows=G.parse(paste);assert.equal(rows[0].key,'ana lucia');assert.equal(rows[0].values[0],0);assert.equal(rows[0].values[2],8.5);assert(rows[1].errors.length);assert.equal(G.parse('Nome;Rec. global;Nota 2\nAna Lucia;7,0;8')[0].values[6],7);
-assert.throws(()=>G.parse('Nome\tMédia\nAna Lucia\t8'));assert.throws(()=>G.parse('Nome\tNota 1\tNota 1\nAna Lucia\t8\t9'));assert.throws(()=>G.parse(''));
+assert.throws(()=>G.parse('Nome\tMédia\nAna Lucia\t8'));assert.deepEqual(G.parse('Estudante\tAvaliação 1\tRecuperação 1\tMédia\nAna Lucia\t0\t8,5\t9,9')[0].values,[0,8.5,null,null,null,null,null]);assert.throws(()=>G.parse('Nome\tNota 1\tNota 1\nAna Lucia\t8\t9'));assert.throws(()=>G.parse(''));
 const students=[{index:0,name:'Bruno Silva',values:Array(7).fill('')},{index:1,name:'Ana Lucia',values:['8,0','','','','','','']}];
 let plan=G.plan(rows,students);assert.equal(plan.actions.length,2);assert(plan.results[0].conflicts===1);plan=G.plan(rows,students,true);assert.equal(plan.actions.length,3);assert.equal(plan.actions[0].index,1);
 assert.equal(G.plan(G.parse('Ana Lucia\t8\nAna Lúcia\t9'),students,true).actions.length,0);assert.equal(G.plan(G.parse('Ana Lucia\t8'),[students[1],students[1]]).actions.length,0);assert.equal(G.plan(G.parse('Outra Pessoa\t8'),students).actions.length,0);
@@ -36,3 +36,17 @@ assert(events>=8);portal.window.close();console.log('PASS: parsing, accents, ord
  d.getElementById('gradePaste').value='Outro Nome\t8';d.getElementById('gradePaste').oninput();assert.equal(d.getElementById('gradeRows').children.length,0);d.getElementById('gradeClear').onclick();assert.equal(d.getElementById('gradePaste').value,'');assert.equal(d.getElementById('gradeOverwrite').checked,false);
  ui.window.close();console.log('PASS: notes UI check/fill, zero grade, source-row order, substitution invalidation, single fill and manual save message.');
 })().catch(error=>{console.error(error);process.exitCode=1});
+// EduQR bimonthly Excel clipboard headers; averages must never become recovery grades.
+for(const count of [1,2,3]){
+ const header=['Estudante',...Array.from({length:count},(_,i)=>['Avaliação '+(i+1),'Recuperação '+(i+1)]).flat(),'Média'];
+ const pairs=[[0,6.5],[8,null],[9.5,10]].slice(0,count),values=['Ana Lucia',...pairs.flat(),'9,9'];
+ const parsed=G.parse(header.join('\t')+'\n'+values.map(v=>v===null?'':v).join('\t'))[0];
+ assert.equal(parsed.errors.length,0);assert.deepEqual(parsed.values,pairs.flat().concat(Array(7-count*2).fill(null)));assert.equal(parsed.values[6],null);
+}
+assert.deepEqual(G.parse('Estudante\tMédia\tRecuperação 3\tAvaliação 3\nAna Lucia\tERRO IGNORADO\t0\t8,5')[0].values,[null,null,null,null,8.5,0,null]);
+assert.deepEqual(G.parse('Nome;Nota 1;Rec. global;Média\nAna Lucia;7;8;9')[0].values,[7,null,null,null,null,null,8]);
+assert.throws(()=>G.parse('Estudante\tAvaliação 1\tNota 1\nAna Lucia\t8\t9'));
+assert.throws(()=>G.parse('Estudante\tAvaliação 1\tMédia\tMédia\nAna Lucia\t8\t8\t8'));
+assert.throws(()=>G.parse('Estudante\t1º bimestre\t2º bimestre\nAna Lucia\t8\t9'),/planilha anual/);
+assert.throws(()=>G.parse('Estudante\tAvaliação 4\nAna Lucia\t8'));
+console.log('PASS: Excel headers, reordered/ignored mean, global recovery isolation, duplicate columns, unsupported assessment and annual export rejection.');
