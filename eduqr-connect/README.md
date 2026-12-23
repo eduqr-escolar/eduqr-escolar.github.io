@@ -1,3 +1,23 @@
+# SIAGEITE 0.9.15 — Registro automático de frequência (em teste)
+
+Fluxo desenvolvido a partir das capturas do SIAGE fornecidas pelo professor: abra uma turma, entre em Frequência e abra a área Registro de frequências da extensão. Confira a turma reconhecida, selecione as datas e os tempos de 1º a 9º, informe a senha individual e clique em Registrar frequências uma única vez.
+
+- A extensão abre Registrar Frequência, preenche a data e aguarda o Período automático do SIAGE. Não altera o bimestre manualmente.
+- Seleciona um ou mais tempos, preservando as marcações de presença que o SIAGE já apresenta. Nenhum controle de estudante é alterado. O padrão do portal observado é todos presentes; as faltas reais são ajustadas manualmente pelo professor.
+- Clica em Salvar, preenche a senha e confirma. O componente existente de senha salva e sua criptografia foram preservados e compartilhados com o registro de aulas.
+- Aguarda a listagem e confirma a data e todos os tempos antes de avançar automaticamente à próxima data. A mensagem de sucesso, sozinha, não comprova o registro.
+- Consulta todas as páginas sem filtros. Tempos existentes são preservados; em uma data com parte dos tempos registrada, envia somente os tempos faltantes.
+- Grava o estado da tentativa antes de Salvar. Dúvidas de confirmação interrompem a execução e não geram reenvio automático. Uma nova tentativa exige consulta completa e autorização explícita do professor.
+- Interromper bloqueia novos envios e apaga a senha em memória. Um salvamento já iniciado continua sendo apenas conferido; após interrupção não há novo envio de senha.
+- O bloqueio entre janelas é compartilhado com aulas. Aulas e notas mantêm seus fluxos anteriores.
+- O formato de leitura inicial é DD/MM/AAAA, conforme as capturas. Em Opções de leitura, é possível escolher MM/DD/AAAA ou detecção automática. Evidência incompatível interrompe a leitura. Até 100 datas por execução; datas futuras ficam para revisão.
+
+**Validação:** testes automatizados em DOM simulado, incluindo duas datas seguidas, vários tempos, período automático, senha, atualização tardia da listagem, repetição sem duplicação, presença preservada, falhas e cancelamento. O registro automático de frequência ainda requer o primeiro teste no SIAGE real pelo professor; as capturas validam a sequência visual, não toda a estrutura interna de cada controle. Se um controle não for reconhecido, a execução para com uma mensagem sem inventar outra ação.
+
+Para atualizar a instalação de teste, extraia o pacote na mesma pasta já instalada, clique em Recarregar em chrome://extensions e reabra as telas da extensão. No EduQR, permanece o aviso SIAGEITE será lançado em breve e o download público continua oculto.
+
+---
+
 # SIAGEITE 0.9.14 — Calendário de frequência por turma
 
 Na área Registro de frequências, abra a turma e a listagem de Frequência no SIAGE e clique em Atualizar turma. A extensão reconhece somente a turma aberta, sem consultar todas as turmas.

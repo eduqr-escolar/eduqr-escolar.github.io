@@ -38,7 +38,7 @@
   };
   const labels=[...document.querySelectorAll('nav a,nav button,[role="menuitem"],a,button,h1,h2,h3,h4,h5,h6,label,[role="tab"]')].filter(visible).map(e=>norm(tx(e)||e.getAttribute('aria-label')));
   const has=r=>labels.some(s=>r.test(s));
-  const login=!/^\/diario\/minhas-turmas\/listagem-turmas\/turma\/[^/]+\/registro-aula(?:\/|$)/.test(location.pathname)&&[...document.querySelectorAll('input[type="password"]')].some(visible);
+  const login=!/^\/diario\/minhas-turmas\/listagem-turmas\/turma\/[^/]+\/(?:registro-aula|frequencia)(?:\/|$)/.test(location.pathname)&&[...document.querySelectorAll('input[type="password"]')].some(visible);
   const header=[...document.querySelectorAll('a')].find(e=>visible(e)&&norm(tx(e)).startsWith('ano letivo:'));
   const year=Number(tx(header).match(/\b(20\d{2})\b/)?.[1]||0)||null;
   const route=location.pathname;

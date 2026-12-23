@@ -44,6 +44,6 @@ console.log('PASS: frequency dates, leap years, school year, explicit times 1–
  year=2028;await d.getElementById('identify').onclick();month(1);assert.equal(d.querySelectorAll('#calendar button').length,29);
  year=2026;await d.getElementById('identify').onclick();d.getElementById('clearDates').click();await settle();assert.deepEqual(saved[key()].dates,{});assert.deepEqual(saved[key('class-b')].dates['2026-12-02'],[9]);
  screen='attendance-form';await d.getElementById('identify').onclick();assert.equal(d.getElementById('month').disabled,true);assert.match(d.getElementById('notice').textContent,/listagem de Frequência/);
- assert.equal(scanCount,8);assert.equal(d.querySelector('a[data-module="lessons"]').search,'?siageTab=7');assert.equal(d.querySelector('input[type="password"]'),null);
+ assert.equal(scanCount,8);assert.equal(d.querySelector('a[data-module="lessons"]').search,'?siageTab=7');assert.ok(d.querySelector('input[type="password"]'));assert.equal(d.getElementById('register').disabled,true);
  ui.window.close();console.log('PASS: read-only class recognition, calendar months/leap years, per-date times, copy/paste, persistence, class/account/year isolation, deselection, clearing and form rejection.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

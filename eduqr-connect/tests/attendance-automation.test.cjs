@@ -1,0 +1,86 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
+const root=path.join(__dirname,'..'),readFile=file=>fs.readFileSync(path.join(root,file),'utf8'),scanner=readFile('scanner.js');
+const base='/diario/minhas-turmas/listagem-turmas/turma/test-frequency/frequencia';
+const header='<a>Ano Letivo: 2026 - TESTE</a>',heading='<h4>Ensino Médio - 3ª Série D</h4><div><strong>Componente Curricular:</strong> Sociologia</div>';
+let hash=2166136261;for(const ch of 'Ano Letivo: 2026 - TESTE')hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+const context={year:2026,scope:(hash>>>0).toString(16),routeId:'test-frequency'};
+const pause=()=>new Promise(resolve=>setImmediate(resolve));
+async function settle(){for(let n=0;n<15;n++)await pause();}
+function portal({readonly=false,native=false,missingPeriod=false,missingTime=false,noResult=false}={}){
+ const dom=new JSDOM('',{url:'https://professor.see.pb.gov.br'+base,runScripts:'outside-only'}),w=dom.window,d=w.document;
+ w.Element.prototype.getClientRects=function(){return this.closest('[hidden],[aria-hidden="true"]')||this.type==='hidden'?[]:[{width:20,height:20}];};
+ w.setTimeout=fn=>setTimeout(fn,0);
+ const state={rows:[{date:'16/12/2026',times:[1]}],saves:0,confirms:0,opens:0,periodEvents:0,rosterClicks:0,dateEvents:0,pending:null,delay:0,saveTargets:[],selected:[]};
+ function list(){
+  w.history.replaceState({},'',base);d.body.innerHTML=header+heading+'<h2>Frequência</h2><button id="open">Registrar Frequência</button><input placeholder="dd/mm/aaaa"><div>Exibindo '+state.rows.length+' de '+state.rows.length+' registros<table><thead><tr>'+['Data','Período','Tempo','Presença','Responsável','Ações'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+state.rows.map(row=>'<tr><td>'+row.date+'</td><td>4º Período</td><td>'+row.times.map(t=>t+'º Tempo').join(', ')+'</td><td>100,00 %</td><td>NOME-FICTICIO</td><td></td></tr>').join('')+'</tbody></table></div>';
+  d.getElementById('open').onclick=()=>{state.opens++;form();};
+ }
+ function form(){
+  w.history.replaceState({},'',base+'/cadastrar');state.selected=[];
+  d.body.innerHTML=header+'<form><h4>Informações Sobre a Aula</h4><div class="ui-calendar"><label>Data</label><input id="date" placeholder="dd/mm/aaaa" '+(readonly?'readonly':'')+'><button id="datePicker" type="button">Calendário</button></div><label for="period">Período</label><select id="period"><option value="">Selecione</option><option value="4">4º Período</option></select>'+
+   (native?'<select multiple id="mutiselect-tempo">'+Array.from({length:9},(_,n)=>'<option value="'+(n+1)+'">'+(n+1)+'º Tempo</option>').join('')+'</select>':'<div id="mutiselect-tempo"><span class="ui-multiselect-label">Selecione</span><ul hidden>'+Array.from({length:9},(_,n)=>'<li role="option"><input type="checkbox"><span role="checkbox" aria-checked="false"></span><span>'+(n+1)+'º Tempo</span></li>').join('')+'<li role="option"><input type="checkbox"><span>Contraturno</span></li></ul></div>')+
+   '<table><tbody><tr><td>ESTUDANTE-FICTICIO</td><td><input class="presence" type="checkbox" checked></td><td><input class="presence" type="checkbox" checked></td></tr></tbody></table><button type="button" id="save">Salvar</button><button type="button">Cancelar</button></form>';
+  d.getElementById('date').oninput=()=>{state.dateEvents++;if(!missingPeriod)w.setTimeout(()=>{const select=d.getElementById('period');if(select)select.value='4';});};
+  d.getElementById('period').onchange=()=>state.periodEvents++;
+  d.querySelectorAll('.presence').forEach(input=>input.onclick=()=>state.rosterClicks++);
+  if(native)d.getElementById('mutiselect-tempo').onchange=()=>{state.selected=[...d.getElementById('mutiselect-tempo').selectedOptions].map(o=>Number(o.value));};
+  else{
+   const widget=d.getElementById('mutiselect-tempo'),label=widget.querySelector('.ui-multiselect-label'),panel=widget.querySelector('ul');
+   label.onclick=()=>panel.hidden=!panel.hidden;
+   widget.querySelectorAll('li').forEach((li,index)=>{if(missingTime&&index===8){li.remove();return;}li.onclick=()=>{const input=li.querySelector('input');input.checked=!input.checked;li.querySelector('[role="checkbox"]')?.setAttribute('aria-checked',String(input.checked));state.selected=[...widget.querySelectorAll('li')].filter(el=>el.querySelector('input').checked).map(el=>Number(el.textContent.match(/([1-9])º Tempo/)?.[1]||0));label.textContent=state.selected.length?state.selected.map(t=>t+'º Tempo').join(', '):'Selecione';};});
+  }
+  d.getElementById('datePicker').onclick=()=>{
+   let month=11;const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+   const cal=d.createElement('div');cal.className='ui-datepicker';d.querySelector('form').append(cal);
+   function draw(){cal.innerHTML='<span class="ui-datepicker-month">'+names[month]+'</span><span class="ui-datepicker-year">2026</span><button type="button" class="ui-datepicker-prev">Anterior</button><button type="button" class="ui-datepicker-next">Próximo</button><table><tbody><tr>'+Array.from({length:31},(_,n)=>'<td><a>'+String(n+1)+'</a></td>').join('')+'</tr></tbody></table>';cal.querySelector('.ui-datepicker-prev').onclick=()=>{month--;draw();};cal.querySelector('.ui-datepicker-next').onclick=()=>{month++;draw();};cal.querySelectorAll('td a').forEach((a,index)=>a.onclick=()=>{const input=d.getElementById('date');input.value=String(index+1).padStart(2,'0')+'/'+String(month+1).padStart(2,'0')+'/2026';input.dispatchEvent(new w.Event('input',{bubbles:true}));cal.remove();});}draw();
+  };
+  d.getElementById('save').onclick=()=>{
+   state.saves++;assert.equal(state.rosterClicks,0);assert.ok([...d.querySelectorAll('.presence')].every(el=>el.checked));
+   const planned={date:d.getElementById('date').value,times:[...state.selected]};state.saveTargets.push(planned);
+   const dialog=d.createElement('div');dialog.setAttribute('role','dialog');dialog.innerHTML='<h2>Atenção!</h2><p>Faz-se necessária a confirmação da sua senha para concluir o lançamento do registro!</p><label>Senha</label><input type="password" placeholder="Digite a senha"><button type="button" disabled>Confirmar</button>';d.body.append(dialog);
+   dialog.querySelector('input').oninput=()=>w.setTimeout(()=>dialog.querySelector('button').disabled=false);
+   dialog.querySelector('button').onclick=()=>{assert.equal(dialog.querySelector('input').value,'senha-ficticia');state.confirms++;state.pending=planned;state.delay=3;list();const success=d.createElement('div');success.setAttribute('role','dialog');success.textContent='Operação Realizada com Sucesso!';success.id='success';d.body.append(success);};
+  };
+ }
+ function scan(){
+  if(state.pending){if(state.delay--<=0){if(!noResult)state.rows.push(state.pending);state.pending=null;list();}else if(state.delay===1)d.getElementById('success')?.remove();}
+  return JSON.parse(JSON.stringify(w.eval(scanner)));
+ }
+ // Evaluate the injected function without its CommonJS export statement.
+ const source=readFile('attendance-controls.js').split("if(typeof module==='object'")[0];
+ const control=async request=>w.eval('('+source+')')(request);
+ list();return {dom,w,d,state,list,form,scan,control};
+}
+(async()=>{
+ for(const native of [false,true]){
+  const p=portal({native}),request={...context,displayDate:'17/12/2026',times:[2,9]};
+  assert((await p.control({...request,action:'open'})).ok);assert((await p.control({...request,action:'date'})).ok);request.period=4;
+  assert((await p.control({...request,action:'times'})).ok);assert.equal(p.state.periodEvents,0);assert.deepEqual(p.state.selected,[2,9]);
+  assert((await p.control({...request,action:'save'})).ok);const scan=p.scan();assert.equal(scan.login,false);assert.equal(scan.screen,'attendance-form');assert.equal(scan.blockingDialog,true);
+  assert((await p.control({...request,action:'password',password:'senha-ficticia'})).pending);assert.equal(p.state.saves,1);assert.equal(p.state.confirms,1);assert.equal(p.state.rosterClicks,0);p.dom.window.close();
+ }
+ const readonly=portal({readonly:true}),request={...context,displayDate:'17/11/2026',times:[1],period:4};await readonly.control({...request,action:'open'});assert((await readonly.control({...request,action:'date'})).ok);assert.equal(readonly.d.getElementById('date').value,'17/11/2026');readonly.dom.window.close();
+ const bad=portal(),r={...context,displayDate:'17/12/2026',times:[1],period:4};await bad.control({...r,action:'open'});await bad.control({...r,action:'date'});await bad.control({...r,action:'times'});
+ bad.d.getElementById('date').value='18/12/2026';assert.equal((await bad.control({...r,action:'save'})).ok,false);assert.equal(bad.state.saves,0);bad.d.getElementById('date').value=r.displayDate;
+ assert.equal((await bad.control({...r,scope:'other',action:'save'})).ok,false);assert.equal((await bad.control({...r,routeId:'other',action:'save'})).ok,false);bad.dom.window.close();
+ const unavailable=portal({missingTime:true});await unavailable.control({...r,action:'open'});await unavailable.control({...r,action:'date'});assert.equal((await unavailable.control({...r,times:[9],action:'times'})).ok,false);assert.equal(unavailable.state.saves,0);unavailable.dom.window.close();
+ const missingPeriod=portal({missingPeriod:true});await missingPeriod.control({...r,action:'open'});assert.equal((await missingPeriod.control({...r,action:'date'})).ok,false);assert.equal(missingPeriod.state.periodEvents,0);assert.equal(missingPeriod.state.saves,0);missingPeriod.dom.window.close();
+ console.log('PASS: observed new-frequency/date/automatic-period/multiple-times/save/password DOM, native/custom selectors, readonly date/calendar, no roster writes and context/date/missing-time guards.');
+ const ui=new JSDOM(readFile('attendance.html'),{url:'chrome-extension://test/attendance.html?siageTab=7',runScripts:'outside-only'}),w=ui.window,d=w.document,p=portal(),storage={},journalWrites=[];
+ let leaseAvailable=true;
+ Object.defineProperty(w.navigator,'locks',{value:{request:async(name,options,callback)=>{assert.equal(name,'eduqr-siage-lesson-writes');return callback(leaseAvailable?{name}:null);}}});
+ w.chrome={tabs:{get:async()=>({url:p.w.location.href})},runtime:{sendMessage:async()=>({})},storage:{session:{get:async()=>({})},local:{get:async key=>({[key]:storage[key]}),set:async entries=>{Object.assign(storage,JSON.parse(JSON.stringify(entries)));for(const [key,value] of Object.entries(entries))if(key.startsWith('eduqrAttendanceJournal:'))journalWrites.push(JSON.parse(JSON.stringify(value)));}}},scripting:{executeScript:async request=>{
+  if(request.files){assert.deepEqual(Array.from(request.files),['scanner.js']);return [{result:p.scan()}];}
+  assert.ok(['automateAttendanceControl','paginateSiage'].includes(request.func.name));return [{result:await p.w.eval('('+request.func.toString()+')')(request.args[0])}];
+ }}};
+ w.EduQRCredentials={load:async scope=>{assert.equal(scope,JSON.stringify([2026,context.scope]));return null;},save:async()=>{throw Error('Credential saving requires opt-in');}};
+ for(const file of ['core.js','batch.js','pagination.js','automation.js','attendance-controls.js','attendance-runner.js','attendance-plan.js','attendance.js','module-navigation.js'])w.eval(readFile(file));
+ await settle();assert.match(d.getElementById('classLabel').textContent,/3ª Série D/);
+ d.getElementById('pasteText').value='DATA\tTEMPOS\n16/12/2026\t1,2\n17/12/2026\t3,9';d.getElementById('importDates').click();await settle();
+ d.getElementById('password').value='senha-ficticia';await d.getElementById('register').onclick();
+ assert.match(d.getElementById('notice').textContent,/Execução concluída/);assert.equal(p.state.saves,2);assert.equal(p.state.confirms,2);assert.deepEqual(p.state.saveTargets,[{date:'16/12/2026',times:[2]},{date:'17/12/2026',times:[3,9]}]);
+ assert.equal(p.state.rosterClicks,0);assert.equal(p.state.periodEvents,0);assert.equal(d.getElementById('password').value,'');assert.ok(!JSON.stringify(storage).includes('senha-ficticia'));assert.ok(journalWrites.some(j=>j['2026-12-16']?.status==='saving'));assert.match(d.getElementById('progress').textContent,/2 data\(s\) registrada/);
+ d.getElementById('password').value='senha-ficticia';await d.getElementById('register').onclick();assert.equal(p.state.saves,2);assert.match(d.getElementById('progress').textContent,/2 já registrada/);
+ leaseAvailable=false;d.getElementById('password').value='senha-ficticia';await d.getElementById('register').onclick();assert.match(d.getElementById('notice').textContent,/outro registro automático/);assert.equal(p.state.saves,2);assert.equal(d.getElementById('password').value,'');
+ ui.window.close();p.dom.window.close();console.log('PASS: full frequency UI + real scanner/control DOM simulation, missing-time-only writes, two sequential saves/passwords, delayed list refresh, positive date/all-times verification, durable journal, no plaintext storage and duplicate-free rerun.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

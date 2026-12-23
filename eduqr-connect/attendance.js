@@ -1,4 +1,4 @@
-/* Frequency selection per open class. Only scanner.js is injected, read-only. */
+/* Frequency calendar and sequential registrations for the currently bound SIAGE class. */
 (function(){
  'use strict';
  const P=EduQRAttendancePlan,$=id=>document.getElementById(id);
@@ -6,7 +6,9 @@
  const sourceTab=Number(new URL(location.href).searchParams.get('siageTab'));
  const today=new Date(),pad=n=>String(n).padStart(2,'0');
  const todayISO=today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
- let bound=null,dates={},defaults=[],month=today.getMonth(),loading=false,saveQueue=Promise.resolve(),revision=0,pendingWrites=0;
+ let bound=null,dates={},defaults=[],month=today.getMonth(),loading=false,saveQueue=Promise.resolve(),revision=0,pendingWrites=0,running=false,cancelled=false,secret='';
+ const states={preparing:'Preparando',saving:'Salvando e confirmando',registered:'Registrada no SIAGE',existing:'Tempos já registrados',review:'Revisar',stopped:'Interrompida',uncertain:'Sem confirmação; confira o SIAGE'};
+ let results=[];
  const note=text=>$('notice').textContent=text;
  const keyFor=context=>'eduqrAttendancePlan:'+JSON.stringify([context.year,context.scope,context.routeId]);
  const display=day=>day.slice(8)+'/'+day.slice(5,7)+'/'+day.slice(0,4);
@@ -53,6 +55,7 @@
   for(const [day,times] of entries){
    const row=document.createElement('article');row.className='attendance-day';
    const title=document.createElement('h3');title.textContent=display(day);row.append(title);
+   const state=results.find(item=>item.date===day);if(state){const status=document.createElement('p');status.textContent=(states[state.status]||state.status)+(state.reason?' · '+state.reason:'');row.append(status);}
    const group=document.createElement('fieldset');group.className='attendance-times';const legend=document.createElement('legend');legend.textContent='Tempos de '+display(day);group.append(legend);
    timesGroup(group,times,'date-'+day,values=>{dates[day]=values;render();save();});row.append(group);
    if(!times.length){const warning=document.createElement('p');warning.className='attendance-invalid';warning.textContent='Selecione pelo menos um tempo para esta data.';row.append(warning);}
@@ -69,6 +72,10 @@
   $('applyTimes').disabled=loading||!bound||!defaults.length||!Object.keys(dates).length;
   $('clearDates').disabled=loading||!bound||!Object.keys(dates).length;
   $('identify').disabled=loading;
+  $('register').disabled=loading||!bound||!Object.keys(dates).length||Object.values(dates).some(times=>!times.length);
+  $('stop').disabled=!running||cancelled;
+  for(const id of ['password','rememberPassword','forgetPassword'])$(id).disabled=loading;
+  $('dateOrder').disabled=loading;
   $('defaultTimes').querySelectorAll('input').forEach(input=>{input.checked=defaults.includes(Number(input.value));input.disabled=loading||!bound;});
   calendar();selected();
  }
@@ -85,10 +92,10 @@
    const next={year:Number(scan.year),scope:scan.scope,routeId:route[1]},key=keyFor(next);
    const saved=await chrome.storage.local.get(key),restored=P.restore(saved[key],next.year);
    if(!bound||keyFor(bound)!==key){defaults=[];month=next.year===today.getFullYear()?today.getMonth():0;$('pasteText').value='';}
-   bound=next;dates=restored;revision++;
+   bound=next;dates=restored;revision++;results=[];secret='';$('password').value='';$('rememberPassword').checked=false;
    $('classLabel').textContent=scan.context.label+' · '+scan.context.subject+' · '+scan.year;
    $('draftStatus').textContent='Seleção separada por turma e ano letivo, salva neste Chrome.';
-   note('Turma identificada. Marque os tempos e os dias no calendário. O envio ao SIAGE ainda está em desenvolvimento.');
+   note('Turma identificada. Marque os tempos e os dias, informe a senha e clique em Registrar frequências.');await restorePassword();
   }catch(error){bound=null;dates={};defaults=[];$('classLabel').textContent='Turma não identificada';$('draftStatus').textContent='';note(error.message);}
   finally{loading=false;render();}
  }
@@ -105,9 +112,56 @@
   try{const imported=P.parse($('pasteText').value,bound.year,defaults);for(const [day,times] of Object.entries(imported))dates[day]=P.times([...(dates[day]||[]),...times]);month=Number(Object.keys(imported).sort()[0].slice(5,7))-1;render();save();note(Object.keys(imported).length+' data(s) adicionada(s) à seleção.');}
   catch(error){note(error.message);}
  };
+ const passwordScope=()=>bound?JSON.stringify([bound.year,bound.scope]):null;
+ async function restorePassword(){
+  const scope=passwordScope();if(!scope||typeof EduQRCredentials==='undefined')return;
+  try{const saved=await EduQRCredentials.load(scope);if(scope!==passwordScope())return;$('rememberPassword').checked=!!saved;if(saved&&!$('password').value)$('password').value=saved;$('passwordStatus').textContent=saved?'Senha salva neste perfil do Chrome, compartilhada com o registro de aulas.':'A senha será usada somente nesta execução, a menos que marque Salvar senha neste Chrome.';}
+  catch(error){$('passwordStatus').textContent=error.message;}
+ }
+ $('rememberPassword').onchange=async()=>{if(loading||!bound||$('rememberPassword').checked)return;try{await EduQRCredentials.forget(passwordScope());$('passwordStatus').textContent='Senha salva removida. A senha digitada vale somente para esta execução.';}catch(error){$('passwordStatus').textContent=error.message;}};
+ $('forgetPassword').onclick=async()=>{if(loading)return;try{await EduQRCredentials.forget(passwordScope());$('rememberPassword').checked=false;$('password').value='';secret='';$('passwordStatus').textContent='Senha salva apagada deste perfil do Chrome.';}catch(error){$('passwordStatus').textContent=error.message;}};
+ $('stop').onclick=()=>{cancelled=true;secret='';$('password').value='';$('stop').disabled=true;note('Interrupção solicitada. Um envio já iniciado será apenas conferido.');};
+ window.addEventListener('pagehide',()=>{cancelled=true;secret='';$('password').value='';});
+ async function readPortal(){
+  const tab=await chrome.tabs.get(sourceTab);if(!tab?.url||new URL(tab.url).origin!=='https://professor.see.pb.gov.br')throw Error('A aba do SIAGE foi fechada ou alterada.');
+  const [reply]=await chrome.scripting.executeScript({target:{tabId:sourceTab},files:['scanner.js']});return reply?.result;
+ }
+ const inject=async(func,args)=>{const [reply]=await chrome.scripting.executeScript({target:{tabId:sourceTab},func,args:[args]});return reply?.result;};
+ $('register').onclick=async()=>{
+  if(loading||!bound)return;
+  const context={...bound},planned=Object.entries(dates).map(([date,times])=>({date,times:[...times]}));
+  if(!planned.length||planned.length>100||planned.some(row=>!row.times.length)){note('Selecione de 1 a 100 datas com pelo menos um tempo em cada data.');return;}
+  loading=true;running=true;cancelled=false;results=[];render();
+  try{
+   await saveQueue;
+   if(!$('password').value&&$('rememberPassword').checked)await restorePassword();
+   secret=$('password').value;$('password').value='';if(!secret)throw Error('Informe a senha individual do professor.');
+   if(!navigator.locks)throw Error('Abra a extensão no Google Chrome atualizado.');
+   // Share the established write lock with lessons, including other extension windows.
+   await navigator.locks.request('eduqr-siage-lesson-writes',{ifAvailable:true},async lease=>{
+    if(!lease)throw Error('Há outro registro automático em andamento.');
+    if(cancelled)throw Error('Automação interrompida pelo professor.');
+    const status=await chrome.runtime.sendMessage({type:'EDUQR_GENERAL_STATUS'});if(status?.job?.status==='running')throw Error('Aguarde a consulta geral terminar.');
+    if($('rememberPassword').checked)await EduQRCredentials.save(passwordScope(),secret);
+    const journalKey='eduqrAttendanceJournal:'+JSON.stringify([context.year,context.scope,context.routeId]);
+    const saved=await chrome.storage.local.get(journalKey),journal=saved[journalKey]||{};
+    if(typeof journal!=='object'||Array.isArray(journal))throw Error('O histórico local não foi reconhecido. Confira os registros no SIAGE.');
+    const dateOrder=$('dateOrder').value||null;
+    note('Conferindo os registros da turma antes de iniciar…');
+    const result=await EduQRAttendanceRunner.run({context,rows:planned,journal,dateOrder,cancelled:()=>cancelled,password:()=>secret,read:readPortal,
+     control:request=>inject(automateAttendanceControl,request),navigate:request=>inject(paginateSiage,request),
+     authorizeRetry:async days=>confirm('Houve uma tentativa anterior sem confirmação em '+days.map(display).join(', ')+'. A consulta completa não encontrou todos os tempos. Confira no SIAGE, feche qualquer formulário ou janela de senha pendente e autorize uma nova tentativa somente se os tempos continuam faltando. Autorizar?'),
+     record:async(date,entry)=>{journal[date]=entry;await chrome.storage.local.set({[journalKey]:JSON.parse(JSON.stringify(journal))});},
+     report:async state=>{results=state.rows;selected();$('progress').textContent=state.registered+' data(s) registrada(s) · '+state.existing+' já registrada(s) · '+state.review+' para revisão'+(state.reason?' · '+state.reason:'');if(state.status==='running'){const item=state.rows[state.rows.length-1];if(item)note(display(item.date)+' · '+(states[item.status]||item.status)+'. A próxima data será iniciada automaticamente após a confirmação.');}}
+    });
+    note(result.status==='completed'?'Execução concluída. Para continuar, abra Frequência da próxima turma no SIAGE e clique em Atualizar turma.':result.reason||'Execução interrompida. Confira o SIAGE.');
+   });
+  }catch(error){note(error.message);$('progress').textContent='Execução interrompida. Tentativas sem confirmação não serão reenviadas automaticamente.';}
+  finally{secret='';$('password').value='';loading=false;running=false;render();}
+ };
  document.querySelector('.module-nav').addEventListener('click',async event=>{
   const link=event.target.closest('a');if(!link)return;
-  if(loading){event.preventDefault();note('Aguarde a identificação da turma terminar antes de trocar de área.');return;}
+  if(loading){event.preventDefault();note(running?'Aguarde o registro terminar ou clique em Interromper antes de trocar de área.':'Aguarde a identificação da turma terminar antes de trocar de área.');return;}
   if(pendingWrites){event.preventDefault();try{await saveQueue;location.assign(link.href);}catch{note('A seleção ainda não foi salva. Altere a seleção para tentar salvar novamente antes de trocar de área.');}}
  },true);
  identify();
