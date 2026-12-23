@@ -1,3 +1,11 @@
+# SIAGEITE 0.9.12 — Novo ícone
+
+Ícone substituído pela nova imagem enviada pelo professor, tanto no Chrome e nas telas da extensão quanto no aplicativo EduQR 2027. Nenhuma alteração nas funções de aulas e notas.
+
+Para atualizar, extraia na mesma pasta instalada, recarregue em chrome://extensions e reabra a extensão. No aplicativo, use Atualizar app.
+
+---
+
 # SIAGEITE 0.9.11 — Nome e ícone atualizados
 
 A extensão passa a se chamar SIAGEITE e utiliza o ícone enviado pelo professor no menu do Chrome, na listagem de extensões e nas telas internas. O download e as referências no aplicativo EduQR 2027 foram atualizados.
