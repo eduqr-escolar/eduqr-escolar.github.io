@@ -1,3 +1,19 @@
+# SIAGEITE 0.9.14 — Calendário de frequência por turma
+
+Na área Registro de frequências, abra a turma e a listagem de Frequência no SIAGE e clique em Atualizar turma. A extensão reconhece somente a turma aberta, sem consultar todas as turmas.
+
+- Marque os tempos de 1º a 9º e selecione os dias no calendário mensal. A seleção permanece ao trocar de mês.
+- Cada data tem suas próprias caixas de tempos e pode ser ajustada ou removida individualmente. O botão Aplicar tempos permite usar a seleção atual em todas as datas já marcadas.
+- A opção de colar as colunas Data e Tempos aceita o cabeçalho do Excel e reúne tempos de datas repetidas. Apenas datas usam os tempos escolhidos acima.
+- Os rascunhos ficam salvos localmente, separados por conta, ano letivo e turma. Nenhuma lista de estudantes é armazenada.
+- Presença padrão prevista: todos presentes, com ajuste manual das faltas reais pelo professor.
+
+**Etapa de preparação:** esta versão organiza datas e tempos. Ainda não abre formulários, marca presenças, salva frequências nem confirma senhas no SIAGE. A automação depende da conferência dos controles reais do formulário com o professor. Aulas, notas e a senha salva existente foram preservadas.
+
+No EduQR, permanece o aviso de lançamento em breve e o download público segue oculto. O pacote 0.9.14 é para continuidade dos testes. Para atualizar a instalação de teste, substitua os arquivos na mesma pasta, recarregue em chrome://extensions e reabra a extensão.
+
+---
+
 # SIAGEITE 0.9.13 — Ícone com fundo transparente
 
 Removido o fundo branco da arte original do ícone, mantendo as quatro cores e o desenho. PNGs com canal alfa utilizados pelo Chrome, pelas telas da extensão, pelo atalho do EduQR e pelo cartão na aba SIAGE. O cabeçalho da extensão também deixou de aplicar fundo branco ao ícone.
