@@ -227,3 +227,20 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .siage-shortcut .settings-group>.siage-help{margin:14px 0 0;padding:12px;border-radius:10px;background:#edf7f2;color:#216448;font-size:14px}
 @media(max-width:640px){.siage-shortcut .siage-steps{grid-template-columns:1fr}}
 }
+
+/* Student breakdown shares the existing summary card rows. */
+#pedagogicalSummary .summary-student-tools{display:flex;align-items:center;gap:4px;min-width:0;height:25px}
+#pedagogicalSummary .summary-student-tools svg{flex:0 0 25px}
+#pedagogicalSummary #summary-student-series{width:calc(100% - 29px);min-width:0;min-height:25px;height:25px;margin:0;padding:1px 0 1px 3px;font-size:11px;border:0;border-radius:4px;background:transparent;color:var(--eduqr-muted)}
+#pedagogicalSummary .summary-student-open{display:flex;flex-direction:column;gap:5px;align-items:flex-start;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent!important;color:inherit;box-shadow:none;text-align:left}
+#pedagogicalSummary #summary-student-caption{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:normal}
+#pedagogicalSummary .summary-student-open:hover #summary-student-caption{text-decoration:underline}
+#pedagogicalSummary .summary-student-open:focus-visible{outline:3px solid #6d28d9;outline-offset:3px}
+.summary-student-dialog{width:min(560px,calc(100% - 24px));max-height:80dvh;margin:auto;padding:20px;border:1px solid #d6e1ec;border-radius:16px;color:#173b58;box-shadow:0 16px 48px #173b5833;overflow:auto}
+.summary-student-dialog::backdrop{background:#102b4666}
+.summary-student-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.summary-student-dialog h2{margin:0;font-size:19px}.summary-student-dialog h3{margin:0 0 8px;font-size:16px}
+.summary-student-dialog>p{font-size:13px;color:#52677b}
+.summary-student-dialog section{padding:12px;margin:12px 0 0;background:#f8fafc;box-shadow:none}
+.summary-student-dialog table{font-size:14px}.summary-student-dialog tbody th{font-weight:400;overflow-wrap:anywhere}
+.summary-student-dialog th:last-child,.summary-student-dialog td:last-child{text-align:right;width:90px}
