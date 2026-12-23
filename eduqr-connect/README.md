@@ -1,3 +1,11 @@
+# SIAGEITE 0.9.13 — Ícone com fundo transparente
+
+Removido o fundo branco da arte original do ícone, mantendo as quatro cores e o desenho. PNGs com canal alfa utilizados pelo Chrome, pelas telas da extensão, pelo atalho do EduQR e pelo cartão na aba SIAGE. O cabeçalho da extensão também deixou de aplicar fundo branco ao ícone.
+
+Atualize os arquivos na mesma pasta e recarregue em chrome://extensions. No EduQR, clique em Atualizar app.
+
+---
+
 # SIAGEITE 0.9.12 — Novo ícone
 
 Ícone substituído pela nova imagem enviada pelo professor, tanto no Chrome e nas telas da extensão quanto no aplicativo EduQR 2027. Nenhuma alteração nas funções de aulas e notas.
