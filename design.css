@@ -210,3 +210,20 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .settings-info dd{margin:0;overflow-wrap:anywhere;font-weight:600;font-size:14px}
 @media(max-width:640px){.settings-actions{grid-template-columns:1fr}.settings-info{grid-template-columns:1fr;gap:12px}.settings-actions .settings-action{min-height:80px}}
 }
+
+/* SIAGE follows the settings groups and action cards. */
+@media screen {
+.siage-shortcut .settings-action{text-decoration:none}
+.siage-shortcut .settings-action:hover{background:#e8f1fa;border-color:#b4c9dd}
+.siage-shortcut .settings-action:focus-visible,.siage-shortcut summary:focus-visible{outline:3px solid #458bc2;outline-offset:3px}
+.siage-shortcut .settings-group>p{color:var(--eduqr-muted);line-height:1.5;margin:0 0 12px}
+.siage-shortcut details{margin:0}.siage-shortcut summary{min-height:44px;padding:10px 0;line-height:1.5}
+.siage-shortcut details ol{padding-left:24px;line-height:1.55}
+.siage-shortcut .siage-steps{list-style:none;counter-reset:siage-step;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0}
+.siage-shortcut .siage-steps li{counter-increment:siage-step;position:relative;min-width:0;margin:0;padding:14px 14px 14px 54px;background:#f5f8fc;border:1px solid var(--eduqr-border);border-radius:12px}
+.siage-steps li::before{content:counter(siage-step);position:absolute;left:14px;top:14px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e1ecf8;color:#173b58;font-size:14px;font-weight:700}
+.siage-steps strong{display:block;font-size:15px;line-height:1.4;color:var(--eduqr-navy)}
+.siage-steps p{margin:6px 0 0;font-size:14px;line-height:1.55;color:var(--eduqr-muted)}
+.siage-shortcut .settings-group>.siage-help{margin:14px 0 0;padding:12px;border-radius:10px;background:#edf7f2;color:#216448;font-size:14px}
+@media(max-width:640px){.siage-shortcut .siage-steps{grid-template-columns:1fr}}
+}
