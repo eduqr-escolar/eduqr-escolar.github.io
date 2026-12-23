@@ -140,7 +140,7 @@ async function scan(){
     const fmt=l?.dateOrder==='conflict'?' · formatos conflitantes; confira':l&&(l.rows||[]).length&&!workspace.dateOrders?.[scan.lessonList?'lessons':'attendance']?' · formato de data ainda não confirmado':scan.calendar?.dateOrder==='DMY'?' · datas DD/MM/AAAA':scan.calendar?.dateOrder==='MDY'?' · datas MM/DD/AAAA':'';
     if(['lesson-list','attendance-list','annual-calendar'].includes(scan.screen)&&!c){alert('Tela reconhecida, mas a turma não foi vinculada. Verifique a listagem e tente novamente.','error');return;}
     alert(screen+' verificado · '+scan.year+suffix+(c?' · '+c.label:'')+fmt,l?.dateOrder==='conflict'?'error':'success');
-  }catch(e){alert('Não foi possível verificar. Confira o portal, carregue a página e tente novamente.','error');console.warn('EduQR Connect: leitura não concluída',e?.name||'Error');}
+  }catch(e){alert('Não foi possível verificar. Confira o portal, carregue a página e tente novamente.','error');console.warn('SIAGEITE: leitura não concluída',e?.name||'Error');}
   finally{setBusy(false);}
 }
 function showBatchProgress(p){

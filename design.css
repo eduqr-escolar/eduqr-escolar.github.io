@@ -244,3 +244,5 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .summary-student-dialog section{padding:12px;margin:12px 0 0;background:#f8fafc;box-shadow:none}
 .summary-student-dialog table{font-size:14px}.summary-student-dialog tbody th{font-weight:400;overflow-wrap:anywhere}
 .summary-student-dialog th:last-child,.summary-student-dialog td:last-child{text-align:right;width:90px}
+
+.settings-action>.siageite-download-icon{display:block;object-fit:contain;flex:0 0 32px;width:32px;height:32px;border-radius:5px}

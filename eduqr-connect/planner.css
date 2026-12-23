@@ -12,3 +12,5 @@ textarea{display:block;width:100%;padding:10px;border:1px solid #bdccdc;border-r
 @media(max-width:650px){.module-nav{grid-template-columns:1fr}.module-nav a{min-height:48px}.module-placeholder{padding:18px}}
 
 #gradeNotice{padding:12px;border-radius:8px;background:#e3eef9;overflow-wrap:anywhere}.grade-help{font-size:13px;color:#52677b}#gradeRows td:nth-child(2){min-width:200px}#gradeRows td:nth-child(3){min-width:220px}
+
+.extension-brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.extension-brand>img{display:block;object-fit:contain;border-radius:6px;flex:0 0 40px}

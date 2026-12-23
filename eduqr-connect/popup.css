@@ -27,3 +27,5 @@
 .calendar-reason{margin-top:5px;color:var(--muted)}
 
 .module-menu{display:grid;gap:8px;padding:14px}.module-menu>.full{margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:48px}.module-menu small{font-size:10px;padding:3px 7px;border-radius:20px;background:#fff0d3;color:#805514;white-space:nowrap}.module-menu .primary small{background:#e6f6ec;color:#216448}
+
+.brand img.logo{display:block;object-fit:contain;background:white;border-radius:6px;padding:1px}

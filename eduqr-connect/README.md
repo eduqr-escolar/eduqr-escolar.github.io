@@ -1,4 +1,14 @@
-# EduQR Connect 0.9.10 — Colagem direta do Excel do EduQR
+# SIAGEITE 0.9.11 — Nome e ícone atualizados
+
+A extensão passa a se chamar SIAGEITE e utiliza o ícone enviado pelo professor no menu do Chrome, na listagem de extensões e nas telas internas. O download e as referências no aplicativo EduQR 2027 foram atualizados.
+
+Para preservar a instalação e as preferências, extraia os arquivos na mesma pasta já instalada e clique em Recarregar em chrome://extensions. O novo nome aparece após recarregar e reabrir a extensão.
+
+As funções e os dados existentes permanecem compatíveis, incluindo registro de aulas, colagem das notas do Excel do EduQR e senha opcional já salva no perfil.
+
+---
+
+# SIAGEITE 0.9.10 — Colagem direta do Excel do EduQR
 
 Na exportação de um bimestre do EduQR, copie a tabela inteira do Excel, incluindo o cabeçalho Estudante e as colunas Avaliação, Recuperação e Média. Cole em Notas na extensão e clique em Conferir estudantes, depois em Preencher notas. Confira e salve manualmente no SIAGE, na mesma turma e período da planilha.
 
@@ -8,7 +18,7 @@ Validação com tabelas geradas pelo código real do exportador do EduQR (duas e
 
 ---
 
-# EduQR Connect 0.9.9 — Preenchimento de notas por nome
+# SIAGEITE 0.9.9 — Preenchimento de notas por nome
 
 Abra a tela de edição das notas da turma e do período no SIAGE. Pelo ícone da extensão, abra Notas. Cole a tabela e clique em Conferir estudantes; revise os resultados e clique em Preencher notas. Confira, salve e confirme manualmente no SIAGE.
 
@@ -22,7 +32,7 @@ Validação automatizada em estruturas simuladas de tabela e blocos. A leitura d
 
 ---
 
-# EduQR Connect 0.9.8 — Espaços de aulas, frequências e notas
+# SIAGEITE 0.9.8 — Espaços de aulas, frequências e notas
 
 - Registro de aulas: fluxo automático já disponível.
 - Registro de frequências: tela própria, identificada como Em breve.
@@ -34,7 +44,7 @@ Para atualizar, extraia o pacote na mesma pasta instalada, clique em Recarregar 
 
 ---
 
-# EduQR Connect 0.9.7 — Conferência após fechar a confirmação
+# SIAGEITE 0.9.7 — Conferência após fechar a confirmação
 
 A captura da extensão mostrou que a paginação foi bloqueada por uma janela após salvar; a captura seguinte do SIAGE já mostrava a lista normal. Esta atualização trata a transição sem considerar o salvamento falho imediatamente.
 
@@ -48,7 +58,7 @@ A correção passou por testes simulados de diálogos que fecham durante a consu
 
 ---
 
-# EduQR Connect 0.9.6 — Continuidade entre aulas do lote
+# SIAGEITE 0.9.6 — Continuidade entre aulas do lote
 
 Mantém a execução ativa depois da primeira aula, aguardando a atualização da lista do SIAGE antes de avançar. Uma primeira leitura sem a nova data não encerra mais a confirmação: a extensão continua conferindo até observar o registro, sem repetir o salvamento nem a senha daquela aula.
 
@@ -62,7 +72,7 @@ Atualize na mesma pasta, recarregue e reabra a extensão. Cole todas as datas pe
 
 ---
 
-# EduQR Connect 0.9.5 — Confirmação individual de senha
+# SIAGEITE 0.9.5 — Confirmação individual de senha
 
 Reconhece a confirmação personalizada mostrada no SIAGE: **Atenção! Faz-se necessária a confirmação da sua senha para concluir o lançamento do registro!**, campo **Digite a senha** e botão **Confirmar**. A versão anterior dependia de um container com papel de diálogo ou de formulário; esta também identifica o cartão pelo contexto específico da mensagem.
 
@@ -76,7 +86,7 @@ Testes simulados cobrem o cartão de senha sem role dialog, o botão inicialment
 
 ---
 
-# EduQR Connect 0.9.4 — Metodologia e senha opcional
+# SIAGEITE 0.9.4 — Metodologia e senha opcional
 
 ## Correção da metodologia
 
@@ -100,7 +110,7 @@ Falta validar no SIAGE real os passos de salvar e confirmar a senha após esta c
 
 ---
 
-# EduQR Connect 0.9.3 — Confirmar a data com Registrar
+# SIAGEITE 0.9.3 — Confirmar a data com Registrar
 
 Inclui o passo visível na captura do SIAGE: depois de selecionar o dia no calendário mensal, clicar em **Registrar** nessa janela para abrir o formulário da aula.
 
@@ -112,7 +122,7 @@ Atualize na mesma pasta e recarregue a extensão. Feche a tela antiga da extens�
 
 ---
 
-# EduQR Connect 0.9.2 — Seletor personalizado de mês
+# SIAGEITE 0.9.2 — Seletor personalizado de mês
 
 Corrige o bloqueio "O seletor de mês não foi identificado" quando a janela usa um componente personalizado em vez de select nativo.
 
@@ -124,7 +134,7 @@ Atualize na mesma pasta e recarregue a extensão. Feche a tela antiga da extens�
 
 ---
 
-# EduQR Connect 0.9.1 — Calendário antes do formulário
+# SIAGEITE 0.9.1 — Calendário antes do formulário
 
 Corrige a espera pelo formulário quando o SIAGE abre a janela **Selecione um mês e uma data para o registro de aula**. O scanner reconhece essa etapa sobre a listagem; a automação escolhe o mês pelo nome, aguarda a exibição desse mês e clica no dia planejado. Datas marcadas como registradas ou indisponíveis são bloqueadas. Conta, ano e turma continuam sendo conferidos.
 
@@ -136,7 +146,7 @@ Para repetir: atualize na mesma pasta, recarregue a extensão, feche a tela anti
 
 ---
 
-# EduQR Connect 0.9.0 — Registro simples por turma
+# SIAGEITE 0.9.0 — Registro simples por turma
 
 ## Fluxo principal
 
@@ -175,7 +185,7 @@ O fluxo anterior permanece nos arquivos para preservar compatibilidade e dados, 
 
 ---
 
-# EduQR Connect 0.8.0 — Registro sequencial de aulas
+# SIAGEITE 0.8.0 — Registro sequencial de aulas
 
 ## Uso
 
@@ -203,7 +213,7 @@ O EduQR principal continua na versão 7.2. A versão 0.8.0 identifica somente a 
 
 ---
 
-# EduQR Connect 0.7.4 — Identificação do formulário novo
+# SIAGEITE 0.7.4 — Identificação do formulário novo
 
 Corrige a mensagem de turma incorreta quando o novo formulário não mostra o cabeçalho da turma. A identificação usa o ID da turma na rota do portal, comparado ao diário consultado. Ano, conta, turma, data e período continuam sendo conferidos.
 
@@ -213,7 +223,7 @@ Atualize na mesma pasta, recarregue em chrome://extensions e feche a tela antiga
 
 ---
 
-# EduQR Connect 0.7.3 — Reconhecimento de aulas já registradas
+# SIAGEITE 0.7.3 — Reconhecimento de aulas já registradas
 
 A conferência reconhece uma aula pela turma, ano e data, mesmo quando o conteúdo, modo ou quantidade na planilha são diferentes. O conteúdo oficial é preservado.
 
@@ -223,7 +233,7 @@ Atualize os arquivos na mesma pasta da extensão e clique em **Recarregar** em `
 
 ---
 
-# EduQR Connect 0.7.2 — Colar dados e revisar a próxima aula
+# SIAGEITE 0.7.2 — Colar dados e revisar a próxima aula
 
 ## Forma mais simples: copiar e colar
 
@@ -290,7 +300,7 @@ A versão foi validada em testes simulados de leitura de legenda, cores ambígua
 
 ---
 
-# EduQR Connect 0.6.0 — Integração da consulta com o EduQR 2027
+# SIAGEITE 0.6.0 — Integração da consulta com o EduQR 2027
 
 Esta versão mantém o mecanismo de consulta geral validado na versão 0.5.1 e acrescenta conexão local com a aba SIAGE.
 
@@ -309,7 +319,7 @@ Validação: testes simulados de consulta de 13 turmas, autorização/expiraçã
 
 ---
 
-# EduQR Connect 0.5.1 — Continuidade e revisão de registros
+# SIAGEITE 0.5.1 — Continuidade e revisão de registros
 
 A versão 0.5.1 preserva a consulta geral da 0.5.0 e diferencia duas situações:
 - Consulta interrompida quando a navegação, o escopo, a paginação ou a sessão deixa de ser confiável.
@@ -325,13 +335,13 @@ Atualize na mesma pasta da extensão e recarregue-a em chrome://extensions. Abra
 
 ---
 
-# EduQR Connect 0.5.0 — Consulta geral (experimental)
+# SIAGEITE 0.5.0 — Consulta geral (experimental)
 
 ## Como usar a nova versão
 1. Extraia o ZIP em uma pasta local e abra `chrome://extensions` com o modo de desenvolvedor ativado. Carregue a pasta descompactada (ou atualize os arquivos da pasta existente e clique em Recarregar).
 2. Faça login no SIAGE normalmente. Selecione o ano e a matrícula desejados.
 3. Abra Diário > Visualizar Minhas Turmas. Limpe os filtros e feche eventuais janelas.
-4. Abra EduQR Connect e clique em **Consultar todas as turmas**.
+4. Abra SIAGEITE e clique em **Consultar todas as turmas**.
 5. Mantenha a aba do SIAGE aberta, sem navegar manualmente enquanto a consulta estiver em andamento. Você pode fechar e reabrir o popup para acompanhar o progresso. Se o navegador encerrar o serviço, a consulta será marcada como incompleta.
 6. Confira o resultado por turma. Cada turma concluída tem aulas e frequências paginadas e calendário anual com todos os dias e quatro períodos conferidos. A extensão para diante de mudanças de tela, filtros, controle desconhecido, divergência de contagem ou sessão expirada.
 7. Na seção Horário, cadastre os dias e tempos efetivamente ministrados. Depois confira as possíveis pendências na seção Pendências, escolhendo o intervalo de datas. A extensão não lança aulas nem frequência.
@@ -340,14 +350,14 @@ Atualize na mesma pasta da extensão e recarregue-a em chrome://extensions. Abra
 
 ## Histórico anterior
 
-# EduQR Connect 0.4.2 — integração assistida com SIAGE
+# SIAGEITE 0.4.2 — integração assistida com SIAGE
 
 Atualização da versão 0.4.1, desenvolvida a partir da estrutura visual e dos formulários observados em uma sessão autorizada do SIAGE em dezembro de 2026. A versão oficial do portal de 2027 ainda precisa ser validada.
 
 ## Instalação / atualização
 
 1. Extraia o ZIP para a pasta da extensão **já instalada**, substituindo os arquivos da versão anterior (faça uma cópia da pasta antes). Não mova a pasta da extensão se quiser preservar seu ID no Chrome.
-2. Abra `chrome://extensions`, localize EduQR Connect e clique em **Recarregar**. Se ainda não estiver instalada, ative o modo de desenvolvedor e escolha **Carregar sem compactação**, selecionando a pasta extraída que contém manifest.json.
+2. Abra `chrome://extensions`, localize SIAGEITE e clique em **Recarregar**. Se ainda não estiver instalada, ative o modo de desenvolvedor e escolha **Carregar sem compactação**, selecionando a pasta extraída que contém manifest.json.
 3. Caso tenha instalado em outra pasta e o ID tenha mudado, atualize o ID da extensão no EduQR 2027.
 4. Abra https://professor.see.pb.gov.br/auth e faça login você mesmo. A extensão não solicita nem armazena senhas.
 5. Na lista de turmas, abra a extensão e clique em **Consultar todas as páginas**. A leitura manual de uma página também permanece disponível. Visite pelo menos uma vez os registros de cada turma para associar o identificador do diário à turma.

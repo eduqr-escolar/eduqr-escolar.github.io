@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "EduQR Connect",
-  "version": "0.9.10",
+  "name": "SIAGEITE",
+  "version": "0.9.11",
   "description": "Registro automático de aulas e preenchimento de notas por nome no SIAGE. Confira e salve as notas manualmente.",
   "permissions": [
     "activeTab",
@@ -9,7 +9,14 @@
     "storage"
   ],
   "action": {
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_title": "SIAGEITE",
+    "default_icon": {
+      "16": "icons/siageite-16.png",
+      "32": "icons/siageite-32.png",
+      "48": "icons/siageite-48.png",
+      "128": "icons/siageite-128.png"
+    }
   },
   "background": {
     "service_worker": "background.js"
@@ -25,5 +32,12 @@
   ],
   "optional_permissions": [
     "clipboardRead"
-  ]
+  ],
+  "short_name": "SIAGEITE",
+  "icons": {
+    "16": "icons/siageite-16.png",
+    "32": "icons/siageite-32.png",
+    "48": "icons/siageite-48.png",
+    "128": "icons/siageite-128.png"
+  }
 }
