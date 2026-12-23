@@ -150,6 +150,7 @@
     note('Conferindo os registros da turma antes de iniciar…');
     const result=await EduQRAttendanceRunner.run({context,rows:planned,journal,dateOrder,cancelled:()=>cancelled,password:()=>secret,read:readPortal,
      control:request=>inject(automateAttendanceControl,request),navigate:request=>inject(paginateSiage,request),
+     progress:state=>{$('progress').textContent='Conferindo frequências existentes · página '+state.page+(state.pageCount?' de '+state.pageCount:'')+' · '+state.records+' registro(s) lido(s)';},
      authorizeRetry:async days=>confirm('Houve uma tentativa anterior sem confirmação em '+days.map(display).join(', ')+'. A consulta completa não encontrou todos os tempos. Confira no SIAGE, feche qualquer formulário ou janela de senha pendente e autorize uma nova tentativa somente se os tempos continuam faltando. Autorizar?'),
      record:async(date,entry)=>{journal[date]=entry;await chrome.storage.local.set({[journalKey]:JSON.parse(JSON.stringify(journal))});},
      report:async state=>{results=state.rows;selected();$('progress').textContent=state.registered+' data(s) registrada(s) · '+state.existing+' já registrada(s) · '+state.review+' para revisão'+(state.reason?' · '+state.reason:'');if(state.status==='running'){const item=state.rows[state.rows.length-1];if(item)note(display(item.date)+' · '+(states[item.status]||item.status)+'. A próxima data será iniciada automaticamente após a confirmação.');}}

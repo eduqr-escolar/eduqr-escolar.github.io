@@ -1,3 +1,15 @@
+# SIAGEITE 0.9.17 — Caixas dos tempos e conferência inicial
+
+Corrige a leitura dos tempos personalizados na frequência. Além de checkboxes nativos, aceita estados ARIA nos elementos internos e rótulos separados do componente. Quando uma opção não expõe esses estados, utiliza a seleção explícita apresentada no campo Tempo, conforme as capturas do professor. Cada clique continua sendo conferido e a seleção final deve corresponder aos tempos planejados. A extensão não trata um clique ignorado como seleção nem altera presenças.
+
+Foi removida uma consulta completa redundante antes do primeiro Registrar Frequência. Uma consulta completa continua ocorrendo antes de qualquer envio, para preservar os tempos existentes. A interface agora mostra o avanço por página durante essa conferência. Tentativas anteriores sem confirmação mantêm a conferência e a autorização específica já existentes.
+
+Testes simulam opções sem checkbox nativo, estado ARIA em campos internos, rótulos ao lado de componentes, clique sem efeito, seleção de dois tempos, confirmação por senha e repetição sem duplicar. O teste de duas páginas confirma uma única passagem completa antes do primeiro clique. O comportamento no SIAGE real ainda requer reteste pelo professor.
+
+Para atualizar: substitua os arquivos na mesma pasta, recarregue em chrome://extensions e feche a tela antiga da extensão. No SIAGE, cancele o formulário pendente para voltar à listagem de Frequência; depois reabra a extensão. As datas e os tempos salvos permanecem disponíveis. O EduQR continua com o aviso de lançamento em breve.
+
+---
+
 # SIAGEITE 0.9.16 — Seleção de data da frequência pelo calendário
 
 Corrige a etapa que interrompeu o primeiro teste real com a mensagem de que o SIAGE não manteve a data preenchida. A extensão passa a priorizar a seleção no calendário do portal mesmo quando o campo Data parece editável. Isso permite que o componente da página atualize seu estado interno e preencha o Período automaticamente.

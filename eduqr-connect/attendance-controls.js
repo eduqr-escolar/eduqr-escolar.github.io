@@ -57,13 +57,21 @@ async function automateAttendanceControl(r){
   const root=widget(),id=root.getAttribute('aria-controls')||root.querySelector('[aria-controls]')?.getAttribute('aria-controls'),extra=id&&document.getElementById(id);
   const scopes=extra&&!root.contains(extra)?[root,extra]:[root];
   const candidates=[...new Set(scopes.flatMap(area=>[...area.querySelectorAll('li,[role="option"],label')]))].filter(shown).filter(el=>timeValue(text(el)));
+  const selected=summary();
   return candidates.filter(el=>!candidates.some(parent=>parent!==el&&parent.contains(el))).map(el=>{
+   // A label can be a sibling of the checkbox component rather than its parent.
+   // Expand only within the same time option, never into other times or the roster.
+   const labelText=text(el);
+   while(el.parentElement&&el.parentElement!==root&&scopes.some(area=>area.contains(el.parentElement))&&text(el.parentElement)===labelText&&!el.querySelector('input[type="checkbox"],[aria-checked],[aria-selected]'))el=el.parentElement;
    const input=el.querySelector('input[type="checkbox"]')||(el.tagName==='LABEL'&&el.htmlFor?document.getElementById(el.htmlFor):null);
    const checkbox=el.matches('[role="checkbox"]')?el:el.querySelector('[role="checkbox"]');
    let checked=input?.type==='checkbox'?input.checked:undefined;
-   const aria=checkbox?.getAttribute('aria-checked')||el.getAttribute('aria-selected')||el.getAttribute('aria-checked');
-   if(checked===undefined&&['true','false'].includes(aria))checked=aria==='true';
-   if(typeof checked!=='boolean')throw Error('Não foi possível conferir as caixas dos tempos.');
+   const aria=[el,...el.querySelectorAll('[aria-checked],[aria-selected]')].flatMap(node=>[node.getAttribute('aria-checked'),node.getAttribute('aria-selected')]).filter(value=>['true','false'].includes(value));
+   if(checked===undefined&&new Set(aria).size>1)throw Error('O SIAGE apresenta estados divergentes para uma caixa de tempo.');
+   if(checked===undefined&&aria.length)checked=aria[0]==='true';
+   // Some custom options have no native checkbox or ARIA state. In that case use
+   // the field's explicit selected-time text, and verify that text after every click.
+   if(checked===undefined)checked=selected.includes(timeValue(text(el)));
    return {el,input,checkbox,time:timeValue(text(el)),checked};
   });
  }

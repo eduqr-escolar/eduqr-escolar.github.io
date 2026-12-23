@@ -6,7 +6,7 @@ let hash=2166136261;for(const ch of 'Ano Letivo: 2026 - TESTE')hash=Math.imul(ha
 const context={year:2026,scope:(hash>>>0).toString(16),routeId:'test-frequency'};
 const pause=()=>new Promise(resolve=>setImmediate(resolve));
 async function settle(){for(let n=0;n<15;n++)await pause();}
-function portal({readonly=false,native=false,missingPeriod=false,missingTime=false,noResult=false,typedRejected=false,selectionDelay=0,calendarDropdown=false,withCalendar=true}={}){
+function portal({readonly=false,native=false,missingPeriod=false,missingTime=false,noResult=false,typedRejected=false,selectionDelay=0,calendarDropdown=false,withCalendar=true,optionShape='native',ignoreTimeClick=false}={}){
  const dom=new JSDOM('',{url:'https://professor.see.pb.gov.br'+base,runScripts:'outside-only'}),w=dom.window,d=w.document;
  w.Element.prototype.getClientRects=function(){return this.closest('[hidden],[aria-hidden="true"]')||this.type==='hidden'?[]:[{width:20,height:20}];};
  w.setTimeout=fn=>setTimeout(fn,0);
@@ -27,7 +27,22 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
   else{
    const widget=d.getElementById('mutiselect-tempo'),label=widget.querySelector('.ui-multiselect-label'),panel=widget.querySelector('ul');
    label.onclick=()=>panel.hidden=!panel.hidden;
-   widget.querySelectorAll('li').forEach((li,index)=>{if(missingTime&&index===8){li.remove();return;}li.onclick=()=>{const input=li.querySelector('input');input.checked=!input.checked;li.querySelector('[role="checkbox"]')?.setAttribute('aria-checked',String(input.checked));state.selected=[...widget.querySelectorAll('li')].filter(el=>el.querySelector('input').checked).map(el=>Number(el.textContent.match(/([1-9])º Tempo/)?.[1]||0));label.textContent=state.selected.length?state.selected.map(t=>t+'º Tempo').join(', '):'Selecione';};});
+   const selection=new Set();
+   widget.querySelectorAll('li').forEach((li,index)=>{
+    if(missingTime&&index===8){li.remove();return;}
+    if(index<9&&optionShape==='aria'){li.querySelector('input').type='text';li.querySelector('input').setAttribute('aria-checked','false');li.querySelector('[role="checkbox"]').remove();}
+    if(index<9&&['label','sibling'].includes(optionShape)){
+     li.innerHTML=(optionShape==='sibling'?'<input type="text" readonly>':'')+'<label>'+(index+1)+'º Tempo</label>';
+     if(optionShape==='sibling'){const container=d.createElement('div');container.innerHTML=li.innerHTML;li.replaceWith(container);li=container;}
+    }
+    li.onclick=()=>{
+     if(ignoreTimeClick)return;
+     const time=index+1;if(selection.has(time))selection.delete(time);else selection.add(time);
+     const input=li.querySelector('input[type="checkbox"]');if(input)input.checked=selection.has(time);
+     li.querySelector('[role="checkbox"],[aria-checked]')?.setAttribute('aria-checked',String(selection.has(time)));
+     state.selected=[...selection].sort((a,b)=>a-b);label.textContent=state.selected.length?state.selected.map(t=>t+'º Tempo').join(', '):'Selecione';
+    };
+   });
   }
   d.getElementById('datePicker').onclick=()=>{
    let month=11;const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -77,6 +92,10 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
  assert.equal((await bad.control({...r,scope:'other',action:'save'})).ok,false);assert.equal((await bad.control({...r,routeId:'other',action:'save'})).ok,false);bad.dom.window.close();
  const unavailable=portal({missingTime:true});await unavailable.control({...r,action:'open'});await unavailable.control({...r,action:'date'});assert.equal((await unavailable.control({...r,times:[9],action:'times'})).ok,false);assert.equal(unavailable.state.saves,0);unavailable.dom.window.close();
  const missingPeriod=portal({missingPeriod:true});await missingPeriod.control({...r,action:'open'});assert.equal((await missingPeriod.control({...r,action:'date'})).ok,false);assert.equal(missingPeriod.state.periodEvents,0);assert.equal(missingPeriod.state.saves,0);missingPeriod.dom.window.close();
+ for(const shape of ['aria','label','sibling']){
+  const custom=portal({optionShape:shape}),planned={...r,times:[1,2]};await custom.control({...planned,action:'open'});await custom.control({...planned,action:'date'});const selected=await custom.control({...planned,action:'times'});assert.equal(selected.ok,true,shape+': '+selected.reason);assert.deepEqual(custom.state.selected,[1,2]);assert.equal(custom.state.rosterClicks,0);assert.equal((await custom.control({...planned,action:'times'})).ok,true);assert.deepEqual(custom.state.selected,[1,2]);custom.dom.window.close();
+ }
+ const ignored=portal({optionShape:'label',ignoreTimeClick:true});await ignored.control({...r,action:'open'});await ignored.control({...r,action:'date'});assert.equal((await ignored.control({...r,action:'times'})).ok,false);assert.equal(ignored.state.saves,0);ignored.dom.window.close();
  console.log('PASS: observed new-frequency/date/automatic-period/multiple-times/save/password DOM, native/custom selectors, readonly date/calendar, no roster writes and context/date/missing-time guards.');
  const ui=new JSDOM(readFile('attendance.html'),{url:'chrome-extension://test/attendance.html?siageTab=7',runScripts:'outside-only'}),w=ui.window,d=w.document,p=portal(),storage={},journalWrites=[];
  let leaseAvailable=true;

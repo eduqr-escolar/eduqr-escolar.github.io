@@ -4,7 +4,7 @@
  else root.EduQRAttendanceRunner=factory(root.EduQRCore,root.EduQRBatch,root.EduQRAutomation);
 })(globalThis,function(C,B,A){
  'use strict';
- async function run({context,rows,read,control,navigate,journal={},record,report,cancelled=()=>false,password=()=>'',authorizeRetry=async()=>false,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),dateOrder=null}){
+ async function run({context,rows,read,control,navigate,journal={},record,report,progress=()=>{},cancelled=()=>false,password=()=>'',authorizeRetry=async()=>false,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),dateOrder=null}){
   let ws=C.fresh(context.year,context.scope),classId=null,known=[],active=null;
   if(['DMY','MDY'].includes(dateOrder))ws.dateOrders.attendance=dateOrder;
   const base='/diario/minhas-turmas/listagem-turmas/turma/'+context.routeId+'/frequencia';
@@ -28,7 +28,7 @@
     consume:(s,options)=>{
      const observed=s.attendanceList?.dateOrder;if(['DMY','MDY'].includes(dateOrder)&&observed&&observed!==dateOrder)throw Error('O formato das datas da listagem difere da opção escolhida. Confira as opções de leitura.');
      ({ws,classId}=C.merge(ws,s,Date.now(),{freshCoverage:options.first}));
-    },isCancelled:()=>stop&&cancelled(),wait});
+    },isCancelled:()=>stop&&cancelled(),progress,wait});
    if(!result.ok)throw Error(result.reason);
    const info=C.ledgerInfo(ws.classes[classId]?.attendance);
    if(!info.complete)throw Error('Há datas ou tempos não reconhecidos na listagem. Confira o formato e os registros antes de continuar.');
@@ -37,8 +37,11 @@
   const present=day=>new Set(known.filter(row=>row.date===day).flatMap(row=>row.times||[row.time]));
   const contains=(day,times)=>{const set=present(day);return times.every(time=>set.has(String(time)));};
   const payload=(row,state)=>({...context,displayDate:C.display(row.date),times:state.times,period:state.period});
-  await listReady();await collect();check();
-  const uncertain=rows.filter(row=>['saving','uncertain'].includes(journal[row.date]?.status)&&!contains(row.date,journal[row.date].times||row.times));
+  // The engine already performs a full collection in refresh before its first
+  // write. A preliminary collection is needed only to resolve an uncertain run.
+  const pending=rows.filter(row=>['saving','uncertain'].includes(journal[row.date]?.status));
+  if(pending.length){await listReady();await collect();check();}
+  const uncertain=pending.filter(row=>!contains(row.date,journal[row.date].times||row.times));
   if(uncertain.length){
    if(!await authorizeRetry(uncertain.map(row=>row.date)))throw Error('Há uma tentativa anterior sem confirmação. Nenhuma frequência foi reenviada.');
    await listReady();await collect();check();
