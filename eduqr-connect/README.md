@@ -1,3 +1,15 @@
+# SIAGEITE 0.9.19 — Clique na caixa interna dos tempos do SIAGE real
+
+Corrige o alvo do clique com base no diagnóstico de 80 elementos enviado pelo professor. O campo real é um p-multiselect, com opções dentro de p-multiselectitem > li.ui-multiselect-item e caixas div.ui-chkbox-box. As opções não possuem checkbox nativo nem estado ARIA de seleção.
+
+A versão anterior podia subir do li até o envoltório p-multiselectitem ao procurar o controle, e clicar nesse envoltório não marcava a caixa. Agora a busca mantém o limite da opção e clica diretamente em sua única caixa ui-chkbox-box. A leitura continua conferindo os tempos explicitamente exibidos no campo antes de salvar. O fechamento da lista utiliza ui-multiselect-close, identificado no mesmo diagnóstico.
+
+O teste com a estrutura observada reproduziu a falha anterior antes da correção e passou depois do ajuste. Foram testados um tempo, vários tempos, repetição sem desmarcar os existentes, caixa duplicada, clique sem efeito e duas frequências seguidas com salvamento, senha e conferência da listagem. Presenças, aulas, notas e o componente de senha salva foram preservados. A correção ainda precisa do reteste no SIAGE real.
+
+Para atualizar, substitua os arquivos na mesma pasta, clique em Recarregar em chrome://extensions e feche a tela antiga da extensão. No SIAGE, cancele o formulário de teste pendente para voltar à listagem de Frequência; reabra a extensão e teste uma data pendente com 1º e 2º tempos. O botão de diagnóstico continua disponível. O EduQR mantém o aviso de lançamento em breve.
+
+---
+
 # SIAGEITE 0.9.18 — Diagnóstico do campo Tempo sem DevTools
 
 Adiciona na área Registro de frequências a opção Ajuda com os tempos → Copiar diagnóstico dos tempos. Use com o novo formulário de frequência já aberto no SIAGE e com a lista Tempo aberta. O botão funciona mesmo quando a extensão não identifica uma listagem, pois essa etapa de suporte lê exclusivamente o seletor de tempos do formulário.

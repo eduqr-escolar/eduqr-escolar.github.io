@@ -10,7 +10,7 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
  const dom=new JSDOM('',{url:'https://professor.see.pb.gov.br'+base,runScripts:'outside-only'}),w=dom.window,d=w.document;
  w.Element.prototype.getClientRects=function(){return this.closest('[hidden],[aria-hidden="true"]')||this.type==='hidden'?[]:[{width:20,height:20}];};
  w.setTimeout=fn=>setTimeout(fn,0);
- const state={rows:[{date:'16/12/2026',times:[1]}],saves:0,confirms:0,opens:0,periodEvents:0,rosterClicks:0,dateEvents:0,pending:null,delay:0,saveTargets:[],selected:[],calendarSelections:0,typedRejections:0,selectingDate:false};
+ const state={rows:[{date:'16/12/2026',times:[1]}],saves:0,confirms:0,opens:0,periodEvents:0,rosterClicks:0,dateEvents:0,pending:null,delay:0,saveTargets:[],selected:[],calendarSelections:0,typedRejections:0,selectingDate:false,timeClicks:[]};
  function list(){
   w.history.replaceState({},'',base);d.body.innerHTML=header+heading+'<h2>Frequência</h2><button id="open">Registrar Frequência</button><input placeholder="dd/mm/aaaa"><div>Exibindo '+state.rows.length+' de '+state.rows.length+' registros<table><thead><tr>'+['Data','Período','Tempo','Presença','Responsável','Ações'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+state.rows.map(row=>'<tr><td>'+row.date+'</td><td>4º Período</td><td>'+row.times.map(t=>t+'º Tempo').join(', ')+'</td><td>100,00 %</td><td>NOME-FICTICIO</td><td></td></tr>').join('')+'</tbody></table></div>';
   d.getElementById('open').onclick=()=>{state.opens++;form();};
@@ -24,6 +24,16 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
   d.getElementById('period').onchange=()=>state.periodEvents++;
   d.querySelectorAll('.presence').forEach(input=>input.onclick=()=>state.rosterClicks++);
   if(native)d.getElementById('mutiselect-tempo').onchange=()=>{state.selected=[...d.getElementById('mutiselect-tempo').selectedOptions].map(o=>Number(o.value));};
+  else if(optionShape==='observed'){
+   // Structure supplied by the professor's real selector diagnostic (80 nodes):
+   // no native checkboxes/ARIA on options; each box lives inside p-multiselectitem.
+   const old=d.getElementById('mutiselect-tempo'),widget=d.createElement('p-multiselect');widget.id='mutiselect-tempo';
+   widget.innerHTML='<div class="ui-multiselect ui-widget ui-state-default ui-corner-all"><div class="ui-helper-hidden-accessible"><input type="text" readonly role="listbox" aria-expanded="false"></div><div class="ui-multiselect-label-container"><span class="ui-multiselect-label ui-corner-all">Selecione</span></div><div class="ui-multiselect-trigger"><span class="pi pi-chevron-down"></span></div><div class="ui-multiselect-panel ui-widget ui-widget-content" hidden><div class="ui-multiselect-header"><input type="text" role="textbox"><a class="ui-multiselect-close"><span class="pi pi-times"></span></a></div><div class="ui-multiselect-items-wrapper"><ul class="ui-multiselect-items ui-multiselect-list" role="listbox"><cdk-virtual-scroll-viewport><div class="cdk-virtual-scroll-content-wrapper">'+Array.from({length:10},(_,index)=>{const label=index===9?'Contraturno':(index+1)+'º Tempo';return '<p-multiselectitem><li class="ui-multiselect-item ui-corner-all" tabindex="0" aria-label="'+label+'"><div class="ui-chkbox ui-widget"><div class="ui-chkbox-box ui-widget ui-corner-all ui-state-default"><span class="ui-chkbox-icon ui-clickable"></span></div></div><span>'+label+'</span></li></p-multiselectitem>';}).join('')+'</div><div class="cdk-virtual-scroll-spacer"></div></cdk-virtual-scroll-viewport></ul></div></div></div>';
+   old.replaceWith(widget);const label=widget.querySelector('.ui-multiselect-label'),panel=widget.querySelector('.ui-multiselect-panel'),selection=new Set();
+   label.onclick=()=>{panel.hidden=!panel.hidden;widget.querySelector('[aria-expanded]').setAttribute('aria-expanded',String(!panel.hidden));};
+   widget.querySelector('.ui-multiselect-close').onclick=()=>{panel.hidden=true;widget.querySelector('[aria-expanded]').setAttribute('aria-expanded','false');};
+   widget.querySelectorAll('li').forEach((item,index)=>{item.querySelector('.ui-chkbox-box').onclick=event=>{event.stopPropagation();state.timeClicks.push(index+1);if(ignoreTimeClick)return;const time=index+1;if(selection.has(time))selection.delete(time);else selection.add(time);state.selected=[...selection].sort((a,b)=>a-b);label.textContent=state.selected.length?state.selected.map(t=>t+'º Tempo').join(', '):'Selecione';};});
+  }
   else{
    const widget=d.getElementById('mutiselect-tempo'),label=widget.querySelector('.ui-multiselect-label'),panel=widget.querySelector('ul');
    label.onclick=()=>panel.hidden=!panel.hidden;
@@ -92,12 +102,20 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
  assert.equal((await bad.control({...r,scope:'other',action:'save'})).ok,false);assert.equal((await bad.control({...r,routeId:'other',action:'save'})).ok,false);bad.dom.window.close();
  const unavailable=portal({missingTime:true});await unavailable.control({...r,action:'open'});await unavailable.control({...r,action:'date'});assert.equal((await unavailable.control({...r,times:[9],action:'times'})).ok,false);assert.equal(unavailable.state.saves,0);unavailable.dom.window.close();
  const missingPeriod=portal({missingPeriod:true});await missingPeriod.control({...r,action:'open'});assert.equal((await missingPeriod.control({...r,action:'date'})).ok,false);assert.equal(missingPeriod.state.periodEvents,0);assert.equal(missingPeriod.state.saves,0);missingPeriod.dom.window.close();
- for(const shape of ['aria','label','sibling']){
+ for(const shape of ['aria','label','sibling','observed']){
   const custom=portal({optionShape:shape}),planned={...r,times:[1,2]};await custom.control({...planned,action:'open'});await custom.control({...planned,action:'date'});const selected=await custom.control({...planned,action:'times'});assert.equal(selected.ok,true,shape+': '+selected.reason);assert.deepEqual(custom.state.selected,[1,2]);assert.equal(custom.state.rosterClicks,0);assert.equal((await custom.control({...planned,action:'times'})).ok,true);assert.deepEqual(custom.state.selected,[1,2]);custom.dom.window.close();
  }
+ for(const times of [[1],[1,9],[1,2,3,4,5,6,7,8,9]]){
+  const observed=portal({optionShape:'observed'}),planned={...r,times};await observed.control({...planned,action:'open'});await observed.control({...planned,action:'date'});
+  assert.equal(observed.d.querySelectorAll('#mutiselect-tempo input[type="checkbox"]').length,0);
+  assert.equal((await observed.control({...planned,action:'times'})).ok,true);assert.deepEqual(observed.state.timeClicks,times);assert.deepEqual(observed.state.selected,times);assert.equal(observed.d.querySelector('.ui-multiselect-panel').hidden,true);
+  assert.equal((await observed.control({...planned,action:'times'})).ok,true);assert.deepEqual(observed.state.timeClicks,times);assert.equal(observed.state.rosterClicks,0);observed.dom.window.close();
+ }
+ const ignoredObserved=portal({optionShape:'observed',ignoreTimeClick:true});await ignoredObserved.control({...r,action:'open'});await ignoredObserved.control({...r,action:'date'});assert.equal((await ignoredObserved.control({...r,action:'times'})).ok,false);assert.deepEqual(ignoredObserved.state.timeClicks,[1]);assert.equal(ignoredObserved.state.saves,0);ignoredObserved.dom.window.close();
+ const ambiguous=portal({optionShape:'observed'});await ambiguous.control({...r,action:'open'});await ambiguous.control({...r,action:'date'});const box=ambiguous.d.querySelector('.ui-chkbox-box');box.parentElement.append(box.cloneNode(true));assert.equal((await ambiguous.control({...r,action:'times'})).ok,false);assert.equal(ambiguous.state.timeClicks.length,0);ambiguous.dom.window.close();
  const ignored=portal({optionShape:'label',ignoreTimeClick:true});await ignored.control({...r,action:'open'});await ignored.control({...r,action:'date'});assert.equal((await ignored.control({...r,action:'times'})).ok,false);assert.equal(ignored.state.saves,0);ignored.dom.window.close();
  console.log('PASS: observed new-frequency/date/automatic-period/multiple-times/save/password DOM, native/custom selectors, readonly date/calendar, no roster writes and context/date/missing-time guards.');
- const ui=new JSDOM(readFile('attendance.html'),{url:'chrome-extension://test/attendance.html?siageTab=7',runScripts:'outside-only'}),w=ui.window,d=w.document,p=portal(),storage={},journalWrites=[];
+ const ui=new JSDOM(readFile('attendance.html'),{url:'chrome-extension://test/attendance.html?siageTab=7',runScripts:'outside-only'}),w=ui.window,d=w.document,p=portal({optionShape:'observed'}),storage={},journalWrites=[];
  let leaseAvailable=true;
  Object.defineProperty(w.navigator,'locks',{value:{request:async(name,options,callback)=>{assert.equal(name,'eduqr-siage-lesson-writes');return callback(leaseAvailable?{name}:null);}}});
  w.chrome={tabs:{get:async()=>({url:p.w.location.href})},runtime:{sendMessage:async()=>({})},storage:{session:{get:async()=>({})},local:{get:async key=>({[key]:storage[key]}),set:async entries=>{Object.assign(storage,JSON.parse(JSON.stringify(entries)));for(const [key,value] of Object.entries(entries))if(key.startsWith('eduqrAttendanceJournal:'))journalWrites.push(JSON.parse(JSON.stringify(value)));}}},scripting:{executeScript:async request=>{

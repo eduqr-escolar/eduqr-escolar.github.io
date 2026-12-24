@@ -62,9 +62,13 @@ async function automateAttendanceControl(r){
    // A label can be a sibling of the checkbox component rather than its parent.
    // Expand only within the same time option, never into other times or the roster.
    const labelText=text(el);
-   while(el.parentElement&&el.parentElement!==root&&scopes.some(area=>area.contains(el.parentElement))&&text(el.parentElement)===labelText&&!el.querySelector('input[type="checkbox"],[aria-checked],[aria-selected]'))el=el.parentElement;
+   while(!el.matches('li,[role="option"],p-multiselectitem')&&el.parentElement&&el.parentElement!==root&&scopes.some(area=>area.contains(el.parentElement))&&text(el.parentElement)===labelText&&!el.querySelector('input[type="checkbox"],[aria-checked],[aria-selected]'))el=el.parentElement;
    const input=el.querySelector('input[type="checkbox"]')||(el.tagName==='LABEL'&&el.htmlFor?document.getElementById(el.htmlFor):null);
-   const checkbox=el.matches('[role="checkbox"]')?el:el.querySelector('[role="checkbox"]');
+   // The real SIAGE diagnostic shows a div.ui-chkbox-box inside each
+   // p-multiselectitem > li. Its parent host does not perform the selection.
+   const boxes=[...el.querySelectorAll('.ui-chkbox-box')].filter(shown);
+   if(boxes.length>1)throw Error('Mais de uma caixa corresponde ao mesmo tempo.');
+   const checkbox=boxes[0]||(el.matches('[role="checkbox"]')?el:el.querySelector('[role="checkbox"]'));
    let checked=input?.type==='checkbox'?input.checked:undefined;
    const aria=[el,...el.querySelectorAll('[aria-checked],[aria-selected]')].flatMap(node=>[node.getAttribute('aria-checked'),node.getAttribute('aria-selected')]).filter(value=>['true','false'].includes(value));
    if(checked===undefined&&new Set(aria).size>1)throw Error('O SIAGE apresenta estados divergentes para uma caixa de tempo.');
@@ -172,15 +176,17 @@ async function automateAttendanceControl(r){
      for(let n=0;n<20;n++){await wait(100);context();const options=timeOptions(),matches=options.filter(o=>o.time===time);if(options.some(o=>o.checked&&!target.includes(o.time)))throw Error('Há outro tempo selecionado no SIAGE.');if(matches.length>1)throw Error('Há opções de tempos duplicadas.');if(matches.length===1){item=matches[0];break;}}
      if(!item)throw Error('O '+time+'º Tempo não foi localizado nas opções abertas.');
      if(!item.checked){
-      const clickable=enabled(item.checkbox)?item.checkbox:item.el;
-      if(!enabled(clickable)||item.input?.disabled)throw Error('O tempo está indisponível.');clickable.click();
+      const clickable=item.checkbox||item.el;
+      if(!enabled(clickable)||item.input?.disabled||clickable.closest('.ui-state-disabled,.p-disabled'))throw Error('O tempo está indisponível.');clickable.click();
       let checked=false;
       for(let n=0;n<20;n++){await wait(100);context();const matches=timeOptions().filter(o=>o.time===time);if(matches.length===1&&matches[0].checked){checked=true;break;}}
       if(!checked)throw Error('O SIAGE não confirmou a marcação do tempo.');
      }
     }
     const options=timeOptions();if(options.filter(o=>o.checked).map(o=>o.time).sort().join(',')!==target.join(','))throw Error('As caixas marcadas não correspondem aos tempos planejados.');
-    trigger().click();
+    const closes=[...root.querySelectorAll('.ui-multiselect-close')].filter(enabled);
+    if(closes.length>1)throw Error('Mais de um botão fecha a lista de tempos.');
+    if(closes.length===1)closes[0].click();else trigger().click();
    }
    for(let n=0;n<20;n++){await wait(100);context();if(summary().join(',')===target.join(',')){fields();return {ok:true};}}
    throw Error('O campo Tempo não confirmou os tempos selecionados.');

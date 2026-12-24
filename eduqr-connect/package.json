@@ -1,6 +1,6 @@
 {
   "name": "siageite",
-  "version": "0.9.18",
+  "version": "0.9.19",
   "private": true,
   "scripts": {
     "test": "node tests/core.test.cjs && node tests/scanner.test.cjs && node tests/popup.test.cjs && node tests/prefill.test.cjs && node tests/bridge.test.cjs && node tests/batch.test.cjs && node tests/general.test.cjs && node tests/connect.test.cjs && node tests/calendar.test.cjs && node tests/lesson-import.test.cjs && node tests/planner.test.cjs && node tests/sheet-link.test.cjs && node tests/paste-planner.test.cjs && node tests/automation.test.cjs && node tests/automation-controls.test.cjs && node tests/automation-planner.test.cjs && node tests/simple-input.test.cjs && node tests/simple.test.cjs && node tests/credentials.test.cjs && node tests/grades.test.cjs && node tests/attendance.test.cjs && node tests/attendance-runner.test.cjs && node tests/attendance-automation.test.cjs && node tests/attendance-diagnostic.test.cjs"
