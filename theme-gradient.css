@@ -15,6 +15,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 nav{background:var(--eduqr-bg)}
 nav button.alt{background:#fff;color:#2563eb;border-color:#d6e1ec}
 nav button[aria-current="page"],.panel-tabs button[aria-pressed="true"]{background:#2563eb;color:#fff;border-color:#2563eb}
+/* Azul suave no perfil e nos atalhos principais. */
+#cloud:has(#cloudActions:not([hidden])){background:#eaf2fa}
+#cloudActions .teacher-avatar,#cloudActions .teacher-settings{background:#fff;color:#173b58;border-color:#c5d7ed}
+#cloudActions .teacher-settings[aria-current="page"]{background:#173b58;color:#fff;border-color:#173b58}
+#nav button.alt{background:#fff;color:#173b58;border-color:#d6e1ec}
+#nav button[aria-current="page"]{background:#173b58;color:#fff;border-color:#173b58;box-shadow:0 2px 4px #173b5808}
+#nav button svg{background:transparent;color:inherit;box-shadow:none}
 #teacherIdentity{color:#173b58}
 #stats .stat{background:#eff4f9;border-color:#d6e1ec}
 #stats .stat:nth-child(2){background:#f0fdf4;color:#166534;border-color:#d1e9d9}
