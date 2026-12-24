@@ -246,3 +246,9 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 .summary-student-dialog th:last-child,.summary-student-dialog td:last-child{text-align:right;width:90px}
 
 .settings-action>.siageite-download-icon{display:block;object-fit:contain;flex:0 0 32px;width:32px;height:32px;border-radius:5px}
+
+/* Compact update control in the teacher card. */
+@media screen {
+#cloudActions #appUpdate{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:9px;border-radius:12px;border:1px solid #c5d7ed;background:#fff;color:#173b58}
+#cloudActions #appUpdate svg{width:22px;height:22px;flex:none}
+}
