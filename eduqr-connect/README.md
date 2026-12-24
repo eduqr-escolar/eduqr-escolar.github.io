@@ -1,3 +1,15 @@
+# SIAGEITE 0.9.21 — Identidade e senha com janela de confirmação aberta
+
+Corrige uma distinção na leitura de identidade durante a confirmação da frequência. Uma janela pode marcar o conteúdo de fundo com aria-hidden/inert, sem mudar a conta ou o ano do portal. A verificação antiga tratava esse cabeçalho como ausente e emitia A conta ou o ano letivo mudou antes de preencher a senha.
+
+A identidade agora é lida no cabeçalho renderizado, exigindo um único valor inequívoco de ano/matrícula e a mesma assinatura local da conta. Após reconhecer a janela de senha, a conferência de data, período e tempos pode ler os campos de fundo sem interagir com eles. Ações continuam restritas aos controles visíveis e disponíveis da janela. As validações de rota, turma, conta, ano e valores planejados permanecem antes de Confirmar e são repetidas após o preenchimento da senha.
+
+Um teste com fundo aria-hidden/inert reproduziu o aviso anterior e passou depois da correção. Foram verificadas duas frequências seguidas com senha, autorização de nova tentativa e bloqueios diante de mudança real de conta/ano/rota/data/período/tempos, inclusive mudança de conta durante o preenchimento da senha. O reteste no SIAGE real continua necessário. Aulas, notas, senha salva e marcação de presença não foram alteradas.
+
+Para atualizar: substitua os arquivos na mesma pasta, recarregue em chrome://extensions e feche a tela antiga da extensão. Se ficou uma janela de senha pendente no SIAGE, feche-a e cancele o formulário para voltar à listagem de Frequência; depois reabra a extensão. Uma tentativa anterior sem confirmação continua exigindo a autorização no quadro da própria extensão após a conferência da listagem. O EduQR mantém o aviso de lançamento em breve.
+
+---
+
 # SIAGEITE 0.9.20 — Nova tentativa com confirmação na própria extensão
 
 Substitui a janela nativa de confirmação de nova tentativa, que não apareceu no Chrome do professor, por um quadro visível na área Registro de frequências. O quadro Autorizar nova tentativa lista as datas e os tempos da tentativa anterior e oferece os botões Autorizar nova tentativa e Cancelar. A extensão rola até o quadro e mostra que está aguardando a decisão; não interpreta a ausência de uma janela do navegador como recusa.

@@ -6,9 +6,10 @@ let hash=2166136261;for(const ch of 'Ano Letivo: 2026 - TESTE')hash=Math.imul(ha
 const context={year:2026,scope:(hash>>>0).toString(16),routeId:'test-frequency'};
 const pause=()=>new Promise(resolve=>setImmediate(resolve));
 async function settle(){for(let n=0;n<15;n++)await pause();}
-function portal({readonly=false,native=false,missingPeriod=false,missingTime=false,noResult=false,typedRejected=false,selectionDelay=0,calendarDropdown=false,withCalendar=true,optionShape='native',ignoreTimeClick=false}={}){
+function portal({readonly=false,native=false,missingPeriod=false,missingTime=false,noResult=false,typedRejected=false,selectionDelay=0,calendarDropdown=false,withCalendar=true,optionShape='native',ignoreTimeClick=false,modalHidesBackground=false}={}){
  const dom=new JSDOM('',{url:'https://professor.see.pb.gov.br'+base,runScripts:'outside-only'}),w=dom.window,d=w.document;
- w.Element.prototype.getClientRects=function(){return this.closest('[hidden],[aria-hidden="true"]')||this.type==='hidden'?[]:[{width:20,height:20}];};
+ // aria-hidden/inert change accessibility/interaction, not layout geometry.
+ w.Element.prototype.getClientRects=function(){return this.closest('[hidden]')||this.type==='hidden'?[]:[{width:20,height:20}];};
  w.setTimeout=fn=>setTimeout(fn,0);
  const state={rows:[{date:'16/12/2026',times:[1]}],saves:0,confirms:0,opens:0,periodEvents:0,rosterClicks:0,dateEvents:0,pending:null,delay:0,saveTargets:[],selected:[],calendarSelections:0,typedRejections:0,selectingDate:false,timeClicks:[]};
  function list(){
@@ -71,6 +72,7 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
   d.getElementById('save').onclick=()=>{
    state.saves++;assert.equal(state.rosterClicks,0);assert.ok([...d.querySelectorAll('.presence')].every(el=>el.checked));
    const planned={date:d.getElementById('date').value,times:[...state.selected]};state.saveTargets.push(planned);
+   if(modalHidesBackground){const background=d.createElement('div');background.setAttribute('aria-hidden','true');background.setAttribute('inert','');background.append(...d.body.childNodes);d.body.append(background);}
    const dialog=d.createElement('div');dialog.setAttribute('role','dialog');dialog.innerHTML='<h2>Atenção!</h2><p>Faz-se necessária a confirmação da sua senha para concluir o lançamento do registro!</p><label>Senha</label><input type="password" placeholder="Digite a senha"><button type="button" disabled>Confirmar</button>';d.body.append(dialog);
    dialog.querySelector('input').oninput=()=>w.setTimeout(()=>dialog.querySelector('button').disabled=false);
    dialog.querySelector('button').onclick=()=>{assert.equal(dialog.querySelector('input').value,'senha-ficticia');state.confirms++;state.pending=planned;state.delay=3;list();const success=d.createElement('div');success.setAttribute('role','dialog');success.textContent='Operação Realizada com Sucesso!';success.id='success';d.body.append(success);};
@@ -93,6 +95,25 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
   assert((await p.control({...request,action:'save'})).ok);const scan=p.scan();assert.equal(scan.login,false);assert.equal(scan.screen,'attendance-form');assert.equal(scan.blockingDialog,true);
   assert((await p.control({...request,action:'password',password:'senha-ficticia'})).pending);assert.equal(p.state.saves,1);assert.equal(p.state.confirms,1);assert.equal(p.state.rosterClicks,0);p.dom.window.close();
  }
+ const overlay=portal({modalHidesBackground:true,optionShape:'observed'}),overlayRequest={...context,displayDate:'17/12/2026',times:[1,2],period:4};
+ for(const action of ['open','date','times','save'])assert.equal((await overlay.control({...overlayRequest,action})).ok,true);
+ const overlayConfirmed=await overlay.control({...overlayRequest,action:'password',password:'senha-ficticia'});assert.equal(overlayConfirmed.ok,true,overlayConfirmed.reason);assert.equal(overlay.state.confirms,1);assert.equal(overlay.state.rosterClicks,0);overlay.dom.window.close();
+ for(const change of ['account','year','route','date','period','times']){
+  const guarded=portal({modalHidesBackground:true,optionShape:'observed'});
+  for(const action of ['open','date','times','save'])assert.equal((await guarded.control({...overlayRequest,action})).ok,true);
+  const background=guarded.d.querySelector('[inert]');
+  if(change==='account')background.querySelector('a').textContent='Ano Letivo: 2026 - OUTRA-CONTA';
+  if(change==='year')background.querySelector('a').textContent='Ano Letivo: 2027 - TESTE';
+  if(change==='route')guarded.w.history.replaceState({},'',base.replace('test-frequency','other')+'/cadastrar');
+  if(change==='date')guarded.d.getElementById('date').value='18/12/2026';
+  if(change==='period')guarded.d.getElementById('period').value='';
+  if(change==='times')guarded.d.querySelector('.ui-multiselect-label').textContent='3º Tempo';
+  const denied=await guarded.control({...overlayRequest,action:'password',password:'senha-ficticia'});assert.equal(denied.ok,false,change);assert.equal(guarded.state.confirms,0);assert.equal(guarded.d.querySelector('input[type="password"]').value,'');guarded.dom.window.close();
+ }
+ const changedDuringPassword=portal({modalHidesBackground:true,optionShape:'observed'});
+ for(const action of ['open','date','times','save'])await changedDuringPassword.control({...overlayRequest,action});
+ changedDuringPassword.d.querySelector('input[type="password"]').addEventListener('input',()=>{changedDuringPassword.d.querySelector('[inert] a').textContent='Ano Letivo: 2026 - OUTRA-CONTA';});
+ assert.equal((await changedDuringPassword.control({...overlayRequest,action:'password',password:'senha-ficticia'})).ok,false);assert.equal(changedDuringPassword.state.confirms,0);changedDuringPassword.dom.window.close();
  const readonly=portal({readonly:true,calendarDropdown:true}),request={...context,displayDate:'17/11/2026',times:[1],period:4};await readonly.control({...request,action:'open'});assert((await readonly.control({...request,action:'date'})).ok);assert.equal(readonly.d.getElementById('date').value,'17/11/2026');readonly.dom.window.close();
  const masked=portal({typedRejected:true,selectionDelay:4});await masked.control({...request,action:'open'});assert((await masked.control({...request,action:'date'})).ok);assert.equal(masked.state.calendarSelections,1);assert.equal(masked.state.typedRejections,0);assert.equal(masked.state.periodEvents,0);assert.equal(masked.d.getElementById('date').value,request.displayDate);masked.dom.window.close();
  const editable=portal({withCalendar:false});await editable.control({...request,action:'open'});assert((await editable.control({...request,action:'date'})).ok);assert.equal(editable.state.calendarSelections,0);editable.dom.window.close();
@@ -115,7 +136,7 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
  const ambiguous=portal({optionShape:'observed'});await ambiguous.control({...r,action:'open'});await ambiguous.control({...r,action:'date'});const box=ambiguous.d.querySelector('.ui-chkbox-box');box.parentElement.append(box.cloneNode(true));assert.equal((await ambiguous.control({...r,action:'times'})).ok,false);assert.equal(ambiguous.state.timeClicks.length,0);ambiguous.dom.window.close();
  const ignored=portal({optionShape:'label',ignoreTimeClick:true});await ignored.control({...r,action:'open'});await ignored.control({...r,action:'date'});assert.equal((await ignored.control({...r,action:'times'})).ok,false);assert.equal(ignored.state.saves,0);ignored.dom.window.close();
  console.log('PASS: observed new-frequency/date/automatic-period/multiple-times/save/password DOM, native/custom selectors, readonly date/calendar, no roster writes and context/date/missing-time guards.');
- const ui=new JSDOM(readFile('attendance.html'),{url:'chrome-extension://test/attendance.html?siageTab=7',runScripts:'outside-only'}),w=ui.window,d=w.document,p=portal({optionShape:'observed'}),storage={},journalWrites=[];
+ const ui=new JSDOM(readFile('attendance.html'),{url:'chrome-extension://test/attendance.html?siageTab=7',runScripts:'outside-only'}),w=ui.window,d=w.document,p=portal({optionShape:'observed',modalHidesBackground:true}),storage={},journalWrites=[];
  let leaseAvailable=true;
  Object.defineProperty(w.navigator,'locks',{value:{request:async(name,options,callback)=>{assert.equal(name,'eduqr-siage-lesson-writes');return callback(leaseAvailable?{name}:null);}}});
  w.chrome={tabs:{get:async()=>({url:p.w.location.href})},runtime:{sendMessage:async()=>({})},storage:{session:{get:async()=>({})},local:{get:async key=>({[key]:storage[key]}),set:async entries=>{Object.assign(storage,JSON.parse(JSON.stringify(entries)));for(const [key,value] of Object.entries(entries))if(key.startsWith('eduqrAttendanceJournal:'))journalWrites.push(JSON.parse(JSON.stringify(value)));}}},scripting:{executeScript:async request=>{

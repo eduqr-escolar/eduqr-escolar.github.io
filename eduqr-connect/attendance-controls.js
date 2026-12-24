@@ -4,10 +4,13 @@ async function automateAttendanceControl(r){
  const fail=reason=>({ok:false,reason});
  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
  const text=e=>norm(e?.innerText||e?.textContent).replace(/[\uE000-\uF8FF]/g,'').trim();
- const shown=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).opacity!=='0'&&!e.closest('[hidden],[aria-hidden="true"]')&&!(e.closest('.modal')&&!e.closest('.modal').classList.contains('show'));
+ // A confirmation dialog can mark the background aria-hidden/inert. Keep
+ // identity and read-only value checks distinct from interactive visibility.
+ const rendered=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).opacity!=='0'&&!e.closest('[hidden]')&&!(e.closest('.modal')&&!e.closest('.modal').classList.contains('show'));
+ const shown=e=>rendered(e)&&!e.closest('[aria-hidden="true"],[inert]');
  const enabled=e=>shown(e)&&!e.disabled&&!e.closest('[aria-disabled="true"],.disabled');
  const list='/diario/minhas-turmas/listagem-turmas/turma/'+r.routeId+'/frequencia',form=list+'/cadastrar';
- const headerValue=()=>{const h=[...document.querySelectorAll('a')].find(e=>shown(e)&&text(e).startsWith('ano letivo:'));return (h?.innerText||h?.textContent||'').replace(/\s+/g,' ').trim();};
+ const headerValue=()=>{const values=[...new Set([...document.querySelectorAll('a')].filter(e=>rendered(e)&&text(e).startsWith('ano letivo:')).map(h=>(h.innerText||h.textContent||'').replace(/\s+/g,' ').trim()))];return values.length===1?values[0]:'';};
  function context(){
   if(location.origin!=='https://professor.see.pb.gov.br'||![list,form].includes(location.pathname))throw Error('A turma ou tela do SIAGE mudou.');
   const header=headerValue();let hash=2166136261;for(const ch of header)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
@@ -16,35 +19,36 @@ async function automateAttendanceControl(r){
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const dialogs=()=>[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],.modal.show,.swal2-popup,.swal-modal')].filter(shown);
  const change=field=>{for(const event of ['input','change','blur'])field.dispatchEvent(new Event(event,{bubbles:true}));};
- function dateField(){const all=[...document.querySelectorAll('input[placeholder="dd/mm/aaaa"]')].filter(shown);if(all.length!==1)throw Error('O campo Data não foi identificado de forma única.');return all[0];}
- function widget(){const el=document.getElementById('mutiselect-tempo');if(!shown(el))throw Error('O seletor de tempos não foi reconhecido.');return el;}
- function period(){
-  const native=[...document.querySelectorAll('select')].filter(shown).filter(el=>[...el.options].some(o=>/^[1-4]\s*[º°oa]?\s*(periodo|bimestre)$/.test(norm(o.textContent))));
+ function dateField(background=false){const all=[...document.querySelectorAll('input[placeholder="dd/mm/aaaa"]')].filter(background?rendered:shown);if(all.length!==1)throw Error('O campo Data não foi identificado de forma única.');return all[0];}
+ function widget(background=false){const el=document.getElementById('mutiselect-tempo');if(!(background?rendered:shown)(el))throw Error('O seletor de tempos não foi reconhecido.');return el;}
+ function period(background=false){
+  const visible=background?rendered:shown;
+  const native=[...document.querySelectorAll('select')].filter(visible).filter(el=>[...el.options].some(o=>/^[1-4]\s*[º°oa]?\s*(periodo|bimestre)$/.test(norm(o.textContent))));
   if(native.length>1)throw Error('Mais de um campo Período foi identificado.');
   if(native.length)return Number(norm(native[0].selectedOptions[0]?.textContent).match(/^([1-4])\s*[º°oa]?\s*(?:periodo|bimestre)$/)?.[1])||null;
-  let areas=[...document.querySelectorAll('app-autocomplete[name="periodo"]')].filter(shown);
-  if(!areas.length){const labels=[...document.querySelectorAll('label')].filter(shown).filter(el=>text(el)==='periodo');
+  let areas=[...document.querySelectorAll('app-autocomplete[name="periodo"]')].filter(visible);
+  if(!areas.length){const labels=[...document.querySelectorAll('label')].filter(visible).filter(el=>text(el)==='periodo');
    if(labels.length===1){const label=labels[0],control=label.htmlFor&&document.getElementById(label.htmlFor);areas=[control||label.parentElement];}
   }
   if(areas.length!==1)return null;
-  const el=areas[0],values=[el.value||'',text(el),...[...el.querySelectorAll('input')].filter(shown).map(e=>e.value)];
+  const el=areas[0],values=[el.value||'',text(el),...[...el.querySelectorAll('input')].filter(visible).map(e=>e.value)];
   const numbers=[...new Set(values.flatMap(value=>[...norm(value).matchAll(/\b([1-4])\s*[º°oa]?\s*(?:periodo|bimestre)\b/g)].map(m=>Number(m[1]))))];
   return numbers.length===1?numbers[0]:null;
  }
  const timeValue=value=>norm(value).match(/^([1-9])\s*[º°oa.]?\s*tempos?$/)?.[1]||null;
- function summary(){
-  const root=widget(),native=root.tagName==='SELECT'?root:root.querySelector('select[multiple]');
+ function summary(background=false){
+  const root=widget(background),native=root.tagName==='SELECT'?root:root.querySelector('select[multiple]');
   if(native)return [...native.selectedOptions].map(o=>timeValue(o.textContent)).filter(Boolean).sort();
-  const labels=[...root.querySelectorAll('.ui-multiselect-label')].filter(shown);
+  const labels=[...root.querySelectorAll('.ui-multiselect-label')].filter(background?rendered:shown);
   if(labels.length!==1)throw Error('A seleção dos tempos não foi confirmada no campo Tempo.');
   const value=text(labels[0]);if(value==='selecione')return [];
   const values=value.split(/\s*[,;]\s*/).map(timeValue);
   if(!values.length||values.some(v=>!v)||new Set(values).size!==values.length)throw Error('O texto dos tempos selecionados não foi reconhecido.');
   return values.sort();
  }
- function fields(){
-  if(location.pathname!==form||dateField().value!==r.displayDate||!period()||r.period&&period()!==r.period)throw Error('A data ou o período mudou antes da confirmação.');
-  if(JSON.stringify(summary())!==JSON.stringify(r.times.map(String).sort()))throw Error('Os tempos selecionados não correspondem ao planejamento.');
+ function fields(background=false){
+  if(location.pathname!==form||dateField(background).value!==r.displayDate||!period(background)||r.period&&period(background)!==r.period)throw Error('A data ou o período mudou antes da confirmação.');
+  if(JSON.stringify(summary(background))!==JSON.stringify(r.times.map(String).sort()))throw Error('Os tempos selecionados não correspondem ao planejamento.');
  }
  function trigger(){
   const root=widget(),labels=[...root.querySelectorAll('.ui-multiselect-label')].filter(enabled);
@@ -93,7 +97,6 @@ async function automateAttendanceControl(r){
   const parsed=String(r.displayDate||'').match(/^(\d{2})\/(\d{2})\/(20\d{2})$/),iso=parsed&&parsed[3]+'-'+parsed[2]+'-'+parsed[1];
   if(!parsed||Number(parsed[3])!==r.year||isNaN(new Date(iso))||new Date(iso).toISOString().slice(0,10)!==iso||!Array.isArray(r.times)||!r.times.length||r.times.some(t=>!Number.isInteger(t)||t<1||t>9)||new Set(r.times).size!==r.times.length)throw Error('Data ou tempos inválidos.');
   if(r.action==='password'){
-   fields();
    const inputs=[...document.querySelectorAll('input')].filter(shown).filter(el=>el.type==='password'||norm(el.placeholder)==='digite a senha');
    if(!inputs.length)return {ok:true,pending:false};
    if(inputs.length!==1||!r.password)throw Error('Confira o campo de senha no SIAGE.');
@@ -102,9 +105,10 @@ async function automateAttendanceControl(r){
    if(!dialog||!/confirmacao da sua senha.*concluir o lancamento do registro/.test(text(dialog))||dialogs().some(el=>!el.contains(input)&&!dialog.contains(el)))throw Error('A janela de confirmação de senha não foi reconhecida.');
    const buttons=[...dialog.querySelectorAll('button')].filter(shown).filter(el=>text(el)==='confirmar');
    if(buttons.length!==1||input.readOnly||input.disabled)throw Error('O botão Confirmar ou o campo de senha está indisponível.');
+   fields(true);
    input.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,r.password);change(input);
    for(let n=0;n<20;n++){
-    await wait(100);context();fields();
+    await wait(100);context();fields(true);
     if(!shown(dialog)||!shown(input)||input.value!==r.password)throw Error('A confirmação de senha mudou antes do envio.');
     if(enabled(buttons[0])){buttons[0].click();return {ok:true,pending:true};}
    }
