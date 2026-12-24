@@ -1,3 +1,13 @@
+# SIAGEITE 0.9.22 — Todas as funcionalidades disponíveis
+
+Após a confirmação dos testes pelo professor, Registro de aulas, Registro de frequências e Notas passam a aparecer como Disponível no menu e nas áreas da extensão, com indicadores verdes. O aviso de frequência em teste foi retirado da descrição, do cabeçalho da área e do rodapé do menu. O preenchimento de formulário mantido entre as ferramentas anteriores também deixa de exibir o rótulo experimental; sua conferência e seu salvamento continuam manuais.
+
+Esta atualização altera apenas apresentação, textos e versão. Os arquivos JavaScript que executam aulas, frequências, notas, diagnósticos e senha salva permanecem iguais aos da 0.9.21 validada. Os avisos de erro e a confirmação de nova tentativa continuam disponíveis quando necessários. Aulas e frequências mantêm salvamento automático; notas mantêm conferência e salvamento manuais.
+
+O download do EduQR foi atualizado para SIAGEITE-0.9.22.zip. Para instalar a atualização, substitua os arquivos na mesma pasta, recarregue em chrome://extensions e feche as telas antigas da extensão antes de reabri-las. Os dados e as configurações existentes são preservados.
+
+---
+
 # SIAGEITE 0.9.21 — Identidade e senha com janela de confirmação aberta
 
 Corrige uma distinção na leitura de identidade durante a confirmação da frequência. Uma janela pode marcar o conteúdo de fundo com aria-hidden/inert, sem mudar a conta ou o ano do portal. A verificação antiga tratava esse cabeçalho como ausente e emitia A conta ou o ano letivo mudou antes de preencher a senha.

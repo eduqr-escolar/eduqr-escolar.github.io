@@ -1,7 +1,7 @@
 /* SIAGEITE download and teacher instructions. Official records stay in SIAGE. */
 (function(root){
   'use strict';
-  const VERSION='0.9.21',ARCHIVE='./downloads/SIAGEITE-'+VERSION+'.zip';
+  const VERSION='0.9.22',ARCHIVE='./downloads/SIAGEITE-'+VERSION+'.zip';
   function mount({host}){
     const doc=host.ownerDocument,tag=(type,text)=>{const el=doc.createElement(type);if(text!==undefined)el.textContent=text;return el;};
     const page=tag('div');page.className='settings-page siage-shortcut';

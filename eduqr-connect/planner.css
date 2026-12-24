@@ -5,7 +5,7 @@ textarea{display:block;width:100%;padding:10px;border:1px solid #bdccdc;border-r
 .module-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
 .module-nav a{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:60px;padding:12px;border:1px solid #bdccdc;border-radius:10px;background:#fff;color:#173b58;text-decoration:none;text-align:center;font-weight:600}
 .module-nav a[aria-current="page"]{background:#173b58;color:#fff;border-color:#173b58}
-.module-nav small,.module-badge{padding:3px 8px;border-radius:20px;background:#fff0d3;color:#805514;font-size:11px;font-weight:600}
+.module-nav small,.module-badge{padding:3px 8px;border-radius:20px;background:#e6f6ec;color:#216448;font-size:11px;font-weight:600}
 .module-nav a:focus-visible,.module-portal:focus-visible{outline:3px solid #458bc2;outline-offset:3px}
 .module-placeholder{padding:28px}.module-placeholder h2{margin-top:14px}.module-placeholder p{max-width:65ch}
 .module-portal{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:10px 16px;border-radius:8px;background:#173b58;color:#fff;text-decoration:none}

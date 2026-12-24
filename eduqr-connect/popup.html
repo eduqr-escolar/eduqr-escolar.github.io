@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SIAGEITE</title><link rel="stylesheet" href="popup.css"><link rel="icon" type="image/png" href="icons/siageite-32.png"></head>
 <body>
-<header><div class="brand"><img class="logo" src="icons/siageite-48.png" alt="" width="39" height="39"><div><h1>SIAGEITE</h1><p>SIAGE · 0.9.21</p></div></div><span class="tag">SIAGE</span></header>
-<nav class="module-menu" aria-label="Funcionalidades da extensão"><button id="openPlanner" class="primary full">Registro de aulas <small>Disponível</small></button><button id="openAttendance" class="secondary full">Registro de frequências <small>Em teste</small></button><button id="openGrades" class="secondary full">Notas <small>Disponível</small></button></nav><p class="helper" style="padding:0 14px">Abra a turma no SIAGE. Cole as aulas, informe a senha e registre. Aulas e notas disponíveis. Frequências: registro automático por turma em teste.</p><details style="padding:0 14px"><summary>Ferramentas anteriores de consulta</summary><div id="notice" role="status" aria-live="polite">Abra o SIAGE e verifique a página atual.</div>
+<header><div class="brand"><img class="logo" src="icons/siageite-48.png" alt="" width="39" height="39"><div><h1>SIAGEITE</h1><p>SIAGE · 0.9.22</p></div></div><span class="tag">SIAGE</span></header>
+<nav class="module-menu" aria-label="Funcionalidades da extensão"><button id="openPlanner" class="primary full">Registro de aulas <small>Disponível</small></button><button id="openAttendance" class="secondary full">Registro de frequências <small>Disponível</small></button><button id="openGrades" class="secondary full">Notas <small>Disponível</small></button></nav><p class="helper" style="padding:0 14px">Aulas, frequências e notas disponíveis. Abra a turma no SIAGE e escolha a funcionalidade.</p><details style="padding:0 14px"><summary>Ferramentas anteriores de consulta</summary><div id="notice" role="status" aria-live="polite">Abra o SIAGE e verifique a página atual.</div>
 <div class="actions"><button id="scan" class="primary">Verificar página atual</button><button id="open" class="secondary">Abrir SIAGE</button></div>
 <div class="batch-actions"><button id="scanGeneral" class="primary full general-primary">Consultar todas as turmas</button><button id="scanAll" class="secondary full">Consultar todas as páginas</button>
 <div id="batchProgress" hidden><div class="batch-line"><strong id="batchTitle">Consulta em andamento</strong><span id="batchCount"></span></div><progress id="batchBar" max="100" value="0" aria-label="Progresso da consulta"></progress><p id="batchDetail" aria-live="polite"></p><button id="stopBatch" class="secondary full" type="button">Interromper consulta</button></div>
@@ -59,9 +59,9 @@
     <button class="primary full" type="submit">Gerar rascunho</button>
     <button id="savePlan" class="secondary full" type="button">Salvar no planejamento local</button>
   </form>
-  <div id="draftResult" hidden><h3>Rascunho para revisão</h3><pre id="draftText"></pre><button id="copy" class="secondary full">Copiar rascunho</button><button id="prefill" class="secondary full">Preencher novo formulário (experimental)</button><p class="helper">Abra antes o novo registro de aula da mesma turma, data e período no SIAGE. Requer revisão e salvamento manual.</p></div>
+  <div id="draftResult" hidden><h3>Rascunho para revisão</h3><pre id="draftText"></pre><button id="copy" class="secondary full">Copiar rascunho</button><button id="prefill" class="secondary full">Preencher novo formulário</button><p class="helper">Abra antes o novo registro de aula da mesma turma, data e período no SIAGE. Requer revisão e salvamento manual.</p></div>
   <h2>Planejamento salvo</h2><div id="plans" class="list"></div>
 </section>
 </main></details>
-<footer>Registro de aulas e preenchimento de notas disponíveis. Frequências: registro automático por turma em teste.</footer>
+<footer>Aulas e frequências automáticas · Notas com conferência e salvamento manuais.</footer>
 <script src="core.js"></script><script src="batch.js"></script><script src="pagination.js"></script><script src="prefill.js"></script><script src="popup.js"></script></body></html>

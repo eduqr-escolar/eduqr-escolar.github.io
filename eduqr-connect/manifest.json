@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SIAGEITE",
-  "version": "0.9.21",
-  "description": "Registro automático de aulas e frequências por turma e preenchimento assistido de notas no SIAGE. Frequências em teste.",
+  "version": "0.9.22",
+  "description": "Registro automático de aulas e frequências por turma e preenchimento assistido de notas no SIAGE.",
   "permissions": [
     "activeTab",
     "scripting",
