@@ -9,7 +9,7 @@ try{
  const blocked=new Proxy({},{get(){throw Error('The placeholder must not access stored planning.');}});
  function verify(){
   assert.equal(host.querySelector('h2').textContent,'SIAGE');
-  assert.match(host.textContent,/A extensão SIAGEITE será lançada em breve\./);
+  assert.match(host.textContent,/A extensão SIAGE Pro Max será lançada em breve\./);
   assert.equal(host.querySelectorAll('a').length,1);
   const portal=host.querySelector('a');assert.equal(portal.href,'https://professor.see.pb.gov.br/auth');assert.equal(portal.target,'_blank');assert.equal(portal.rel,'noopener noreferrer');
   assert.equal(host.querySelectorAll('button,input,select,textarea,[download]').length,0);
@@ -22,6 +22,6 @@ try{
  let disconnects=0;w.EduQRSiageLive={disconnect:()=>disconnects++};w.download=()=>{};
  w.eval("var user={id:'teacher-a'},uiPrefs={panelMode:'siage'},page='Painel';var $=id=>document.getElementById(id);"+html.slice(start,end));
  w.panelView();assert.equal(disconnects,1);verify();
- assert.match(html,/siage-shortcut\.js\?v=141/);assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/v141-siage-em-breve/);
- console.log('PASS: official SIAGE Professor link, SIAGEITE coming-soon announcement, no download or credential collection, preserved data and real panel routing.');
+ assert.match(html,/siage-shortcut\.js\?v=142/);assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/v142-siage-pro-max/);
+ console.log('PASS: official SIAGE Professor link, SIAGE Pro Max coming-soon announcement, no download or credential collection, preserved data and real panel routing.');
 }finally{dom.window.close();}

@@ -1,4 +1,4 @@
-/* Official SIAGE access and upcoming SIAGEITE announcement. */
+/* Official SIAGE access and upcoming SIAGE Pro Max announcement. */
 (function(root){
   'use strict';
   function mount({host}){
@@ -6,7 +6,7 @@
     const page=tag('div');page.className='settings-page siage-shortcut';
     const heading=tag('section');heading.className='settings-heading';
     const title=tag('h2','SIAGE');title.id='siageShortcutTitle';
-    heading.append(title,tag('p','A extensão SIAGEITE será lançada em breve.'));page.append(heading);
+    heading.append(title,tag('p','A extensão SIAGE Pro Max será lançada em breve.'));page.append(heading);
     const access=tag('section');access.className='settings-group';access.setAttribute('aria-labelledby','siageAccess');
     const accessTitle=tag('h3','SIAGE Professor');accessTitle.id='siageAccess';access.append(accessTitle);
     const actions=tag('div');actions.className='settings-actions';

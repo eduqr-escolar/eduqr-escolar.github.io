@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "SIAGEITE",
+  "name": "SIAGE Pro Max",
   "version": "0.9.22",
   "description": "Registro automático de aulas e frequências por turma e preenchimento assistido de notas no SIAGE.",
   "permissions": [
@@ -10,7 +10,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "SIAGEITE",
+    "default_title": "SIAGE Pro Max",
     "default_icon": {
       "16": "icons/siageite-16.png",
       "32": "icons/siageite-32.png",
@@ -33,7 +33,7 @@
   "optional_permissions": [
     "clipboardRead"
   ],
-  "short_name": "SIAGEITE",
+  "short_name": "SIAGE Pro Max",
   "icons": {
     "16": "icons/siageite-16.png",
     "32": "icons/siageite-32.png",

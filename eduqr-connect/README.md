@@ -1,3 +1,13 @@
+# SIAGE Pro Max 0.9.22 — Novo nome
+
+A extensão anteriormente chamada SIAGEITE passa a se chamar SIAGE Pro Max. A logo, as funcionalidades, a versão e os identificadores internos são preservados.
+
+Para atualizar a instalação local, substitua os arquivos na mesma pasta e clique em Recarregar em chrome://extensions. Reabra as telas da extensão.
+
+No EduQR, permanece apenas o link oficial do SIAGE Professor e o aviso de lançamento em breve.
+
+---
+
 # SIAGEITE 0.9.22 — Todas as funcionalidades disponíveis
 
 Após a confirmação dos testes pelo professor, Registro de aulas, Registro de frequências e Notas passam a aparecer como Disponível no menu e nas áreas da extensão, com indicadores verdes. O aviso de frequência em teste foi retirado da descrição, do cabeçalho da área e do rodapé do menu. O preenchimento de formulário mantido entre as ferramentas anteriores também deixa de exibir o rótulo experimental; sua conferência e seu salvamento continuam manuais.
