@@ -21,7 +21,6 @@ nav button[aria-current="page"],.panel-tabs button[aria-pressed="true"]{backgrou
 #cloudActions .teacher-settings[aria-current="page"]{background:#173b58;color:#fff;border-color:#173b58}
 #nav button.alt{background:#fff;color:#173b58;border-color:#d6e1ec}
 #nav button[aria-current="page"]{background:#173b58;color:#fff;border-color:#173b58;box-shadow:0 2px 4px #173b5808}
-#nav button svg{background:transparent;color:inherit;box-shadow:none}
 #teacherIdentity{color:#173b58}
 #stats .stat{background:#eff4f9;border-color:#d6e1ec}
 #stats .stat:nth-child(2){background:#f0fdf4;color:#166534;border-color:#d1e9d9}
