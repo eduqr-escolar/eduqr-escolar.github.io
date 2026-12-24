@@ -22,6 +22,6 @@ try{
  let disconnects=0;w.EduQRSiageLive={disconnect:()=>disconnects++};w.download=()=>{};
  w.eval("var user={id:'teacher-a'},uiPrefs={panelMode:'siage'},page='Painel';var $=id=>document.getElementById(id);"+html.slice(start,end));
  w.panelView();assert.equal(disconnects,1);verify();
- assert.match(html,/siage-shortcut\.js\?v=142/);assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/v142-siage-pro-max/);
+ assert.match(html,/siage-shortcut\.js\?v=142/);assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/v143-cartao-branco-nav/);
  console.log('PASS: official SIAGE Professor link, SIAGE Pro Max coming-soon announcement, no download or credential collection, preserved data and real panel routing.');
 }finally{dom.window.close();}
