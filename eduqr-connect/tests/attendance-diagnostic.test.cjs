@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
+const root=path.join(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const source=read('attendance-diagnostic.js').split("if(typeof module==='object'")[0];
+const url='https://professor.see.pb.gov.br/diario/minhas-turmas/listagem-turmas/turma/test/frequencia/cadastrar';
+const portal=new JSDOM('<input type="password" value="SECRET-OUTSIDE"><div>NOME-DO-ESTUDANTE CPF-DO-PROFESSOR</div><div id="mutiselect-tempo"><label class="ui-multiselect-label">1º Tempo</label><div class="custom-panel"><div class="custom-option"><input type="text" value="PRIVATE-SEARCH" aria-checked="true"><div class="actual-checkbox" role="checkbox" aria-checked="true"></div><label>1º Tempo</label></div><input type="hidden" value="SECRET-TOKEN"><input type="password" value="SECRET-INSIDE"><script>SECRET-SCRIPT</script><span>UNEXPECTED-PERSONAL-TEXT</span></div></div>',{url,runScripts:'outside-only'}),p=portal.window;
+p.Element.prototype.getClientRects=function(){return this.type==='hidden'||this.closest('[hidden]')?[]:[{width:10,height:10}];};
+let clicks=0;p.document.querySelectorAll('*').forEach(el=>el.addEventListener('click',()=>clicks++));
+const capture=()=>p.eval('('+source+')')();
+let result=capture(),text=JSON.stringify(result);assert.equal(result.ok,true);assert.match(text,/actual-checkbox/);assert.match(text,/aria-checked/);assert.match(text,/1º Tempo/);assert.equal(clicks,0);
+for(const value of ['SECRET','PRIVATE-SEARCH','NOME-DO-ESTUDANTE','CPF-DO-PROFESSOR','UNEXPECTED-PERSONAL-TEXT'])assert.ok(!text.includes(value),value);
+const field=p.document.getElementById('mutiselect-tempo');for(let n=0;n<300;n++)field.append(p.document.createElement('div'));result=capture();assert.equal(result.diagnostic.truncated,true);assert.equal(result.diagnostic.nodes,240);
+p.history.replaceState({},'','/auth');assert.equal(capture().ok,false);p.history.replaceState({},'',url);field.remove();assert.equal(capture().ok,false);
+console.log('PASS: time-selector-only read, actual nested controls, bounded DOM structure, no input values/credentials/roster text and no clicks.');
+(async()=>{
+ p.document.body.innerHTML='<div id="mutiselect-tempo"><label class="ui-multiselect-label">Selecione</label><div role="option"><span role="checkbox" aria-checked="false"></span><label>1º Tempo</label></div></div>';
+ const ui=new JSDOM(read('attendance.html'),{url:'chrome-extension://test/attendance.html?siageTab=7',runScripts:'outside-only'}),w=ui.window,d=w.document;let copied=null,deny=false,injections=0;
+ Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{if(deny)throw Error('Denied');copied=text;}}});
+ w.chrome={tabs:{get:async()=>({url:p.location.href})},scripting:{executeScript:async request=>{if(request.files)return [{result:{screen:'attendance-form'}}];assert.equal(request.func.name,'readAttendanceTimeDiagnostic');injections++;return [{result:p.eval('('+request.func.toString()+')')()}];}}};
+ for(const file of ['attendance-plan.js','attendance-diagnostic.js','attendance.js'])w.eval(read(file));
+ for(let n=0;n<10;n++)await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(copied,null);assert.equal(injections,0);assert.equal(d.getElementById('copyTimeDiagnostic').disabled,false);assert.equal(d.getElementById('register').disabled,true);
+ await d.getElementById('copyTimeDiagnostic').onclick();assert.equal(JSON.parse(copied).kind,'SIAGEITE-time-selector');assert.match(d.getElementById('timeDiagnosticStatus').textContent,/Diagnóstico copiado/);assert.equal(d.getElementById('timeDiagnosticText').value,copied);assert.equal(d.getElementById('timeDiagnosticText').readOnly,true);
+ deny=true;await d.getElementById('copyTimeDiagnostic').onclick();assert.match(d.getElementById('timeDiagnosticStatus').textContent,/Ctrl\+C/);assert.equal(d.activeElement.id,'timeDiagnosticText');
+ assert.equal(injections,2);assert.equal(clicks,0);ui.window.close();portal.window.close();console.log('PASS: explicit help button works while source form is open, clipboard copy/fallback, no automatic capture and no registration.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

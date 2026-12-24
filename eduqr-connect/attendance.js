@@ -72,6 +72,7 @@
   $('applyTimes').disabled=loading||!bound||!defaults.length||!Object.keys(dates).length;
   $('clearDates').disabled=loading||!bound||!Object.keys(dates).length;
   $('identify').disabled=loading;
+  $('copyTimeDiagnostic').disabled=loading;
   $('register').disabled=loading||!bound||!Object.keys(dates).length||Object.values(dates).some(times=>!times.length);
   $('stop').disabled=!running||cancelled;
   for(const id of ['password','rememberPassword','forgetPassword'])$(id).disabled=loading;
@@ -127,6 +128,20 @@
   const [reply]=await chrome.scripting.executeScript({target:{tabId:sourceTab},files:['scanner.js']});return reply?.result;
  }
  const inject=async(func,args)=>{const [reply]=await chrome.scripting.executeScript({target:{tabId:sourceTab},func,args:[args]});return reply?.result;};
+ $('copyTimeDiagnostic').onclick=async()=>{
+  if(loading)return;
+  const status=$('timeDiagnosticStatus'),output=$('timeDiagnosticText');$('copyTimeDiagnostic').disabled=true;output.value='';output.hidden=true;
+  try{
+   if(!Number.isInteger(sourceTab)||sourceTab<=0)throw Error('Abra esta tela pelo ícone da extensão com a aba do SIAGE ativa.');
+   const tab=await chrome.tabs.get(sourceTab);if(!tab?.url||new URL(tab.url).origin!=='https://professor.see.pb.gov.br')throw Error('A aba do SIAGE foi fechada ou alterada.');
+   status.textContent='Lendo a estrutura do campo Tempo…';const result=await inject(readAttendanceTimeDiagnostic,{});
+   if(!result?.ok)throw Error(result?.reason||'Não foi possível ler o campo Tempo.');
+   output.value=JSON.stringify(result.diagnostic);output.hidden=false;
+   try{await navigator.clipboard.writeText(output.value);status.textContent='Diagnóstico copiado. Volte à conversa e cole o texto.';}
+   catch{output.focus();output.select();status.textContent='O diagnóstico está selecionado abaixo. Pressione Ctrl+C e cole o texto na conversa.';}
+  }catch(error){status.textContent=error.message;}
+  finally{$('copyTimeDiagnostic').disabled=loading;}
+ };
  $('register').onclick=async()=>{
   if(loading||!bound)return;
   const context={...bound},planned=Object.entries(dates).map(([date,times])=>({date,times:[...times]}));

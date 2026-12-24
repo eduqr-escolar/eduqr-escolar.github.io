@@ -1,3 +1,15 @@
+# SIAGEITE 0.9.18 — Diagnóstico do campo Tempo sem DevTools
+
+Adiciona na área Registro de frequências a opção Ajuda com os tempos → Copiar diagnóstico dos tempos. Use com o novo formulário de frequência já aberto no SIAGE e com a lista Tempo aberta. O botão funciona mesmo quando a extensão não identifica uma listagem, pois essa etapa de suporte lê exclusivamente o seletor de tempos do formulário.
+
+A coleta é iniciada apenas pelo clique do professor. A estrutura é limitada a 240 elementos do campo mutiselect-tempo, incluindo tipos, classes, relações de rótulos, visibilidade e estados de seleção. Valores de campos, senhas, scripts, tabelas de estudantes e textos estranhos às opções de tempos são excluídos. Não há cliques nem alteração de controles no SIAGE. O resultado é copiado para o professor colar na conversa; caso a área de transferência seja recusada, o texto fica selecionado na extensão para copiar com Ctrl+C.
+
+**A marcação automática dos tempos ainda está em investigação.** A 0.9.18 facilita obter a estrutura real do controle, após as capturas e os testes da 0.9.17 mostrarem que o clique não marcou caixas. Esta versão não declara corrigida essa falha. O registro de aulas, as notas, a senha salva e as seleções locais foram preservados.
+
+Atualize os arquivos na mesma pasta, recarregue em chrome://extensions e reabra a tela da extensão a partir da aba do SIAGE. Para esta coleta, mantenha o formulário atual aberto e use apenas o botão de diagnóstico. O EduQR continua com o aviso de lançamento em breve.
+
+---
+
 # SIAGEITE 0.9.17 — Caixas dos tempos e conferência inicial
 
 Corrige a leitura dos tempos personalizados na frequência. Além de checkboxes nativos, aceita estados ARIA nos elementos internos e rótulos separados do componente. Quando uma opção não expõe esses estados, utiliza a seleção explícita apresentada no campo Tempo, conforme as capturas do professor. Cada clique continua sendo conferido e a seleção final deve corresponder aos tempos planejados. A extensão não trata um clique ignorado como seleção nem altera presenças.
