@@ -30,7 +30,7 @@ try{
  w.eval("var user={id:'teacher-a'},uiPrefs={panelMode:'siage'},page='Painel';var $=id=>document.getElementById(id);"+html.slice(start,end));
  w.panelView();assert.equal(disconnects,1);assert.equal(host.querySelectorAll('a').length,2);assert.ok(host.textContent.includes('Versão '+version));assert.ok(!/Em construção|lançado em breve/.test(host.textContent));assert.equal(host.querySelector('#siageMenu'),null);
  assert.equal(new Set([...host.querySelectorAll('[id]')].map(el=>el.id)).size,host.querySelectorAll('[id]').length);
- assert.match(html,/siage-shortcut\.js\?v=133/);assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/v137-icones-ios/);
+ assert.match(html,/siage-shortcut\.js\?v=133/);assert.match(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8'),/v138-faixa-perfil/);
  Object.entries(saved).forEach(([key,value])=>assert.equal(w.localStorage.getItem(key),value));
  console.log('PASS: current SIAGEITE download, available lessons/frequency, installation/update/use instructions, manual notes, no credential collection, preserved data and real panel routing.');
 }finally{dom.window.close();}

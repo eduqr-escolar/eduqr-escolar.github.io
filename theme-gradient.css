@@ -16,7 +16,7 @@ nav{background:var(--eduqr-bg)}
 nav button.alt{background:#fff;color:#2563eb;border-color:#d6e1ec}
 nav button[aria-current="page"],.panel-tabs button[aria-pressed="true"]{background:#2563eb;color:#fff;border-color:#2563eb}
 /* Azul suave no perfil e nos atalhos principais. */
-#cloud:has(#cloudActions:not([hidden])){background:#eaf2fa}
+#cloud:has(#cloudActions:not([hidden])){background:#eaf2fa;box-shadow:inset 6px 0 #173b58}
 #cloudActions .teacher-avatar,#cloudActions .teacher-settings{background:#fff;color:#173b58;border-color:#c5d7ed}
 #cloudActions .teacher-settings[aria-current="page"]{background:#173b58;color:#fff;border-color:#173b58}
 #nav button.alt{background:#fff;color:#173b58;border-color:#d6e1ec}
