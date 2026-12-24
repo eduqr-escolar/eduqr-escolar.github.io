@@ -1,11 +1,11 @@
-/* Tema 1 (Azul institucional): acabamento exclusivamente visual, sem alterar layout, câmera ou impressão. */
+/* Tema azul institucional com cabeçalho branco gelo: acabamento exclusivamente visual, sem alterar layout, câmera ou impressão. */
 @media screen {
 :root{--eduqr-navy:#173b58;--eduqr-deep:#173b58;--eduqr-bg:#eff4f9;--eduqr-border:#d6e1ec;--eduqr-muted:#52677b;--eduqr-accent:#2563eb}
 body{background:var(--eduqr-bg);color:var(--eduqr-navy)}
-header{background:#173b58;color:#fff}
-header h1,header a{color:#fff}
-header [data-eduqr-version]{color:#dbeafe}
-header small{color:#e0eaf4}
+header{background:#f6f8fa;color:#183047;border-bottom:1px solid #d6e1ec}
+header h1,header a{color:#173b58}
+header [data-eduqr-version]{color:#52677b}
+header small{color:#52677b}
 main section{background:#fff;border-radius:16px;box-shadow:0 3px 14px #173b580c}
 input,select,textarea{background:#fff;color:#173b58;border-color:#b8c8d6;border-radius:10px}
 button{border-radius:10px}
