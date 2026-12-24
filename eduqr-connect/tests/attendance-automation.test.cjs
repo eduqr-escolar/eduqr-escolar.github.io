@@ -131,5 +131,28 @@ function portal({readonly=false,native=false,missingPeriod=false,missingTime=fal
  assert.equal(p.state.rosterClicks,0);assert.equal(p.state.periodEvents,0);assert.equal(d.getElementById('password').value,'');assert.ok(!JSON.stringify(storage).includes('senha-ficticia'));assert.ok(journalWrites.some(j=>j['2026-12-16']?.status==='saving'));assert.match(d.getElementById('progress').textContent,/2 data\(s\) registrada/);
  d.getElementById('password').value='senha-ficticia';await d.getElementById('register').onclick();assert.equal(p.state.saves,2);assert.match(d.getElementById('progress').textContent,/2 já registrada/);
  leaseAvailable=false;d.getElementById('password').value='senha-ficticia';await d.getElementById('register').onclick();assert.match(d.getElementById('notice').textContent,/outro registro automático/);assert.equal(p.state.saves,2);assert.equal(d.getElementById('password').value,'');
+ leaseAvailable=true;let nativePrompts=0;w.confirm=()=>{nativePrompts++;throw Error('Native browser prompts must not be used for attendance retries');};
+ const journalKey='eduqrAttendanceJournal:'+JSON.stringify([2026,context.scope,context.routeId]);
+ async function beginRetry(date){
+  d.getElementById('clearDates').click();await settle();
+  storage[journalKey]={...(storage[journalKey]||{}),[date]:{status:'uncertain',times:[1,2],at:Date.now()}};
+  d.getElementById('pasteText').value=date.split('-').reverse().join('/')+'\t1,2';d.getElementById('importDates').click();await settle();
+  const opens=p.state.opens,saves=p.state.saves;d.getElementById('password').value='senha-ficticia';let completed=false;
+  const completion=d.getElementById('register').onclick();completion.then(()=>completed=true);
+  for(let n=0;n<200&&d.getElementById('retryReview').hidden;n++)await new Promise(resolve=>setTimeout(resolve,10));
+  assert.equal(d.getElementById('retryReview').hidden,false,d.getElementById('notice').textContent);assert.equal(completed,false);
+  assert.match(d.getElementById('retryDates').textContent,new RegExp(date.split('-').reverse().join('/')));
+  assert.equal(d.getElementById('register').disabled,true);assert.equal(p.state.opens,opens);assert.equal(p.state.saves,saves);assert.equal(storage[journalKey][date].status,'uncertain');assert.equal(nativePrompts,0);
+  return {completion};
+ }
+ let retry=await beginRetry('2026-12-18');d.getElementById('cancelRetry').click();await retry.completion;
+ assert.equal(p.state.saves,2);assert.equal(storage[journalKey]['2026-12-18'].status,'uncertain');assert.equal(d.getElementById('retryReview').hidden,true);assert.equal(d.getElementById('password').value,'');
+ retry=await beginRetry('2026-12-18');d.getElementById('approveRetry').click();await retry.completion;
+ assert.equal(p.state.saves,3);assert.equal(storage[journalKey]['2026-12-18'].status,'registered');assert.match(d.getElementById('notice').textContent,/Execução concluída/);
+ retry=await beginRetry('2026-12-19');p.state.rows.push({date:'19/12/2026',times:[1,2]});p.list();d.getElementById('approveRetry').click();await retry.completion;
+ assert.equal(p.state.saves,3,'Rechecking after inline approval must detect a record that appeared while waiting');assert.equal(storage[journalKey]['2026-12-19'].status,'existing');
+ retry=await beginRetry('2026-12-20');d.getElementById('stop').click();await retry.completion;
+ assert.equal(p.state.saves,3);assert.equal(storage[journalKey]['2026-12-20'].status,'uncertain');assert.equal(d.getElementById('retryReview').hidden,true);assert.equal(d.getElementById('password').value,'');assert.equal(nativePrompts,0);
+ console.log('PASS: inline retry approval waits without opening/saving or clearing history; cancel/stop preserve uncertainty, explicit approval continues, post-approval reread prevents duplicates, no native prompts and password erased.');
  ui.window.close();p.dom.window.close();console.log('PASS: full frequency UI + real scanner/control DOM simulation, missing-time-only writes, two sequential saves/passwords, delayed list refresh, positive date/all-times verification, durable journal, no plaintext storage and duplicate-free rerun.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

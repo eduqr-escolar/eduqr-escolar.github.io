@@ -1,3 +1,15 @@
+# SIAGEITE 0.9.20 — Nova tentativa com confirmação na própria extensão
+
+Substitui a janela nativa de confirmação de nova tentativa, que não apareceu no Chrome do professor, por um quadro visível na área Registro de frequências. O quadro Autorizar nova tentativa lista as datas e os tempos da tentativa anterior e oferece os botões Autorizar nova tentativa e Cancelar. A extensão rola até o quadro e mostra que está aguardando a decisão; não interpreta a ausência de uma janela do navegador como recusa.
+
+Nenhum formulário é aberto ou reenviado enquanto a decisão está pendente. Cancelar, Interromper ou fechar a tela preserva o histórico sem confirmação. Depois da autorização explícita, uma nova leitura completa da turma continua obrigatória antes de enviar; tempos que já aparecerem na listagem são preservados. O histórico não é limpo automaticamente. A rotina de marcação dos tempos da 0.9.19 e as funções de aulas, notas e senha salva foram mantidas.
+
+Testes de interface com formulário simulado verificam espera sem envios, cancelamento, interrupção, continuidade após autorização, ausência de chamadas a confirm() e prevenção de duplicação quando o registro aparece enquanto o professor confere a tela. O reteste no SIAGE real continua necessário.
+
+Para atualizar, substitua os arquivos na mesma pasta, recarregue em chrome://extensions e feche a tela antiga da extensão. Abra a listagem de Frequência da turma, reabra a extensão e inicie. Se houver uma tentativa antiga sem confirmação, use o quadro da própria extensão após conferir os registros no SIAGE. O EduQR mantém o aviso de lançamento em breve.
+
+---
+
 # SIAGEITE 0.9.19 — Clique na caixa interna dos tempos do SIAGE real
 
 Corrige o alvo do clique com base no diagnóstico de 80 elementos enviado pelo professor. O campo real é um p-multiselect, com opções dentro de p-multiselectitem > li.ui-multiselect-item e caixas div.ui-chkbox-box. As opções não possuem checkbox nativo nem estado ARIA de seleção.

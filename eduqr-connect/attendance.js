@@ -9,6 +9,27 @@
  let bound=null,dates={},defaults=[],month=today.getMonth(),loading=false,saveQueue=Promise.resolve(),revision=0,pendingWrites=0,running=false,cancelled=false,secret='';
  const states={preparing:'Preparando',saving:'Salvando e confirmando',registered:'Registrada no SIAGE',existing:'Tempos já registrados',review:'Revisar',stopped:'Interrompida',uncertain:'Sem confirmação; confira o SIAGE'};
  let results=[];
+ let retryDecision=null;
+ function finishRetry(approved){
+  const resolve=retryDecision;retryDecision=null;$('retryReview').hidden=true;
+  $('approveRetry').disabled=true;$('cancelRetry').disabled=true;
+  if(resolve)resolve(approved);
+ }
+ function requestRetry(days,planned,journal){
+  if(cancelled)return Promise.resolve(false);
+  if(retryDecision)throw Error('Já existe uma confirmação de nova tentativa aberta.');
+  const list=$('retryDates');list.replaceChildren();
+  for(const date of days){
+   const prior=journal[date]?.times,values=Array.isArray(prior)?prior:planned.find(row=>row.date===date)?.times||[];
+   const times=values.filter(time=>Number.isInteger(time)&&time>=1&&time<=9);
+   const item=document.createElement('li');item.textContent=display(date)+(times.length?' · '+times.map(time=>time+'º').join(', ')+' tempo(s)':' · conferir tempos');list.append(item);
+  }
+  $('retryReview').hidden=false;$('approveRetry').disabled=false;$('cancelRetry').disabled=false;
+  note('Aguardando sua decisão no quadro Autorizar nova tentativa. Nenhuma frequência será enviada antes da autorização.');
+  $('progress').textContent='Aguardando autorização na própria extensão.';
+  $('retryReview').scrollIntoView?.({block:'center'});$('retryTitle').focus();
+  return new Promise(resolve=>{retryDecision=resolve;});
+ }
  const note=text=>$('notice').textContent=text;
  const keyFor=context=>'eduqrAttendancePlan:'+JSON.stringify([context.year,context.scope,context.routeId]);
  const display=day=>day.slice(8)+'/'+day.slice(5,7)+'/'+day.slice(0,4);
@@ -121,8 +142,10 @@
  }
  $('rememberPassword').onchange=async()=>{if(loading||!bound||$('rememberPassword').checked)return;try{await EduQRCredentials.forget(passwordScope());$('passwordStatus').textContent='Senha salva removida. A senha digitada vale somente para esta execução.';}catch(error){$('passwordStatus').textContent=error.message;}};
  $('forgetPassword').onclick=async()=>{if(loading)return;try{await EduQRCredentials.forget(passwordScope());$('rememberPassword').checked=false;$('password').value='';secret='';$('passwordStatus').textContent='Senha salva apagada deste perfil do Chrome.';}catch(error){$('passwordStatus').textContent=error.message;}};
- $('stop').onclick=()=>{cancelled=true;secret='';$('password').value='';$('stop').disabled=true;note('Interrupção solicitada. Um envio já iniciado será apenas conferido.');};
- window.addEventListener('pagehide',()=>{cancelled=true;secret='';$('password').value='';});
+ $('approveRetry').onclick=()=>finishRetry(true);
+ $('cancelRetry').onclick=()=>finishRetry(false);
+ $('stop').onclick=()=>{cancelled=true;finishRetry(false);secret='';$('password').value='';$('stop').disabled=true;note('Interrupção solicitada. Um envio já iniciado será apenas conferido.');};
+ window.addEventListener('pagehide',()=>{cancelled=true;finishRetry(false);secret='';$('password').value='';});
  async function readPortal(){
   const tab=await chrome.tabs.get(sourceTab);if(!tab?.url||new URL(tab.url).origin!=='https://professor.see.pb.gov.br')throw Error('A aba do SIAGE foi fechada ou alterada.');
   const [reply]=await chrome.scripting.executeScript({target:{tabId:sourceTab},files:['scanner.js']});return reply?.result;
@@ -166,14 +189,14 @@
     const result=await EduQRAttendanceRunner.run({context,rows:planned,journal,dateOrder,cancelled:()=>cancelled,password:()=>secret,read:readPortal,
      control:request=>inject(automateAttendanceControl,request),navigate:request=>inject(paginateSiage,request),
      progress:state=>{$('progress').textContent='Conferindo frequências existentes · página '+state.page+(state.pageCount?' de '+state.pageCount:'')+' · '+state.records+' registro(s) lido(s)';},
-     authorizeRetry:async days=>confirm('Houve uma tentativa anterior sem confirmação em '+days.map(display).join(', ')+'. A consulta completa não encontrou todos os tempos. Confira no SIAGE, feche qualquer formulário ou janela de senha pendente e autorize uma nova tentativa somente se os tempos continuam faltando. Autorizar?'),
+     authorizeRetry:days=>requestRetry(days,planned,journal),
      record:async(date,entry)=>{journal[date]=entry;await chrome.storage.local.set({[journalKey]:JSON.parse(JSON.stringify(journal))});},
      report:async state=>{results=state.rows;selected();$('progress').textContent=state.registered+' data(s) registrada(s) · '+state.existing+' já registrada(s) · '+state.review+' para revisão'+(state.reason?' · '+state.reason:'');if(state.status==='running'){const item=state.rows[state.rows.length-1];if(item)note(display(item.date)+' · '+(states[item.status]||item.status)+'. A próxima data será iniciada automaticamente após a confirmação.');}}
     });
     note(result.status==='completed'?'Execução concluída. Para continuar, abra Frequência da próxima turma no SIAGE e clique em Atualizar turma.':result.reason||'Execução interrompida. Confira o SIAGE.');
    });
   }catch(error){note(error.message);$('progress').textContent='Execução interrompida. Tentativas sem confirmação não serão reenviadas automaticamente.';}
-  finally{secret='';$('password').value='';loading=false;running=false;render();}
+  finally{finishRetry(false);secret='';$('password').value='';loading=false;running=false;render();}
  };
  document.querySelector('.module-nav').addEventListener('click',async event=>{
   const link=event.target.closest('a');if(!link)return;
