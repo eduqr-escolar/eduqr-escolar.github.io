@@ -1,0 +1,66 @@
+/* Screen appearance only: original light theme, printouts and camera pixels stay intact. */
+@media screen {
+  #cloudActions #teacherAppearanceButton{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:9px;border-radius:12px;border:1px solid #c5d7ed;background:#fff;color:#173b58}
+  #cloudActions #teacherAppearanceButton svg{width:22px;height:22px;flex:none}
+  :root[data-eduqr-theme="dark"]{color-scheme:dark;--eduqr-navy:#edf3fa;--eduqr-deep:#edf3fa;--eduqr-bg:#101925;--eduqr-border:#34485d;--eduqr-muted:#b0c0d1;--eduqr-accent:#8bb5ff;--appearance-paper:#1a2737;--appearance-soft:#23374a;--appearance-text:#edf3fa;--appearance-muted:#b0c0d1;--appearance-border:#34485d}
+  :root[data-eduqr-theme="dark"] body{background:#101925;color:var(--appearance-text)}
+  :root[data-eduqr-theme="dark"] main a{color:#a7c5ff}
+  :root[data-eduqr-theme="dark"] header{background:#14202e;color:var(--appearance-text);border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] :is(header h1,header a,h1,h2,h3,h4,label,legend){color:var(--appearance-text)}
+  :root[data-eduqr-theme="dark"] :is(small,header small,header [data-eduqr-version],#cloudStatus,#teacherAvatarStatus,.summary-student-dialog>p){color:var(--appearance-muted)}
+  :root[data-eduqr-theme="dark"] :is(main section,dialog,.summary-student-dialog){background:var(--appearance-paper);color:var(--appearance-text);border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] :is(input,select,textarea){background:var(--appearance-paper);color:var(--appearance-text);border-color:#526d88}
+  :root[data-eduqr-theme="dark"] :is(input,textarea)::placeholder{color:#a4b7cb;opacity:1}
+  :root[data-eduqr-theme="dark"] button:not(.alt):not(.secondary):not(.danger):not(:disabled){background-color:#8bb5ff;border-color:#8bb5ff;color:#10213a}
+  :root[data-eduqr-theme="dark"] :is(button.alt,button.secondary){background:var(--appearance-soft);color:var(--appearance-text);border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] :is(button:disabled,input:disabled,select:disabled){color:#a6b8cb;border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] :is(button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible){outline-color:#8bb5ff}
+  :root[data-eduqr-theme="dark"] :is(nav,.panel-tabs){background:#101925}
+  :root[data-eduqr-theme="dark"] #nav button{background:var(--appearance-paper);color:var(--appearance-text);border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] #nav button:nth-child(1){--appearance-active:#82aaff}
+  :root[data-eduqr-theme="dark"] #nav button:nth-child(2){--appearance-active:#54d4c5}
+  :root[data-eduqr-theme="dark"] #nav button:nth-child(3){--appearance-active:#bd9bff}
+  :root[data-eduqr-theme="dark"] #nav button:nth-child(4){--appearance-active:#ffb078}
+  :root[data-eduqr-theme="dark"] #nav button:nth-child(5){--appearance-active:#b0c0d1}
+  :root[data-eduqr-theme="dark"] #nav button:nth-child(6){--appearance-active:#b0d1dc}
+  :root[data-eduqr-theme="dark"] #nav button[aria-current="page"]{background:var(--appearance-paper);color:var(--appearance-text);border-color:var(--appearance-active);box-shadow:inset 0 0 0 1px var(--appearance-active)}
+  :root[data-eduqr-theme="dark"] .panel-tabs button[aria-pressed="true"]{background:#8bb5ff;color:#10213a;border-color:#8bb5ff}
+  :root[data-eduqr-theme="dark"] #cloud:has(#cloudActions:not([hidden])){background:var(--appearance-paper);border-color:#7293b5;box-shadow:inset 6px 0 #7293b5}
+  :root[data-eduqr-theme="dark"] #teacherIdentity{color:var(--appearance-text)}
+  :root[data-eduqr-theme="dark"] #cloudActions :is(.teacher-avatar,.teacher-settings,#appUpdate,#teacherAppearanceButton){background:var(--appearance-paper);color:var(--appearance-text);border-color:#526d88}
+  :root[data-eduqr-theme="dark"] #cloudActions .teacher-settings[aria-current="page"]{background:var(--appearance-soft);color:var(--appearance-text);border-color:#8bb5ff}
+  :root[data-eduqr-theme="dark"] .teacher-avatar:has(img[hidden])::after{background:#8bb5ff;color:#10213a;border-color:var(--appearance-paper)}
+  :root[data-eduqr-theme="dark"] .teacher-connection::before{background:#72d7ad}
+  :root[data-eduqr-theme="dark"] header #appUpdate{background:var(--appearance-soft)!important;color:var(--appearance-text)!important;border-color:#526d88}
+  :root[data-eduqr-theme="dark"] :is(td,th,.line,#roster .line,.lesson-choice){border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] :is(thead th,.lesson-table th:first-child,.lesson-table td:first-child){background:var(--appearance-paper);color:var(--appearance-text)}
+  :root[data-eduqr-theme="dark"] :is(.stat,#stats .stat,#pedagogicalSummary .summary-tile,.settings-actions .settings-action,#keyLibrary,.summary-student-dialog section,.result-bims div,.result-metrics div,.teacher-row){background:var(--appearance-soft);color:var(--appearance-text);border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] .school-result{background:var(--appearance-soft);color:var(--appearance-text);border-color:var(--appearance-border)}
+  :root[data-eduqr-theme="dark"] .school-result[data-state="approved"]{border-left-color:#8ae4ba}
+  :root[data-eduqr-theme="dark"] .school-result[data-state="failed"]{border-left-color:#ffafb4}
+  :root[data-eduqr-theme="dark"] .school-result[data-state="pending"]{border-left-color:#ffcf7c}
+  :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-classes{--summary-accent:#82aaff}
+  :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-students{--summary-accent:#bd9bff}
+  :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-activities{--summary-accent:#54d4c5}
+  :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-percent{--summary-accent:#72d7ad}
+  :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-lessonDone{--summary-accent:#7ad3ec}
+  :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-exams{--summary-accent:#ffb078}
+  :root[data-eduqr-theme="dark"] .settings-action>svg{color:#8bb5ff}
+  :root[data-eduqr-theme="dark"] .settings-action:hover{background:#2b4157}
+  :root[data-eduqr-theme="dark"] :is(.settings-action strong,.settings-info dd){color:var(--appearance-text)}
+  :root[data-eduqr-theme="dark"] :is(.settings-action small,.settings-info dt,.settings-heading p){color:var(--appearance-muted)}
+  :root[data-eduqr-theme="dark"] #stats .stat:nth-child(2){background:#18392f;color:#8ae4ba;border-color:#3e6957}
+  :root[data-eduqr-theme="dark"] #stats .stat:nth-child(3){background:#3b301d;color:#ffcf7c;border-color:#76613c}
+  :root[data-eduqr-theme="dark"] :is(.ok,.passed,#roster .line small.ok,.teacher-state.active,.school-result[data-state="approved"] .result-status){color:#8ae4ba}
+  :root[data-eduqr-theme="dark"] :is(.warn,.school-result[data-state="pending"] .result-status){color:#ffcf7c}
+  :root[data-eduqr-theme="dark"] :is(.failed,.teacher-state.blocked,.school-result[data-state="failed"] .result-status){color:#ffafb4}
+  :root[data-eduqr-theme="dark"] [style*="color:#15803d"]{color:#8ae4ba!important}
+  :root[data-eduqr-theme="dark"] [style*="color:#92400e"]{color:#ffcf7c!important}
+  :root[data-eduqr-theme="dark"] [style*="color:#b91c1c"]{color:#ffafb4!important}
+  :root[data-eduqr-theme="dark"] button.danger{background:#a42638;color:#fff;border-color:#e47c8a}
+  :root[data-eduqr-theme="dark"] #msg{background:#18392f;color:#b9f2d5}
+  :root[data-eduqr-theme="dark"] input:required[data-validation-attempted]:invalid:not(:disabled):not([readonly]),:root[data-eduqr-theme="dark"] select:required[data-validation-attempted]:invalid:not(:disabled),:root[data-eduqr-theme="dark"] textarea:required[data-validation-attempted]:invalid:not(:disabled){background:#45252e;color:#fff0f2;border-color:#ff8f9c;box-shadow:0 0 0 1px #ff8f9c}
+  :root[data-eduqr-theme="dark"] [data-required-group][data-validation-attempted]:has(input[type=checkbox]:not(:disabled)):not(:has(input:checked)){background:#45252e;border-color:#ff8f9c}
+  /* QR and answer sheets keep a white optical surface; images, videos and canvas are never filtered. */
+  :root[data-eduqr-theme="dark"] :is(.qr,.qr small,.card-access,.card-access small){background:#fff;color:#173b58}
+}
