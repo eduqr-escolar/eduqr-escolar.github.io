@@ -1,0 +1,36 @@
+/* Personal diary only: tracking and form tabs, with unchanged print and other modules. */
+@media screen {
+  #lessonDiary{--diary-paper:#fff;--diary-ink:#173b58;--diary-muted:#52677b;--diary-line:#d6e1ec;--diary-accent:#2563eb}
+  :root[data-eduqr-theme="dark"] #lessonDiary{--diary-paper:#1a2737;--diary-ink:#edf3fa;--diary-muted:#b0c0d1;--diary-line:#34485d;--diary-accent:#8bb5ff}
+  #lessonDiary .lesson-diary-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
+  #lessonDiary .lesson-diary-tabs button{margin:0;min-height:48px;background:var(--diary-paper);color:var(--diary-ink);border:1px solid var(--diary-line)}
+  #lessonDiary .lesson-diary-tabs button[aria-selected="true"]{border-color:var(--diary-accent);box-shadow:inset 0 -2px var(--diary-accent);color:var(--diary-accent)}
+  #lessonDiary .lesson-filters{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-bottom:14px}
+  #lessonDiary .lesson-filters>div,#lessonDiary .lesson-form-fields>div{min-width:0}
+  #lessonDiary .lesson-filters select,#lessonDiary .lesson-form-fields input,#lessonDiary .lesson-form-fields select{min-width:0;width:100%}
+  #lessonDiary .lesson-totals{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+  #lessonDiary .lesson-form-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+  #lessonDiary .lesson-mobile-label{display:none}
+  #lessonDiary .lesson-title-cell{background:var(--diary-paper);overflow-wrap:anywhere}
+  #lessonDiary .lesson-date-cell{min-width:112px;white-space:nowrap;font-size:13px;color:var(--diary-ink)}
+  #lessonDiary .lesson-check-label{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:0;font-weight:400}
+  #lessonDiary .lesson-check{margin:0;flex:none}
+  #lessonDiary .lesson-choice{min-height:44px}
+  #lessonDiary .lesson-actions-cell{white-space:nowrap}
+  @media(max-width:640px){
+    #lessonDiary .lesson-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #lessonDiary .lesson-form-fields{grid-template-columns:1fr}
+    #lessonDiary .lesson-diary-tabs button{font-size:13px;padding:9px 5px}
+    #lessonDiary .lesson-scroll{overflow:visible}
+    #lessonDiary .lesson-table,#lessonDiary .lesson-table tbody{display:block;width:100%}
+    #lessonDiary .lesson-table thead{display:none}
+    #lessonDiary .lesson-table tr{display:flex;flex-wrap:wrap;gap:0 8px;padding:11px 0;border-bottom:1px solid var(--diary-line)}
+    #lessonDiary .lesson-table td{display:block;min-width:0;border:0;padding:5px 0}
+    #lessonDiary .lesson-table td:first-child{position:static;min-width:0;flex:0 0 100%}
+    #lessonDiary .lesson-date-cell{flex:0 0 100%;white-space:normal;text-align:left;color:var(--diary-muted)}
+    #lessonDiary .lesson-mobile-label{display:inline}
+    #lessonDiary .lesson-class-cell{flex:1 0 95px}
+    #lessonDiary .lesson-check-label{justify-content:flex-start;font-size:13px}
+    #lessonDiary .lesson-actions-cell{flex:0 0 100%;white-space:normal;text-align:right}
+  }
+}
