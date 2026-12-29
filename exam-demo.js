@@ -11,7 +11,7 @@ let setupYear;
 
 function resetExamPeriod(day=SchoolCalendar.date()){
  setupYear=Number(day.slice(0,4));
- $('period').value=SchoolCalendar.period(day);
+ $('period').value='1';
 }
 function keyValues(){return Array.from($('keys').querySelectorAll('.key-question'),row=>row.querySelector('.key-annul input').checked?'*':row.querySelector('.key-choice input:checked')?.value||'')}
 function validLastKey(a){return Array.isArray(a)&&a.length>=1&&a.length<=50&&a.every(v=>['','A','B','C','D','E','*'].includes(v))}
@@ -136,9 +136,9 @@ function storeLastKey(a){if(!validLastKey(a))return;lastKeyMemory=a.slice();try{
 async function recoverLastKey(){if(readLastKey().length)return;try{const history=await ExamCloud.history();const latest=history.find(x=>validLastKey(x.config?.key)&&x.config.key.every(Boolean));if(latest)storeLastKey(latest.config.key)}catch{}}
 function saveLastKey(){if(!cloudMode||!uiExamOwner||exam)return;storeLastKey(keyValues())}
 function resizeKey(a,n){return Array.from({length:n},(_,i)=>['A','B','C','D','E','*'].includes(a[i])?a[i]:'')}
-function rememberExamUI(){if(!cloudMode||!uiExamOwner)return;try{const p={fields:Object.fromEntries(uiExamFields.map(id=>[id,$(id).value])),key:keyValues(),id:exam?.id||null,student:$('studentChoice').value,year:setupYear};sessionStorage.setItem('eduqr-provas-ui:'+uiExamOwner,JSON.stringify(p))}catch{}}
+function rememberExamUI(){if(!cloudMode||!uiExamOwner)return;try{const p={fields:Object.fromEntries(uiExamFields.map(id=>[id,$(id).value])),key:keyValues(),id:exam?.id||null,student:$('studentChoice').value,year:setupYear,bimestreDefault:1};sessionStorage.setItem('eduqr-provas-ui:'+uiExamOwner,JSON.stringify(p))}catch{}}
 function readExamUI(){try{return JSON.parse(sessionStorage.getItem('eduqr-provas-ui:'+uiExamOwner)||'null')}catch{return null}}
-function restoreExamFields(p){const last=readLastKey();if(!p){if(last.length){$('n').value=String(last.length);keyForm(last)}return;}for(const id of uiExamFields)if(typeof p.fields?.[id]==='string'&&(id!=='period'||(Number(p.year??p.fields.year)===setupYear&&['1','2','3','4'].includes(p.fields[id]))))$(id).value=p.fields[id];const saved=validLastKey(p.key)&&p.key.some(Boolean)?p.key:[];if(p.id&&saved.length)keyForm(saved);else if(last.length){if(!saved.length)$('n').value=String(last.length);keyForm(last)}else if(saved.length){keyForm(saved);storeLastKey(saved)}else keyForm([])}
+function restoreExamFields(p){const last=readLastKey();if(!p){if(last.length){$('n').value=String(last.length);keyForm(last)}return;}for(const id of uiExamFields)if(typeof p.fields?.[id]==='string'&&(id!=='period'||((p.id||p.bimestreDefault===1)&&Number(p.year??p.fields.year)===setupYear&&['1','2','3','4'].includes(p.fields[id]))))$(id).value=p.fields[id];const saved=validLastKey(p.key)&&p.key.some(Boolean)?p.key:[];if(p.id&&saved.length)keyForm(saved);else if(last.length){if(!saved.length)$('n').value=String(last.length);keyForm(last)}else if(saved.length){keyForm(saved);storeLastKey(saved)}else keyForm([])}
 $('keys').addEventListener('change',()=>{saveLastKey();syncKeyEditor();rememberExamUI()});document.addEventListener('change',rememberExamUI);document.addEventListener('input',rememberExamUI);window.addEventListener('pagehide',rememberExamUI);
 function drawModel(n){return ExamCompact.draw(n)}
 $('printFormat').onchange=()=>{if(!exam||busy)return;model=drawModel(exam.n);$('cards').replaceChildren(model)};

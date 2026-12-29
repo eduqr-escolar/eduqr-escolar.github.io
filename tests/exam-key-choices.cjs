@@ -35,7 +35,7 @@ const annul=index=>rows()[index].querySelector('.key-annul input');
  $('keyName').value='Incompleto';savedPayload=null;await ui.keyAction('save');assert.equal(savedPayload,null);assert.match($('keyLibraryStatus').textContent,/todas as questões/);
  assert.equal(w.localStorage.getItem('eduqr-v1'),protectedData);
  assert.match(source,/keyForm\(e\.key\)/);assert.match(source,/keyForm\(Array\.from\(\{length:10\}/);assert.doesNotMatch(source,/\$\('keys'\)\.querySelectorAll\('select'\)/);
- assert.match(html,/exam-key-choices\.css\?v=147/);assert.match(html,/exam-demo\.js\?v=146/);
+ assert.match(html,/exam-key-choices\.css\?v=147/);assert.match(html,/exam-demo\.js\?v=156/);
  const css=fs.readFileSync(path.join(root,'exam-key-choices.css'),'utf8'),style=d.createElement('style');style.textContent=css;d.head.append(style);assert.equal(style.sheet.cssRules.length,1);assert.equal(style.sheet.cssRules[0].conditionText,'screen');assert.match(css,/data-eduqr-theme="dark"/);assert.doesNotMatch(css,/\b(canvas|video)\b/);
  console.log('PASS: A–E exclusivity, accessible groups, annul/restore, counts, 1–50 resizing, locked saves, saved/legacy keys, persistence, unchanged scoring, incomplete-key refusal, dark/print scope and protected records.');
 }finally{dom.window.close();}})().catch(error=>{console.error(error);process.exitCode=1;});

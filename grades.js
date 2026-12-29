@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), R=GradeRules, say=s=>$('status').textCo
 let client,user,context=null,rows=[],busy=false,changed=false;
 const controls=['class','subject','period'];
 const schoolDate=SchoolCalendar.date(),schoolYear=Number(schoolDate.slice(0,4));
-$('period').value=SchoolCalendar.period(schoolDate);
+$('period').value='1';
 
 function remember(){
  if(!user)return;
@@ -11,7 +11,7 @@ function remember(){
   const fields=Object.fromEntries(controls.map(id=>[id,$(id).value]));
   fields.year=String(schoolYear);
   if(context?.legacyCount)fields.count=String(context.legacyCount);
-  sessionStorage.setItem('eduqr-notas-ui:'+user.id,JSON.stringify({fields,loaded:!!context}));
+  sessionStorage.setItem('eduqr-notas-ui:'+user.id,JSON.stringify({fields,loaded:!!context,bimestreDefault:1}));
  }catch{}
 }
 
@@ -21,8 +21,8 @@ function restoreUI(){
   const fields=saved?.fields;
   if(!fields)return false;
   const sameYear=Number(fields.year)===schoolYear;
-  for(const id of controls)if(typeof fields[id]==='string'&&(id!=='period'||(sameYear&&fields.period)))$(id).value=fields[id];
-  return sameYear&&saved.loaded===true;
+  for(const id of controls)if(typeof fields[id]==='string'&&(id!=='period'||(sameYear&&saved.bimestreDefault===1&&fields.period)))$(id).value=fields[id];
+  return sameYear&&saved.bimestreDefault===1&&saved.loaded===true;
  }catch{return false}
 }
 

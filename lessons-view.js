@@ -17,7 +17,7 @@ function lessonView(){
  if(!user)return;
  const owner=user.id,day=SchoolCalendar.date(),year=Number(day.slice(0,4));
  if(Number(uiPrefs.lessonYear)!==year){uiPrefs.lessonYear=String(year);for(const key of ['lessonPeriod','lessonGroup','lessonSubject','lessonClass','lessonState','lessonTab'])delete uiPrefs[key];uiSave();}
- const period=uiPrefs.lessonPeriod==='all'?'all':EduQRActivityFilters.validPeriod(uiPrefs.lessonPeriod)?uiPrefs.lessonPeriod:SchoolCalendar.period(day,year);
+ const period=uiPrefs.lessonPeriod==='all'?'all':EduQRActivityFilters.validPeriod(uiPrefs.lessonPeriod)?uiPrefs.lessonPeriod:'1';
  const group=typeof uiPrefs.lessonGroup==='string'?uiPrefs.lessonGroup:'',subject=typeof uiPrefs.lessonSubject==='string'?uiPrefs.lessonSubject:'';
  const available=[...new Set(turmas)],managed=sharedSchool(),all=EduQRLessons.rows(db);
  const editable=row=>!!row&&(!managed||row.classes.every(c=>turmas.includes(c)));
@@ -30,7 +30,7 @@ function lessonView(){
  const groups=[...new Set(['1ª Série','2ª Série','3ª Série',...visible.filter(r=>r.year===year&&r.period===period).map(r=>r.group)])].sort();
  const options=(values,selected)=>values.map(v=>'<option value="'+esc(v)+'" '+(String(v)===String(selected)?'selected':'')+'>'+esc(v)+'</option>').join('');
  const periodOptions=selected=>'<option value="" disabled '+(!selected?'selected':'')+'>Selecione</option>'+['1','2','3','4'].map(v=>'<option value="'+v+'" '+(v===selected?'selected':'')+'>'+v+'º Bimestre</option>').join('');
- const freshDraft=()=>({editing:null,source:null,dirty:false,title:'',group,subject:owner===EduQRClasses.admin?'Sociologia':subject,category:'Aula',period:period==='all'?SchoolCalendar.period(day,year):period,date:day,legacyDate:false,classes:(Array.isArray(uiPrefs.lessonClasses)?uiPrefs.lessonClasses:[]).filter(c=>available.includes(c))});
+ const freshDraft=()=>({editing:null,source:null,dirty:false,title:'',group,subject:owner===EduQRClasses.admin?'Sociologia':subject,category:'Aula',period:'1',date:day,legacyDate:false,classes:(Array.isArray(uiPrefs.lessonClasses)?uiPrefs.lessonClasses:[]).filter(c=>available.includes(c))});
  if(!lessonDraftContext||lessonDraftContext.owner!==owner||lessonDraftContext.year!==year)lessonDraftContext={owner,year,draft:freshDraft()};
  else if(!lessonDraftContext.draft.dirty&&!lessonDraftContext.draft.editing)lessonDraftContext.draft=freshDraft();
  let draft=lessonDraftContext.draft;

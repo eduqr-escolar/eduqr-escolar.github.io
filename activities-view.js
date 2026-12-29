@@ -63,7 +63,7 @@ function activityWorkspace(){
   $(id).onkeydown=e=>{if(!active()||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?1:1-index;setTab(next?'new':'list');$(next?'activityNewTab':'activityListTab').focus();};
  }
  const saved=uiPrefs.activityListPeriod;
- $('listPeriod').value=saved==='all'||EduQRActivityFilters.validPeriod(saved)?saved:EduQRActivityFilters.validPeriod(filterBim)?filterBim:SchoolCalendar.period();
+ $('listPeriod').value=saved==='all'||EduQRActivityFilters.validPeriod(saved)?saved:'1';
  $('listPeriod').onchange=()=>{if(!active())return;uiPrefs.activityListPeriod=$('listPeriod').value;uiSave();drawActivityList();};
  $('activityList').onclick=e=>{const button=e.target.closest('button[data-activity-action]');if(!active()||!button)return;const {activityAction:action,id}=button.dataset,actions={open:openActivity,edit:editActivity,duplicate:duplicateActivity,delete:deleteActivity};if(!actions[action])return;const source=schoolActivities().find(a=>a.id===id);if(!source)return;const members=schoolActivities().filter(a=>activitySeriesName(a.turma)===activitySeriesName(source.turma));const group=activityCatalogueGroups(members).find(entry=>entry.members.some(a=>a.id===id));if(!group)return;if(action!=='duplicate'&&group.members.length>1)activityPickClass(group,action,button.closest('.activity-entry'));else actions[action](id);};
  drawActivityList();setTab(uiPrefs.activitiesTab==='new'?'new':'list',false);
