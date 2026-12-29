@@ -15,6 +15,10 @@
  #activityWorkspace h4{margin:0 0 5px;font-size:15px;color:var(--activity-ink);white-space:pre-wrap}
  #activityWorkspace .activity-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--activity-muted)}
  #activityWorkspace .activity-meta span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #activityWorkspace .activity-class-tag{display:inline-block;padding:3px 7px;margin:2px 0;border:1px solid var(--activity-line);border-radius:12px;color:var(--activity-ink)}
+ #activityWorkspace .activity-class-picker{flex:1 1 100%;min-width:0;max-width:100%;padding:10px 0 0}
+ #activityWorkspace .activity-class-picker select{width:100%;min-width:0;max-width:100%}
+ #activityWorkspace .activity-class-picker .activity-actions{margin-top:8px}
  #activityWorkspace .activity-actions{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
  #activityWorkspace .activity-actions button{margin:0;min-height:44px;padding:8px 10px;font-size:13px}
  @media(max-width:640px){
