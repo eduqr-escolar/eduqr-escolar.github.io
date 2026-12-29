@@ -7,6 +7,11 @@ function lessonClassLabels(classes){
  const repeated=new Map();for(const item of labels)repeated.set(item.label,(repeated.get(item.label)||0)+1);
  return Object.fromEntries(labels.map(item=>[item.name,repeated.get(item.label)>1?item.name:item.label]));
 }
+function lessonSeriesName(value){
+ const text=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+ const grade=text.match(/\b([123])\s*[ªº°O]?\s*(?:SERIE|ANO)\b/)?.[1]||text.match(/^\s*([123])\s*[ªº°O]?\s*[-–—:]?\s*[A-Z](?:\b|$)/)?.[1];
+ return grade?grade+'ª Série':null;
+}
 function lessonCommit(next,redraw=true){const old=db;db=next;if(!save()){db=old;return false}if(redraw)lessonView();return true}
 function lessonView(){
  if(!user)return;
@@ -21,12 +26,10 @@ function lessonView(){
   const classes=row.classes.filter(c=>available.includes(c)),checks=Object.fromEntries(Object.entries(row.checks).filter(([c])=>classes.includes(c)));
   return {...row,classes,checks,readOnly:classes.length!==row.classes.length};
  }).filter(row=>row.classes.length);
- const visible=visibleRows(),scoped=EduQRLessons.scoped({...db,lessons:visible},{year,period,group,subject});
+ const visible=visibleRows();
  const groups=[...new Set(['1ª Série','2ª Série','3ª Série',...visible.filter(r=>r.year===year&&r.period===period).map(r=>r.group)])].sort();
  const subjects=[...new Set(visible.filter(r=>r.year===year&&r.period===period).map(r=>r.subject))].sort();
- const classOptions=[...new Set(scoped.flatMap(r=>r.classes))].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
- if(uiPrefs.lessonClass&&!classOptions.includes(uiPrefs.lessonClass)){uiPrefs.lessonClass='';uiSave();}
- const chosenClass=classOptions.includes(uiPrefs.lessonClass)?uiPrefs.lessonClass:'',state=['pending','done'].includes(uiPrefs.lessonState)?uiPrefs.lessonState:'all';
+ const state=['pending','done'].includes(uiPrefs.lessonState)?uiPrefs.lessonState:'all';
  const options=(values,selected)=>values.map(v=>'<option value="'+esc(v)+'" '+(String(v)===String(selected)?'selected':'')+'>'+esc(v)+'</option>').join('');
  const periodOptions=selected=>'<option value="" disabled '+(!selected?'selected':'')+'>Selecione</option>'+['1','2','3','4'].map(v=>'<option value="'+v+'" '+(v===selected?'selected':'')+'>'+v+'º Bimestre</option>').join('');
  const freshDraft=()=>({editing:null,source:null,dirty:false,title:'',group,subject:owner===EduQRClasses.admin?'Sociologia':subject,category:'Aula',period,date:day,legacyDate:false,classes:(Array.isArray(uiPrefs.lessonClasses)?uiPrefs.lessonClasses:[]).filter(c=>available.includes(c))});
@@ -37,7 +40,7 @@ function lessonView(){
  const formGroups=[...new Set([...groups,...visible.filter(row=>row.year===year).map(row=>row.group),...(draft.group?[draft.group]:[])])];
  const lessonKinds=['Aula','Atividade','Trabalho','Prova','Avaliação','Recuperação'];
  const formKinds=[...new Set([...lessonKinds,...visible.filter(row=>row.year===year).map(row=>row.category),...(draft.category?[draft.category]:[])])];
- const scopeFields='<div class="activity-filters lesson-filters"><div><label for="lessonPeriod">Bimestre</label><select id="lessonPeriod">'+periodOptions(period)+'</select></div><div><label for="lessonGroup">Grupo / série</label><select id="lessonGroup"><option value="">Todos</option>'+options([...new Set([...groups,...(group?[group]:[])])],group)+'</select></div><div><label for="lessonSubject">Disciplina</label><select id="lessonSubject"><option value="">Todas</option>'+options([...new Set([...subjects,...(subject?[subject]:[])])],subject)+'</select></div><div><label for="lessonClass">Turma</label><select id="lessonClass"><option value="">Todas</option>'+options(classOptions,chosenClass)+'</select></div><div><label for="lessonState">Situação</label><select id="lessonState"><option value="all" '+(state==='all'?'selected':'')+'>Todas</option><option value="pending" '+(state==='pending'?'selected':'')+'>Pendentes</option><option value="done" '+(state==='done'?'selected':'')+'>Realizadas</option></select></div></div>';
+ const scopeFields='<div class="activity-filters lesson-filters"><div><label for="lessonPeriod">Bimestre</label><select id="lessonPeriod">'+periodOptions(period)+'</select></div><div><label for="lessonSubject">Disciplina</label><select id="lessonSubject"><option value="">Todas</option>'+options([...new Set([...subjects,...(subject?[subject]:[])])],subject)+'</select></div><div><label for="lessonState">Situação</label><select id="lessonState"><option value="all" '+(state==='all'?'selected':'')+'>Todas</option><option value="pending" '+(state==='pending'?'selected':'')+'>Pendentes</option><option value="done" '+(state==='done'?'selected':'')+'>Realizadas</option></select></div></div>';
  $('view').innerHTML='<div id="lessonDiary"><section><h2>Diário pessoal</h2><p><small>Cadastre conteúdos e marque a realização em cada turma. Registro pessoal, independente das atividades por QR Code.</small></p><div class="lesson-diary-tabs" role="tablist" aria-label="Áreas do diário pessoal"><button type="button" class="alt" id="lessonTrackTab" role="tab" aria-controls="lessonTracking" aria-selected="true">Acompanhamento</button><button type="button" class="alt" id="lessonNewTab" role="tab" aria-controls="lessonCreate" aria-selected="false">Novo registro</button></div></section><section id="lessonTracking" role="tabpanel" aria-labelledby="lessonTrackTab">'+scopeFields+'<div class="grid lesson-totals" id="lessonTotals" aria-live="polite"></div><div id="lessonTrackingRows"></div></section><section id="lessonCreate" role="tabpanel" aria-labelledby="lessonNewTab" hidden><h2 id="lessonFormTitle">'+(draft.editing?'Editar registro':'Novo registro')+'</h2><form id="lessonForm"><label for="lessonName">Conteúdo / descrição</label><textarea id="lessonName" rows="3" maxlength="500" required></textarea><div class="activity-filters lesson-form-fields"><div><label for="lessonDate" id="lessonDateLabel">Data do registro'+(draft.legacyDate?' (opcional neste registro antigo)':'')+'</label><input id="lessonDate" type="date" min="'+year+'-01-01" max="'+year+'-12-31" '+(!draft.legacyDate?'required':'')+'></div><div><label for="lessonFormPeriod">Bimestre</label><select id="lessonFormPeriod" required>'+periodOptions(draft.period)+'</select></div><div><label for="lessonFormGroup">Grupo / série</label><select id="lessonFormGroup" required><option value="" disabled '+(!draft.group?'selected':'')+'>Selecione</option>'+options(formGroups,draft.group)+'<option value="__new_group__" data-custom="true">Outro grupo…</option></select><label for="lessonCustomGroup" id="lessonCustomGroupLabel" hidden>Nome do grupo</label><input id="lessonCustomGroup" maxlength="100" hidden disabled></div><div><label for="lessonFormSubject">Disciplina</label><input id="lessonFormSubject" maxlength="100" required '+(owner===EduQRClasses.admin?'readonly':'')+'></div><div><label for="lessonCategory">Tipo de aula</label><select id="lessonCategory" required>'+options(formKinds,draft.category)+'<option value="__new_kind__" data-custom="true">Outro tipo…</option></select><label for="lessonCustomCategory" id="lessonCustomCategoryLabel" hidden>Nome do tipo</label><input id="lessonCustomCategory" maxlength="100" hidden disabled></div></div><label>Turmas participantes</label><div id="lessonClasses" data-required-group="true" aria-label="Selecione pelo menos uma turma">'+(draftClasses.length?draftClasses.map(c=>'<label class="lesson-choice"><input type="checkbox" value="'+esc(c)+'"> '+esc(c)+(available.includes(c)?'':' (histórico)')+'</label>').join(''):'<p>Cadastre uma turma primeiro.</p>')+'</div><button id="lessonSubmit" '+(!draftClasses.length||draft.editing&&!editable(all.find(r=>r.id===draft.editing))?'disabled':'')+'>'+(draft.editing?'Salvar alterações':'Adicionar registro')+'</button> <button type="button" class="alt" id="lessonCancel">Cancelar</button></form></section></div>';
  const root=$('lessonDiary'),active=()=>user?.id===owner&&$('lessonDiary')===root;
  const signature=row=>JSON.stringify([row.year,row.period,row.group,row.subject,row.title,row.category,row.classes,row.date??null]);
@@ -54,28 +57,37 @@ function lessonView(){
  $('lessonCategory').onchange=()=>{const custom=!!$('lessonCategory').selectedOptions[0]?.dataset.custom;$('lessonCustomCategory').hidden=!custom;$('lessonCustomCategoryLabel').hidden=!custom;$('lessonCustomCategory').disabled=!custom;$('lessonCustomCategory').required=custom;if(custom)$('lessonCustomCategory').focus();};
  $('lessonClasses').onchange=()=>{if(owner===EduQRClasses.admin)return;const chosen=[...$('lessonClasses').querySelectorAll('input:checked')].map(x=>x.value),linked=[...new Set(chosen.map(c=>EduQRClasses.subject(db,owner,c)).filter(Boolean))];if(linked.length===1)$('lessonFormSubject').value=linked[0];};
  function renderTracking(){
-  const scrollLeft=$('lessonTrackingRows').querySelector('.lesson-scroll')?.scrollLeft||0;
-  const list=EduQRLessons.scoped({...db,lessons:visibleRows()},{year,period,group,subject}).map(row=>{
-   const classes=row.classes.filter(c=>(!chosenClass||c===chosenClass)&&(state==='all'||(state==='done')===Object.hasOwn(row.checks,c)));
-   return {...row,classes,labels:lessonClassLabels(row.classes),checks:Object.fromEntries(Object.entries(row.checks).filter(([c])=>classes.includes(c)))};
+  const scrolls=new Map([...$('lessonTrackingRows').querySelectorAll('.lesson-series')].map(el=>[el.dataset.series,el.querySelector('.lesson-scroll')?.scrollLeft||0]));
+  const list=EduQRLessons.scoped({...db,lessons:visibleRows()},{year,period,subject}).map(row=>{
+   const classes=row.classes.filter(c=>state==='all'||(state==='done')===Object.hasOwn(row.checks,c));
+   return {...row,classes,allClasses:row.classes,checks:Object.fromEntries(Object.entries(row.checks).filter(([c])=>classes.includes(c)))};
   }).filter(row=>row.classes.length).sort((a,b)=>(a.date||'9999-12-31').localeCompare(b.date||'9999-12-31'));
   const totals=EduQRLessons.totals(list);
   $('lessonTotals').innerHTML='<div class="stat">Realizadas<b>'+totals.done+'</b></div><div class="stat">Pendentes<b>'+totals.pending+'</b></div><div class="stat">Progresso<b>'+totals.percent+'%</b></div>';
-  if(!list.length){$('lessonTrackingRows').innerHTML='<p>'+(period?'Nenhum registro para os filtros escolhidos.':'Selecione um bimestre para acompanhar os registros.')+'</p>';return;}
   const head='<tr><th>Conteúdo</th><th>Data do registro</th><th>Turmas</th><th>Ações</th></tr>';
   const icon=kind=>'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(kind==='edit'?'<path d="m16 3 5 5-12 12H4v-5L16 3Z"/><path d="m14 5 5 5"/>':'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>')+'</svg>';
-  const body=list.map(row=>{
+  const renderRow=row=>{
    const details=row.title+' · '+row.category+' · '+row.group+' · '+row.subject;
    const circles=row.classes.map(c=>{
     const checked=Object.hasOwn(row.checks,c),label=row.labels[c],hint=c+(checked?' · Realizada em '+new Date(row.checks[c]).toLocaleDateString('pt-BR'):' · Pendente');
     return '<label class="lesson-check-label'+(label.length>2?' lesson-check-label--wide':'')+'" title="'+esc(hint)+'"><input type="checkbox" class="lesson-check" aria-label="'+esc(row.title+' — '+c)+'" data-id="'+esc(row.id)+'" data-class="'+esc(c)+'" title="'+esc(hint)+'" '+(checked?'checked':'')+'><span class="lesson-class-letter" aria-hidden="true">'+esc(label)+'</span></label>';
    }).join('');
    return '<tr><td class="lesson-title-cell"><div class="lesson-title-line" title="'+esc(details)+'"><small>'+esc(row.group)+'</small><strong>'+esc(row.title)+'</strong></div><div class="lesson-mobile-details"><span>Tipo: '+esc(row.category)+'</span><span>Disciplina: '+esc(row.subject)+'</span></div></td><td class="lesson-date-cell"><span class="lesson-mobile-label">Data do registro: </span>'+(row.date?'<time datetime="'+esc(row.date)+'">'+esc(row.date.split('-').reverse().join('/'))+'</time>':'<span title="Data não informada neste registro antigo">—</span>')+'</td><td class="lesson-class-cell"><span class="lesson-mobile-label lesson-classes-caption">Turmas</span><div class="lesson-checks" role="group" aria-label="'+esc('Realização por turma: '+row.title)+'">'+circles+'</div></td><td class="lesson-actions-cell">'+(row.readOnly?'<span title="Registro de turmas anteriores">Histórico</span>':'<button type="button" class="alt lesson-edit" data-id="'+esc(row.id)+'" aria-label="'+esc('Editar '+row.title)+'" title="Editar registro">'+icon('edit')+'</button> <button type="button" class="danger lesson-delete" data-id="'+esc(row.id)+'" aria-label="'+esc('Excluir '+row.title)+'" title="Excluir registro">'+icon('delete')+'</button>')+'</td></tr>';
+  };
+  const sections=['1ª Série','2ª Série','3ª Série'];
+  const buckets=new Map(sections.map(name=>[name,[]]));
+  for(const row of list){
+   const parts=new Map();
+   for(const c of row.classes){const name=lessonSeriesName(c)||lessonSeriesName(row.group)||'Outros grupos';if(!parts.has(name))parts.set(name,[]);parts.get(name).push(c);}
+   for(const [name,classes] of parts){if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push({...row,classes,labels:lessonClassLabels(row.allClasses.filter(c=>(lessonSeriesName(c)||lessonSeriesName(row.group)||'Outros grupos')===name)),checks:Object.fromEntries(Object.entries(row.checks).filter(([c])=>classes.includes(c)))});}
+  }
+  $('lessonTrackingRows').innerHTML=[...buckets].map(([name,rows],index)=>{
+   const tally=EduQRLessons.totals(rows),summary=rows.length?tally.done+' de '+(tally.done+tally.pending)+' marcações realizadas · '+tally.percent+'%':'';
+   return '<div class="lesson-series" data-series="'+esc(name)+'" role="region" aria-labelledby="lessonSeries'+index+'"><div class="lesson-series-heading"><h3 id="lessonSeries'+index+'">'+esc(name)+'</h3><span>'+esc(summary)+'</span></div>'+(rows.length?'<div class="lesson-scroll"><table class="lesson-table"><thead>'+head+'</thead><tbody>'+rows.map(renderRow).join('')+'</tbody></table></div>':'<p class="lesson-series-empty">'+(period?'Nenhum registro para os filtros escolhidos nesta série.':'Selecione um bimestre para acompanhar os registros.')+'</p>')+'</div>';
   }).join('');
-  $('lessonTrackingRows').innerHTML='<div class="lesson-scroll"><table class="lesson-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>';
-  $('lessonTrackingRows').querySelector('.lesson-scroll').scrollLeft=scrollLeft;
+  for(const el of $('lessonTrackingRows').querySelectorAll('.lesson-series')){const scroll=el.querySelector('.lesson-scroll');if(scroll)scroll.scrollLeft=scrolls.get(el.dataset.series)||0;}
  }
- for(const id of ['lessonPeriod','lessonGroup','lessonSubject','lessonClass','lessonState'])$(id).onchange=()=>{if(!active())return;rememberDraft(false);uiPrefs[id]=$(id).value;if(id==='lessonPeriod'){uiPrefs.lessonGroup='';uiPrefs.lessonSubject='';uiPrefs.lessonClass='';}if(id==='lessonGroup'||id==='lessonSubject')uiPrefs.lessonClass='';uiSave();lessonView();};
+ for(const id of ['lessonPeriod','lessonSubject','lessonState'])$(id).onchange=()=>{if(!active())return;rememberDraft(false);uiPrefs[id]=$(id).value;if(id==='lessonPeriod')uiPrefs.lessonSubject='';uiSave();lessonView();};
  $('lessonCancel').onclick=()=>{if(!active())return;lessonDraftContext=null;uiPrefs.lessonTab='list';uiSave();lessonView();};
  $('lessonForm').onsubmit=e=>{e.preventDefault();if(!active())return;rememberDraft();try{
   const now=SchoolCalendar.date();if(Number(now.slice(0,4))!==year)throw Error('O ano letivo mudou. Reabra o Diário pessoal antes de salvar.');

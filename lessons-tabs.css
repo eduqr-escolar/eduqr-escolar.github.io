@@ -5,12 +5,16 @@
   #lessonDiary .lesson-diary-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
   #lessonDiary .lesson-diary-tabs button{margin:0;min-height:48px;background:var(--diary-paper);color:var(--diary-ink);border:1px solid var(--diary-line)}
   #lessonDiary .lesson-diary-tabs button[aria-selected="true"]{border-color:var(--diary-accent);box-shadow:inset 0 -2px var(--diary-accent);color:var(--diary-accent)}
-  #lessonDiary .lesson-filters{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-bottom:14px}
+  #lessonDiary .lesson-filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
   #lessonDiary .lesson-filters>div,#lessonDiary .lesson-form-fields>div{min-width:0}
   #lessonDiary .lesson-filters select,#lessonDiary .lesson-form-fields input,#lessonDiary .lesson-form-fields select{min-width:0;width:100%}
   #lessonDiary .lesson-totals{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
   #lessonDiary .lesson-form-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
   #lessonDiary .lesson-mobile-label,#lessonDiary .lesson-mobile-details{display:none}
+  #lessonDiary .lesson-series{min-width:0;margin-top:22px;padding-top:14px;border-top:1px solid var(--diary-line)}
+  #lessonDiary .lesson-series-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+  #lessonDiary .lesson-series-heading h3{margin:0;color:var(--diary-ink);font-size:18px}
+  #lessonDiary .lesson-series-heading span,#lessonDiary .lesson-series-empty{font-size:13px;color:var(--diary-muted);overflow-wrap:anywhere}
   #lessonDiary .lesson-scroll{overflow-x:auto}
   #lessonDiary .lesson-table{width:100%;min-width:520px}
   #lessonDiary .lesson-table th,#lessonDiary .lesson-table td{min-width:0;padding:4px 6px;white-space:nowrap;text-align:left;vertical-align:middle}
