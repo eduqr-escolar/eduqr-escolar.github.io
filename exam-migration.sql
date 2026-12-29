@@ -5,6 +5,7 @@ create table public.eduqr_exams (
  id uuid not null,
  config jsonb not null check(jsonb_typeof(config)='object' and octet_length(config::text)<=16000),
  results jsonb not null default '{}'::jsonb check(jsonb_typeof(results)='object' and octet_length(results::text)<=2000000),
+ notes_launched_at timestamptz, -- NULL until a post-reset grade launch is confirmed.
  revision integer not null default 1 check(revision>0),
  updated_at timestamptz not null default now(),
  primary key(owner,id)

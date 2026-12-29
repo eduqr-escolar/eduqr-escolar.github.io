@@ -8,7 +8,22 @@ const ExamCloud=(()=>{
  async function saveExam(exam,results,revision){const id=await auth();const payload={config:clone(exam),results:Object.fromEntries(results),updated_at:new Date().toISOString()};let q;if(revision==null)q=await client.from('eduqr_exams').insert({owner:id,id:exam.id,...payload}).select('revision').single();else q=await client.from('eduqr_exams').update({...payload,revision:revision+1}).match({owner:id,id:exam.id,revision}).select('revision').maybeSingle();if(q.error)throw q.error;if(!q.data)throw Error('Conflito no histórico. Recarregue antes de salvar.');return q.data.revision}
  async function history(){const id=await auth();const q=await client.from('eduqr_exams').select('id,config,revision,updated_at').eq('owner',id).order('updated_at',{ascending:false}).limit(100);if(q.error)throw q.error;return q.data}
  async function restore(examId){const id=await auth();const q=await client.from('eduqr_exams').select('id,config,results,revision').match({owner:id,id:examId}).single();if(q.error)throw q.error;return q.data}
- async function apply(packet,c){if(packet.test!==false)throw Error('Arquivos fictícios não podem gravar notas reais.');const id=await auth(),rows=await load(c),plan=ExamTransfer.plan(packet,c,rows),done=[];for(const x of plan){if(!x.draft)continue;const row=rows.find(r=>r.s.id===x.id),key={owner:id,student_id:x.id,year:c.year,subject:c.subject};let q;try{await auth();if(row.stored)q=await client.from('eduqr_grades').update({draft:x.draft,revision:row.stored.revision+1}).match({...key,revision:row.stored.revision}).select('revision').maybeSingle();else q=await client.from('eduqr_grades').insert({...key,draft:x.draft}).select('revision').single();if(q.error||!q.data)throw Error(q.error?.message||'Conflito de edição.');done.push(x.id)}catch(e){return {plan,done,error:e.message||'Falha ao salvar. Recarregue e confira.'}}}return {plan,done,error:null}}
+ async function recordNotesLaunch(id,packet,c){
+  await auth();let q=client.from('eduqr_exams').update({notes_launched_at:new Date().toISOString()}).eq('owner',id).eq('id',packet.examId).eq('config->>turma',c.turma).eq('config->>subject',c.subject).eq('config->>year',String(c.year)).eq('config->>slot',packet.slot);
+  if(packet.slot!=='f')q=q.eq('config->>period',packet.period);
+  const out=await q.select('id').maybeSingle();if(out.error||out.data?.id!==packet.examId)throw Error('Não foi possível confirmar o contador de avaliações lançadas.');
+ }
+ async function apply(packet,c){
+  if(packet.test!==false)throw Error('Arquivos fictícios não podem gravar notas reais.');
+  const id=await auth(),rows=await load(c),plan=ExamTransfer.plan(packet,c,rows),done=[];let error=null;
+  for(const x of plan){if(!x.draft)continue;const row=rows.find(r=>r.s.id===x.id),key={owner:id,student_id:x.id,year:c.year,subject:c.subject};let q;
+   try{await auth();if(row.stored)q=await client.from('eduqr_grades').update({draft:x.draft,revision:row.stored.revision+1}).match({...key,revision:row.stored.revision}).select('revision').maybeSingle();else q=await client.from('eduqr_grades').insert({...key,draft:x.draft}).select('revision').single();if(q.error||!q.data)throw Error(q.error?.message||'Conflito de edição.');done.push(x.id)}catch(e){error=e.message||'Falha ao salvar. Recarregue e confira.';break;}
+  }
+  let counterError=null,counterRecorded=false;
+  // An equal note read from the server also lets an interrupted counter update be retried safely.
+  if(done.length||plan.some(x=>x.status==='Nota já igual'))try{await recordNotesLaunch(id,packet,c);counterRecorded=true;}catch(e){counterError=e.message;}
+  return {plan,done,error,counterError,counterRecorded};
+ }
 
  async function allExams(){const id=await auth(),rows=[];for(let i=0;;i+=50){const q=await client.from('eduqr_exams').select('id,config,results').eq('owner',id).order('id').range(i,i+49);if(q.error)throw q.error;rows.push(...q.data);if(q.data.length<50)break;if(rows.length>=10000)throw Error('Limite de backup atingido.');}await auth();return rows}
  async function exportBackup(){const id=await auth(),exams=await allExams();return {format:'eduqr-exams-backup',version:1,owner:id,exams:ExamBackup.validate({format:'eduqr-exams-backup',version:1,owner:id,exams},id)}}

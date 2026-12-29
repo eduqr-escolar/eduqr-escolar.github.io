@@ -9,9 +9,9 @@ const EduQRSummary=(()=>{
  }
  async function correctedExams(client,owner){
   const auth=await client.auth.getUser();if(auth.error||auth.data.user?.id!==owner)throw Error('Sessão indisponível');
-  let count=0;
-  for(let i=0;;i+=50){const q=await client.from('eduqr_exams').select('id,results').eq('owner',owner).order('id').range(i,i+49);if(q.error)throw q.error;if(!Array.isArray(q.data))throw Error('Resposta inválida');count+=q.data.filter(r=>r.results&&Object.keys(r.results).length>0).length;if(q.data.length<50)break}
-  return count;
+  const q=await client.from('eduqr_exams').select('id',{count:'exact',head:true}).eq('owner',owner).not('notes_launched_at','is',null);
+  if(q.error)throw q.error;if(!Number.isInteger(q.count)||q.count<0)throw Error('Contagem não confirmada');
+  const check=await client.auth.getUser();if(check.error||check.data.user?.id!==owner)throw Error('Sessão alterada');return q.count;
  }
  function studentGroups(students,classes){
   const names=new Set((Array.isArray(classes)?classes:[]).map(String)),rows=new Map(),all=new Set();
@@ -30,7 +30,7 @@ if(typeof module!=='undefined')module.exports=EduQRSummary;
 let summaryExamRequest=0;
 function summaryMarkup(){return '<section id="pedagogicalSummary" class="noprint" aria-label="Resumo pedagógico"><h2>Resumo pedagógico</h2><p class="summary-scope">Todos os registros da sua conta · todas as turmas e períodos</p><div class="summary-grid">'+[['classes','Turmas cadastradas','Painel'],['students','Estudantes cadastrados','Turmas'],['activities','Atividades cadastradas','Atividades'],['percent','Conclusão de atividades','Atividades'],['lessonDone','Aulas e registros realizados','Painel'],['exams','Avaliações com correção','Correção de provas']].map(([k,label,icon])=>'<div class="summary-tile summary-'+k+'">'+(k==='students'?'<div class="summary-student-tools">'+eduqrMenuIcon(icon)+'<select id="summary-student-series" aria-label="Filtrar estudantes por série"><option value="">Todas as séries</option></select></div><button type="button" id="summary-student-open" class="summary-student-open" aria-haspopup="dialog"><strong id="summary-students">—</strong><span id="summary-student-caption">Estudantes cadastrados</span></button>':eduqrMenuIcon(icon)+'<strong id="summary-'+k+'">—</strong><span>'+label+'</span>')+(k==='percent'?'<small id="summary-detail"></small>':k==='lessonDone'?'<small>Marcações por turma</small>':k==='exams'?'<small id="summary-exam-status" role="status">Consultando...</small>':'')+'</div>').join('')+'</div></section>'}
 function refreshPedagogicalSummary(){if(!user||!$('pedagogicalSummary'))return;const v=EduQRSummary.calculate({...db,students:schoolRoster(),activities:schoolActivities()},EduQRClasses.list(db,user.id));for(const k of ['classes','students','activities','lessonDone'])$('summary-'+k).textContent=String(v[k]);refreshSummaryStudents();$('summary-percent').textContent=v.percent===null?'—':v.percent+'%';$('summary-detail').textContent=v.expected?v.done+' de '+v.expected+' entregas esperadas':'Sem entregas esperadas'}
-async function loadSummaryExams(){const root=$('pedagogicalSummary');if(!root||!user)return;const owner=user.id,request=++summaryExamRequest;const active=()=>user?.id===owner&&$('pedagogicalSummary')===root&&request===summaryExamRequest;try{if(!client||!navigator.onLine)throw Error('Offline');const n=await EduQRSummary.correctedExams(client,owner);if(active()){$('summary-exams').textContent=String(n);$('summary-exam-status').textContent='Com ao menos uma correção salva'}}catch{if(active()){$('summary-exams').textContent='—';$('summary-exam-status').textContent='Consulta indisponível'}}}
+async function loadSummaryExams(){const root=$('pedagogicalSummary');if(!root||!user)return;const owner=user.id,request=++summaryExamRequest;const active=()=>user?.id===owner&&$('pedagogicalSummary')===root&&request===summaryExamRequest;try{if(!client||!navigator.onLine)throw Error('Offline');const n=await EduQRSummary.correctedExams(client,owner);if(active()){$('summary-exams').textContent=String(n);$('summary-exam-status').textContent='Com lançamento confirmado na planilha de notas'}}catch{if(active()){$('summary-exams').textContent='—';$('summary-exam-status').textContent='Consulta indisponível'}}}
 function mountPedagogicalSummary(){if(!user||page!=='Painel'||['lessons','siage'].includes(uiPrefs.panelMode))return;const view=$('view');if(!$('pedagogicalSummary'))view.insertAdjacentHTML('afterbegin',summaryMarkup());refreshPedagogicalSummary();loadSummaryExams()}
 
 function summaryStudentData(){return EduQRSummary.studentGroups(schoolRoster(),EduQRClasses.list(db,user.id))}
@@ -63,4 +63,11 @@ function openSummaryStudents(){
  if(!groups.length)dialog.append(tag('p','Nenhuma turma cadastrada.'));
  dialog.addEventListener('close',()=>{$('summary-student-open')?.focus();dialog.remove()});dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close()}});
  root.append(dialog);dialog.showModal();
+}
+
+/* Returning from the correction page refreshes the confirmed-launch count. */
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+ const refreshExamCounter=()=>{if(typeof user!=='undefined'&&user&&!document.hidden&&$('pedagogicalSummary'))void loadSummaryExams();};
+ window.addEventListener('pageshow',refreshExamCounter);
+ document.addEventListener('visibilitychange',refreshExamCounter);
 }
