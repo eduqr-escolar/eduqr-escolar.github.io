@@ -18,7 +18,7 @@ function bindActivityCreation(){
  activitySubject();$('activityTargetClasses').onchange=activitySubject;form.elements.disciplina.onchange=activitySyncClassOptions;
  form.onsubmit=e=>{
   e.preventDefault();if(!user||user.id!==owner||$('activityWorkspace')!==workspace)return;
-  const fields={titulo:form.elements.titulo.value.trim(),disciplina:form.elements.disciplina.value,bimestre:form.elements.bimestre.value,data:form.elements.data.value};
+  const fields={titulo:form.elements.titulo.value.trim(),disciplina:form.elements.disciplina.value,bimestre:form.elements.bimestre.value,data:EduQRDates.toISO(form.elements.data.value)};
   const targets=[...new Set([...form.querySelectorAll('#activityTargetClasses input:checked')].map(input=>input.value))];
   if(!fields.titulo||!fields.disciplina.trim()||!validBim(fields.bimestre)||!fields.data||!targets.length||targets.some(t=>!turmas.includes(t))){msg('Preencha os campos e selecione ao menos uma turma.');return;}
   if(targets.some(t=>{const linked=EduQRClasses.subject(db,user.id,t);return linked&&linked!==fields.disciplina;})){msg('Selecione turmas da mesma disciplina da atividade.');return;}
