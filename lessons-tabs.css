@@ -11,6 +11,7 @@
   #lessonDiary .lesson-totals{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
   #lessonDiary .lesson-form-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
   #lessonDiary .lesson-mobile-label,#lessonDiary .lesson-mobile-details{display:none}
+  #lessonDiary .lesson-desktop-only{display:none}
   #lessonDiary .lesson-series{min-width:0;margin-top:22px;padding-top:14px;border-top:1px solid var(--diary-line)}
   #lessonDiary .lesson-series-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
   #lessonDiary .lesson-series-heading h3{margin:0;color:var(--diary-ink);font-size:18px}
@@ -38,6 +39,18 @@
   #lessonDiary .lesson-actions-cell{width:1%;white-space:nowrap;text-align:right;font-size:12px}
   #lessonDiary .lesson-actions-cell button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:40px;min-height:40px;margin:0;padding:7px;border-radius:9px}
   #lessonDiary .lesson-actions-cell button svg{width:18px;height:18px;flex:none}
+  /* Keep the phone cards unchanged; show all registered fields in the desktop table. */
+  @media (min-width:641px) and (hover:hover), (min-width:641px) and (pointer:fine), (min-width:1025px){
+    #lessonDiary .lesson-table td.lesson-title-cell{white-space:normal;padding-top:10px;padding-bottom:10px}
+    #lessonDiary .lesson-title-line{flex-direction:column;align-items:flex-start;gap:4px;width:auto;white-space:normal}
+    #lessonDiary .lesson-title-line small,#lessonDiary .lesson-title-line strong{display:block;max-width:100%;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+    #lessonDiary .lesson-title-line small{font-size:12px}
+    #lessonDiary .lesson-title-line strong{font-size:14px;line-height:1.45;white-space:pre-wrap}
+    #lessonDiary .lesson-mobile-details{display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0;margin-top:6px;font-size:12px;color:var(--diary-muted)}
+    #lessonDiary .lesson-mobile-details span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+    #lessonDiary .lesson-desktop-only{display:inline}
+    #lessonDiary .lesson-registered-classes{flex-basis:100%}
+  }
   @media(max-width:640px){
     #lessonDiary .lesson-filters{grid-template-columns:1fr}
     #lessonDiary .lesson-form-fields{grid-template-columns:1fr}
