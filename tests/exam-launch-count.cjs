@@ -4,11 +4,11 @@ function harness(){
  const ctx={year:2027,turma:'1A',subject:'Sociologia',period:'1',count:3},packet={format:'eduqr-omr-transfer',version:1,examId:'exam-a',year:2027,turma:'1A',subject:'Sociologia',period:'1',slot:'1',test:false,results:[{student_id:'s1',grade:0},{student_id:'s2',grade:8}]};
  const state={owner:'teacher-a',grades:new Map(),writes:0,failStudent:null,failCounter:false,exam:{id:'exam-a',config:{year:2027,turma:'1A',subject:'Sociologia',period:'1',slot:'1'},results:{s1:{grade:0}},revision:3,notes_launched_at:null}};
  class Query{
-  constructor(table){this.table=table;this.filters={};this.op='read';}select(){return this;}eq(k,v){this.filters[k]=v;return this;}match(v){Object.assign(this.filters,v);return this;}insert(p){this.op='insert';this.payload=p;return this;}update(p){this.op='update';this.payload=p;return this;}
+  constructor(table){this.table=table;this.filters={};this.op='read';}select(){return this;}eq(k,v){this.filters[k]=v;return this;}in(k,values){this.inFilter={k,values};return this;}match(v){Object.assign(this.filters,v);return this;}insert(p){this.op='insert';this.payload=p;return this;}update(p){this.op='update';this.payload=p;return this;}
   then(resolve,reject){return Promise.resolve(this.run()).then(resolve,reject);}single(){return Promise.resolve(this.run());}maybeSingle(){return Promise.resolve(this.run());}
   run(){assert.equal(this.filters.owner||this.payload?.owner,state.owner);
    if(this.table==='eduqr_grades'){
-    if(this.op==='read')return {data:[...state.grades.values()].map(clone)};
+    if(this.op==='read'){assert.equal(this.filters.year,ctx.year);assert.equal(this.filters.subject,ctx.subject);assert.equal(this.inFilter.k,'student_id');assert.equal(Array.from(this.inFilter.values).join(','),'s1,s2');return {data:[...state.grades.values()].filter(row=>this.inFilter.values.includes(row.student_id)).map(clone)};}
     const id=this.filters.student_id||this.payload.student_id;if(id===state.failStudent)return {error:{message:'Grade write failed'},data:null};
     if(this.op==='update'&&state.grades.get(id)?.revision!==this.filters.revision)return {data:null};
     state.writes++;const row={student_id:id,draft:clone(this.payload.draft),revision:this.op==='insert'?1:this.payload.revision};state.grades.set(id,row);return {data:{revision:row.revision}};
