@@ -257,3 +257,13 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 @media screen and (min-width:1024px){
 #nav{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
+
+/* Mobile pedagogical overview: two rows of three complete cards. */
+@media screen and (max-width:640px){
+#pedagogicalSummary .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#pedagogicalSummary .summary-tile{padding:9px 7px;gap:6px}
+#pedagogicalSummary #summary-student-caption{overflow:visible;white-space:normal;text-overflow:clip;overflow-wrap:anywhere}
+#pedagogicalSummary .summary-student-tools{display:contents}
+#pedagogicalSummary .summary-student-open{order:1}
+#pedagogicalSummary #summary-student-series{order:2;width:100%;min-height:44px;height:auto;padding:3px 0}
+}
