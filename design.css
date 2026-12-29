@@ -252,3 +252,8 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 #cloudActions #appUpdate{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:9px;border-radius:12px;border:1px solid #c5d7ed;background:#fff;color:#173b58}
 #cloudActions #appUpdate svg{width:22px;height:22px;flex:none}
 }
+
+/* Six main shortcuts in one row on desktop. */
+@media screen and (min-width:1024px){
+#nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
