@@ -13,15 +13,15 @@ const ExamCloud=(()=>{
   if(packet.slot!=='f')q=q.eq('config->>period',packet.period);
   const out=await q.select('id').maybeSingle();if(out.error||out.data?.id!==packet.examId)throw Error('Não foi possível confirmar o contador de avaliações lançadas.');
  }
- async function apply(packet,c){
+ async function apply(packet,c,confirmAssessment=false){
   if(packet.test!==false)throw Error('Arquivos fictícios não podem gravar notas reais.');
   const id=await auth(),rows=await load(c),plan=ExamTransfer.plan(packet,c,rows),done=[];let error=null;
   for(const x of plan){if(!x.draft)continue;const row=rows.find(r=>r.s.id===x.id),key={owner:id,student_id:x.id,year:c.year,subject:c.subject};let q;
    try{await auth();if(row.stored)q=await client.from('eduqr_grades').update({draft:x.draft,revision:row.stored.revision+1}).match({...key,revision:row.stored.revision}).select('revision').maybeSingle();else q=await client.from('eduqr_grades').insert({...key,draft:x.draft}).select('revision').single();if(q.error||!q.data)throw Error(q.error?.message||'Conflito de edição.');done.push(x.id)}catch(e){error=e.message||'Falha ao salvar. Recarregue e confira.';break;}
   }
   let counterError=null,counterRecorded=false;
-  // An equal note read from the server also lets an interrupted counter update be retried safely.
-  if(done.length||plan.some(x=>x.status==='Nota já igual'))try{await recordNotesLaunch(id,packet,c);counterRecorded=true;}catch(e){counterError=e.message;}
+  // Only the final grade-sheet action records the assessment; equal server notes also qualify.
+  if(confirmAssessment===true&&(done.length||plan.some(x=>x.status==='Nota já igual')))try{await recordNotesLaunch(id,packet,c);counterRecorded=true;}catch(e){counterError=e.message;}
   return {plan,done,error,counterError,counterRecorded};
  }
 
