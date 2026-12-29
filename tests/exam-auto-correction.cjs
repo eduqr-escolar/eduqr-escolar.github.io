@@ -1,0 +1,41 @@
+// Run with jsdom 26.1.0. No real grades, camera or network are accessed.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {JSDOM}=require(process.env.EDUQR_JSDOM||'jsdom'),root=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const dom=new JSDOM(read('provas.html'),{url:'https://eduqr-escolar.github.io/provas.html',runScripts:'outside-only'}),w=dom.window,d=w.document,$=id=>d.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
+const config={id:'exam-a',year:2027,turma:'1ª Série A',subject:'Geografia',period:'1',slot:'1',count:3,n:2,total:10,key:['A','B']};
+const context={year:config.year,turma:config.turma,subject:config.subject,period:config.period,count:3};
+let serverRows=['s1','s2','s3','s4'].map((id,i)=>({s:{id,nome:'Estudante '+(i+1),turma:config.turma},draft:{}})),history={},revision=1,receipt=null,failHistory=false,failLaunch=false,failCounter=false,calls=[];
+const block=n=>({'1':{count:3,ex:[{n,r:null},{n:null,r:null},{n:null,r:null}]}});
+serverRows[2].draft=block(7);
+w.confirm=()=>true;w.UniversalCard={};w.EduQRSubjects={configure(){}};w.EduQRClasses={subject:()=>''};w.SchoolCalendar={date:()=> '2027-03-01'};
+w.HTMLElement.prototype.scrollIntoView=function(){};
+w.HTMLCanvasElement.prototype.getContext=()=>({putImageData(){},save(){},restore(){},beginPath(){},arc(){},stroke(){},fillText(){}});
+w.ImageData=class {constructor(data,width,height){Object.assign(this,{data,width,height})}};
+w.eval(['grade-rules.js','exam-transfer.js','exam-omr.js','exam-compact.js','exam-fixture.js'].map(read).join('\n')+'\nObject.assign(window,{transfer:ExamTransfer,ExamTransfer,ExamFixture,ExamOMR,ExamCompact,GradeRules});');
+w.ExamCloud={saveExam:async(exam,results,rev)=>{calls.push('history');if(failHistory)throw Error('Histórico indisponível');assert.equal(rev,revision);history=clone(Object.fromEntries(results));return ++revision;},
+ apply:async(packet,ctx,confirmed)=>{calls.push({packet:clone(packet),confirmed});assert.equal(confirmed,true);if(failLaunch)throw Error('Rede interrompida');const plan=w.transfer.plan(packet,ctx,clone(serverRows)),done=[];for(const x of plan)if(x.draft){serverRows.find(r=>r.s.id===x.id).draft=clone(x.draft);done.push(x.id)}const counted=done.length||plan.some(x=>x.status==='Nota já igual');if(counted&&!failCounter)receipt='saved';return {plan,done,rows:clone(serverRows),counterError:counted&&failCounter?'Falha no contador':null,counterRecorded:!!(counted&&!failCounter)};},
+ load:async()=>clone(serverRows),restore:async()=>({config,results:clone(history),revision,notes_launched_at:receipt})};
+const source=read('exam-demo.js'),boot=source.lastIndexOf('resetExamPeriod();\nkeyForm();');assert.ok(boot>0);
+w.eval(source.slice(0,boot)+`
+ window.test={
+  setup(config,ctx,rows,rev){exam=config;fixtureContext=ctx;fixtureRows=rows;cards=new Map(rows.map(r=>[r.s.id,r.s.nome]));cloudMode=true;uiExamOwner='teacher';accountClasses=[config.turma];examRevision=rev;results=new Map();savedSignature=JSON.stringify([exam,[]]);report();renderFixture();},
+  capture(id,answers){$('studentChoice').value=id;sourceStudent=id;const f=ExamCompact.geometry(exam.n);showRecognition({width:f.width,height:f.height,data:new Uint8ClampedArray(f.width*f.height*4)},answers.map((answer,i)=>({q:i+1,answer,values:[.8,.01,.01,.01,.01]})));},
+  state(){return {results:[...results],pending:[...launchPending],answers:current?.answers?.slice()};},
+  async restore(){drawModel=()=>node('canvas');await restoreEvaluation(exam.id);}
+ };
+})();`);
+const ui=w.test,ids=()=>[...$('studentChoice').options].map(o=>o.value).filter(Boolean),sheet=id=>serverRows.find(r=>r.s.id===id).draft['1']?.ex[0].n,gradeCell=i=>$('fixtureBody').rows[i].cells[1].textContent;
+(async()=>{try{
+ ui.setup(config,context,clone(serverRows),revision);assert.equal($('correctedTable').hidden,true);assert.equal($('noResults').hidden,false);assert.deepEqual(ids(),['s1','s2','s3','s4']);
+ ui.capture('s1',['?','B']);assert.equal($('markAdjustment').hidden,false);assert.equal($('confirmScore').disabled,true);$('markAnswer').value='A';$('markAnswer').onchange();assert.equal($('confirmScore').disabled,false);assert.equal($('markAdjustment').hidden,true);
+ await $('confirmScore').onclick();assert.equal(sheet('s1'),10);assert.equal(gradeCell(0),'10,0');assert.equal(calls[0],'history');assert.equal(calls[1].packet.results.length,1);assert.deepEqual(ids(),['s2','s3','s4']);assert.equal($('results').rows.length,1);assert.equal($('correctedTable').hidden,false);assert.equal($('results').querySelector('button').textContent,'Revisar');assert.equal($('retryLaunch').hidden,true);assert.equal(receipt,'saved');
+ $('results').querySelector('button').click();$('editAnswers').querySelector('select').value='C';await $('confirmEdit').onclick();assert.equal(sheet('s1'),5);assert.equal(gradeCell(0),'5,0');assert.equal(calls.at(-1).packet.results[0].previous_grade,10);assert.equal($('editPanel').hidden,true);
+ ui.capture('s2',['A','B']);failHistory=true;await $('confirmScore').onclick();assert.equal(sheet('s2'),undefined);assert.ok(ids().includes('s2'));assert.equal($('confirmScore').disabled,false);failHistory=false;failLaunch=true;await $('confirmScore').onclick();assert.equal(sheet('s2'),undefined);assert.equal($('retryLaunch').hidden,false);assert.equal($('retryLaunch').disabled,false);assert.ok(!ids().includes('s2'));assert.match($('status').textContent,/pendente/);
+ failLaunch=false;await $('retryLaunch').onclick();assert.equal(sheet('s2'),10);assert.equal(gradeCell(1),'10,0');assert.equal($('retryLaunch').hidden,true);assert.equal(calls.at(-1).packet.results.length,1);
+ ui.capture('s3',['A','B']);await $('confirmScore').onclick();assert.equal(sheet('s3'),7);assert.match($('transferPreview').textContent,/Nota existente preservada/);assert.equal($('retryLaunch').hidden,true);assert.equal(gradeCell(2),'7,0');
+ failCounter=true;receipt=null;ui.capture('s4',['A','B']);await $('confirmScore').onclick();assert.equal(sheet('s4'),10);assert.equal($('retryLaunch').hidden,false);assert.match($('transferPreview').textContent,/contador pendente/);
+ await ui.restore();assert.equal($('retryLaunch').hidden,false);assert.equal($('retryLaunch').disabled,false);assert.ok(ui.state().pending.includes('s4'));
+ failCounter=false;await $('retryLaunch').onclick();assert.equal(receipt,'saved');assert.equal($('retryLaunch').hidden,true);assert.equal($('results').rows.length,4);assert.equal(ids().length,0);
+ assert.equal($('reviewDetails'),null);assert.equal($('pendingNames'),null);assert.equal($('applyTransfer'),null);assert.ok($('fixtureBody'));
+ console.log('PASS: simplified correction UI, doubtful-mark resolution, automatic draft launch and immediate sheet refresh, safe revision, blocked history failure, pending retry, preserved existing grade, receipt recovery and pending-only selector.');
+}finally{dom.window.close()}})().catch(e=>{console.error(e);process.exitCode=1});

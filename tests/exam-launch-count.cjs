@@ -24,19 +24,24 @@ function harness(){
 }
 (async()=>{
  const automatic=harness();await automatic.c.C.connect();
- const auto=await automatic.c.C.apply({...automatic.packet,results:[automatic.packet.results[0]]},automatic.ctx,false);
- assert.equal(auto.done.length,1);assert.equal(auto.counterRecorded,false);assert.equal(automatic.state.exam.notes_launched_at,null);
- const recovered=await automatic.c.C.apply(automatic.packet,automatic.ctx,false);
- assert.equal(recovered.done.length,1);assert.equal(recovered.counterRecorded,false);assert.equal(automatic.state.exam.notes_launched_at,null);
- const defaultAction=await automatic.c.C.apply(automatic.packet,automatic.ctx);
- assert.equal(defaultAction.counterRecorded,false);assert.equal(automatic.state.exam.notes_launched_at,null);
- const finalClick=await automatic.c.C.apply(automatic.packet,automatic.ctx,true);
- assert.equal(finalClick.done.length,0);assert.equal(finalClick.counterRecorded,true);assert.ok(automatic.state.exam.notes_launched_at);assert.equal(automatic.state.writes,2);
- const ui=fs.readFileSync(path.join(root,'exam-demo.js'),'utf8');
- assert.match(ui,/ExamCloud\.apply\(p,fixtureContext,false\)/);
- assert.match(ui,/\$\('retryLaunch'\)\.onclick=\(\)=>launchToGradeSheet\(false\)/);
- assert.match(ui,/\$\('applyTransfer'\)\.onclick=\(\)=>launchToGradeSheet\(true\)/);
- assert.match(ui,/ExamCloud\.apply\(packet\(\),fixtureContext,confirmAssessment\)/);
+ const auto=await automatic.c.C.apply({...automatic.packet,results:[automatic.packet.results[0]]},automatic.ctx,true);
+ assert.equal(auto.done.length,1);assert.equal(auto.counterRecorded,true);assert.ok(automatic.state.exam.notes_launched_at);
+ assert.equal(auto.rows.find(r=>r.s.id==='s1').draft['1'].ex[0].n,0);
+ const recovered=await automatic.c.C.apply({...automatic.packet,results:[automatic.packet.results[1]]},automatic.ctx,true);
+ assert.equal(recovered.done.length,1);assert.equal(recovered.counterRecorded,true);
+ const repeatAuto=await automatic.c.C.apply(automatic.packet,automatic.ctx,true);
+ assert.equal(repeatAuto.done.length,0);assert.equal(repeatAuto.counterRecorded,true);assert.equal(automatic.state.writes,2);
+ const defaultAction=harness();await defaultAction.c.C.connect();await defaultAction.c.C.apply(defaultAction.packet,defaultAction.ctx);assert.equal(defaultAction.state.exam.notes_launched_at,null);
+ const revision=await automatic.c.C.apply({...automatic.packet,results:[{student_id:'s1',grade:9,previous_grade:0}]},automatic.ctx,true);
+ assert.equal(revision.done.length,1);assert.equal(revision.rows.find(r=>r.s.id==='s1').draft['1'].ex[0].n,9);
+ const conflict=await automatic.c.C.apply({...automatic.packet,results:[{student_id:'s1',grade:4,previous_grade:0}]},automatic.ctx,true);
+ assert.equal(conflict.done.length,0);assert.equal(conflict.plan[0].status,'Nota existente preservada');assert.equal(automatic.state.grades.get('s1').draft['1'].ex[0].n,9);
+ await assert.rejects(automatic.c.C.apply({...automatic.packet,results:[{student_id:'s1',grade:4,previous_grade:11}]},automatic.ctx,true));
+ const ui=fs.readFileSync(path.join(root,'exam-demo.js'),'utf8'),html=fs.readFileSync(path.join(root,'provas.html'),'utf8');
+ assert.match(ui,/ExamCloud\.apply\(resultPacket\(ids\),fixtureContext,true\)/);
+ assert.match(ui,/await saveCorrection\(sid,score\)/);assert.match(ui,/await saveCorrection\(id,score,previous\)/);
+ assert.match(ui,/ExamCloud\.saveExam\(exam,next,examRevision\)/);assert.match(ui,/await launchConfirmed\(new Set\(launchPending\)\)/);
+ assert.doesNotMatch(html,/Conferir respostas reconhecidas|Resultados e revisão|Estudantes pendentes|Salvar na planilha de notas/);assert.match(html,/id="fixtureBody"/);assert.match(html,/id="markAdjustment"/);assert.doesNotMatch(ui,/\$\('applyTransfer'\)/);
  const h=harness();await h.c.C.connect();const preserved=clone(h.state.exam);const first=await h.c.C.apply(h.packet,h.ctx,true);assert.equal(first.done.length,2);assert.equal(first.counterRecorded,true);assert.equal(h.state.grades.get('s1').draft['1'].ex[0].n,0);assert.ok(h.state.exam.notes_launched_at);assert.deepEqual(h.state.exam.config,preserved.config);assert.deepEqual(h.state.exam.results,preserved.results);assert.equal(h.state.exam.revision,3);const repeat=await h.c.C.apply(h.packet,h.ctx,true);assert.equal(repeat.done.length,0);assert.equal(repeat.counterRecorded,true);assert.equal(h.state.writes,2);
  const failed=harness();await failed.c.C.connect();failed.state.failStudent='s1';const failure=await failed.c.C.apply(failed.packet,failed.ctx,true);assert.ok(failure.error);assert.equal(failure.counterRecorded,false);assert.equal(failed.state.exam.notes_launched_at,null);
  const partial=harness();await partial.c.C.connect();partial.state.failStudent='s2';const limited=await partial.c.C.apply(partial.packet,partial.ctx,true);assert.equal(limited.done.length,1);assert.ok(limited.error);assert.equal(limited.counterRecorded,true);
@@ -44,5 +49,5 @@ function harness(){
  const mismatch=harness();await mismatch.c.C.connect();await assert.rejects(mismatch.c.C.apply({...mismatch.packet,test:true},mismatch.ctx,true));assert.equal(mismatch.state.writes,0);
  let rows=[{owner:'a',notes_launched_at:null,results:{s1:{grade:8}}},{owner:'b',notes_launched_at:'2026-12-29T12:00:00Z'}];const client={auth:{getUser:async()=>({data:{user:{id:'a'}}})},from:()=>({select(){return this;},eq(k,owner){this.owner=owner;return this;},not:async function(k,op,value){assert.equal(k,'notes_launched_at');assert.equal(op,'is');assert.equal(value,null);return {count:rows.filter(r=>r.owner===this.owner&&r.notes_launched_at!==null).length};}})};
  assert.equal(await S.correctedExams(client,'a'),0);rows[0].notes_launched_at='2026-12-29T13:00:00Z';assert.equal(await S.correctedExams(client,'a'),1);await assert.rejects(S.correctedExams(client,'b'));
- console.log('PASS: individual confirmation and pending retry never count; final explicit click counts even already-equal grades; reset baseline excludes saved corrections, confirmed zero/other grades count once, independent revisions/results preserved, failed/partial transfers, retry without duplicate grade writes, real-only launch and account-scoped count.');
+ console.log('PASS: automatic individual confirmation and retry count successful grade launches once; legacy unconfirmed saves do not count; revisions update matching prior draft grades only; refreshed grade rows, partial failures, counter recovery, real-only launch and account-scoped count.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
