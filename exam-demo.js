@@ -266,7 +266,7 @@ function hasRecordedGrade(id){
  const rec=exam.slot.startsWith('r'),index=Number(exam.slot.replace('r',''))-1;
  return GradeRules.valid(draft[fixtureContext.period]?.ex?.[index]?.[rec?'r':'n']);
 }
-function isPendingStudent(id){return !!exam&&cards.has(id)&&!results.has(id)&&!hasRecordedGrade(id);}
+function isPendingStudent(id){return !!exam&&cards.has(id)&&!hasRecordedGrade(id);}
 function pending(){
  const s=$('studentChoice'),previous=s.value,available=[...cards].filter(([id])=>isPendingStudent(id));
  s.replaceChildren(new Option(exam&&!available.length?'Nenhum estudante pendente':'Selecione o estudante',''),...available.map(([id,name])=>new Option(name+' · '+id,id)));
@@ -275,8 +275,12 @@ function pending(){
  $('cameraStart').disabled=!exam||busy||reading||!!cameraStudent||!isPendingStudent(s.value);
 }
 function setGradeRows(rows){
+ // An intentionally cleared grade must never be reinserted by a stale retry.
+ const recordedPending=[...launchPending].filter(hasRecordedGrade);
  fixtureRows=rows;
  cards=new Map(rows.map(r=>[r.s.id,r.s.nome]));
+ for(const id of [...launchPending])if(!cards.has(id)||(recordedPending.includes(id)&&!hasRecordedGrade(id)))launchPending.delete(id);
+ if(editingId&&(!cards.has(editingId)||!hasRecordedGrade(editingId)))closeEdit();
  renderFixture();
 }
 async function syncGradeSheet(){
@@ -459,29 +463,39 @@ function updateRecovery(){$('retryLaunch').hidden=!cloudMode||!launchPending.siz
 $('retryLaunch').onclick=async()=>{
  if(busy||reading||!cloudMode||!exam||!launchPending.size)return;
  busy=true;pending();updateRecovery();clearTransfer();
- try{say(await launchConfirmed(new Set(launchPending)));report();}
+ try{
+  await syncGradeSheet();
+  if(!launchPending.size){say('A lista foi atualizada. Notas apagadas permanecem pendentes de correção.');return;}
+  say(await launchConfirmed(new Set(launchPending)));if(sourceStudent&&!isPendingStudent(sourceStudent))resetSource();report();
+ }catch(e){say('Não foi possível atualizar os lançamentos: '+(e.message||e));}
  finally{busy=false;pending();scorePreview();updateRecovery();rememberExamUI();}
 };
 function report(){
  updateRecovery();
  const done=[...cards.keys()].filter(id=>!isPendingStudent(id)).length;
- $('correctionProgress').max=Math.max(1,cards.size);$('correctionProgress').value=done;$('progressText').textContent=done+' de '+cards.size+' com nota ou correção';
+ $('correctionProgress').max=Math.max(1,cards.size);$('correctionProgress').value=done;$('progressText').textContent=done+' de '+cards.size+' com nota lançada';
  $('sessionContext').textContent=exam.turma+' · '+exam.subject+' · '+(exam.slot==='f'?'Prova final':exam.period+'º bimestre · '+(exam.slot.startsWith('r')?'Recuperação '+exam.slot.slice(1):'Avaliação '+exam.slot))+' · '+exam.n+' questões';
- pending();$('results').replaceChildren();$('correctedTable').hidden=!results.size;$('noResults').hidden=!!results.size;
- for(const [id,score] of results){const tr=node('tr');for(const t of [cards.get(id)||'Estudante fora da turma atual',score.hits+'/'+exam.n,GradeRules.fmt(score.grade)])tr.append(node('td',t));const td=node('td'),b=node('button','Revisar');b.type='button';b.disabled=!cards.has(id);b.onclick=()=>editResult(id);td.append(b);tr.append(td);$('results').append(tr);}
+ pending();$('results').replaceChildren();
+ // Preserve historical answers in storage, but show review only for a grade still present in the sheet.
+ const corrected=[...results].filter(([id])=>!cards.has(id)||hasRecordedGrade(id));
+ $('correctedTable').hidden=!corrected.length;$('noResults').hidden=!!corrected.length;
+ for(const [id,score] of corrected){const tr=node('tr');for(const t of [cards.get(id)||'Estudante fora da turma atual',score.hits+'/'+exam.n,GradeRules.fmt(score.grade)])tr.append(node('td',t));const td=node('td'),b=node('button','Revisar');b.type='button';b.disabled=!cards.has(id);b.onclick=()=>editResult(id);td.append(b);tr.append(td);$('results').append(tr);}
 }
 let editingId=null;
 function closeEdit(){editingId=null;$('editPanel').hidden=true;$('editAnswers').replaceChildren()}
-function editResult(id){if(busy||reading||!exam||!cards.has(id)||!results.has(id))return;if(launchPending.has(id)){say('Tente novamente o lançamento pendente deste estudante antes de revisar.');return;}editingId=id;$('editTitle').textContent='Revisar correção: '+cards.get(id);$('editAnswers').replaceChildren();for(const d of results.get(id).details){const l=node('label','Q'+d.q+' ');l.append(select([['','Em branco'],['X','Anulada (múltiplas marcas)'],...Array.from('ABCDE',x=>[x,x])],d.answer));$('editAnswers').append(l)}$('editPanel').hidden=false;updateEdit();$('editPanel').scrollIntoView({block:'nearest'})}
+function editResult(id){if(busy||reading||!exam||!cards.has(id)||!results.has(id)||!hasRecordedGrade(id))return;if(launchPending.has(id)){say('Tente novamente o lançamento pendente deste estudante antes de revisar.');return;}editingId=id;$('editTitle').textContent='Revisar correção: '+cards.get(id);$('editAnswers').replaceChildren();for(const d of results.get(id).details){const l=node('label','Q'+d.q+' ');l.append(select([['','Em branco'],['X','Anulada (múltiplas marcas)'],...Array.from('ABCDE',x=>[x,x])],d.answer));$('editAnswers').append(l)}$('editPanel').hidden=false;updateEdit();$('editPanel').scrollIntoView({block:'nearest'})}
 function updateEdit(){if(!editingId||!exam)return;try{const s=E.score(exam.key,Array.from($('editAnswers').querySelectorAll('select'),x=>x.value),exam.total);$('editPreview').textContent=s.hits+'/'+exam.n+' acertos · Nota '+s.grade.toLocaleString('pt-BR')}catch(e){$('editPreview').textContent=e.message}}
 $('editAnswers').onchange=updateEdit;$('cancelEdit').onclick=()=>{if(!busy)closeEdit();};
 $('confirmEdit').onclick=async()=>{
- if(busy||reading||!editingId||!exam||!results.has(editingId)||launchPending.has(editingId))return;
+ if(busy||reading||!editingId||!exam||!results.has(editingId)||!hasRecordedGrade(editingId)||launchPending.has(editingId))return;
  const id=editingId,previous=results.get(id).grade;
  let score;try{score=E.score(exam.key,Array.from($('editAnswers').querySelectorAll('select'),x=>x.value),exam.total)}catch(e){say(e.message);return}
  if(!confirm('Atualizar a correção de '+cards.get(id)+' para nota '+score.grade.toLocaleString('pt-BR')+'? A planilha será atualizada se a nota estiver vazia ou igual à nota anterior desta correção.'))return;
  busy=true;pending();$('confirmEdit').disabled=true;clearTransfer();
- try{const message=await saveCorrection(id,score,previous);closeEdit();report();say(message);}
+ try{
+  if(cloudMode){await syncGradeSheet();if(!cards.has(id)||!hasRecordedGrade(id)){closeEdit();say('A nota não está mais na planilha. O estudante voltou à fila de correção.');return;}}
+  const message=await saveCorrection(id,score,previous);closeEdit();report();say(message);
+ }
  catch(e){say('Não foi possível salvar a revisão: '+(e.message||e));}
  finally{busy=false;$('confirmEdit').disabled=false;pending();scorePreview();updateRecovery();rememberExamUI();}
 };
@@ -496,7 +510,7 @@ window.addEventListener('beforeunload',e=>{if(results.size&&savedSignature!==JSO
 const LOCAL_KEY='eduqr-omr-alpha61-fixtures';
 function localHistory(){try{const v=JSON.parse(localStorage.getItem(LOCAL_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
 function clearSession(){loadedKey=null;if($('keyEditor')){$('keyName').value='';keyStatus('');renderKeyLibrary()}launchPending.clear();updateRecovery();$('setup').hidden=false;closeEdit();examRevision=null;savedSignature=null;stopCamera();resetSource();$('fixtureHead').replaceChildren();$('fixtureBody').replaceChildren();$('results').replaceChildren();$('cards').replaceChildren();$('sourcePreview').width=1;$('normalized').width=1;exam=null;cards.clear();results.clear();model=null;fixtureRows=[];fixtureContext=null;clearTransfer();for(const id of ['print','scan','report'])$(id).hidden=true;rememberExamUI()}
-async function restoreEvaluation(id){if(busy||reading)return;if(!id)return;if(exam&&!confirm('Abrir outra avaliação e encerrar a sessão atual?'))return;busy=true;try{const entry=cloudMode?await ExamCloud.restore(id):localHistory().find(x=>x.config.id===id);if(!entry)throw Error('Avaliação não encontrada.');const e=entry.config;E.layout(e.n);if(!Array.isArray(e.key)||e.key.length!==e.n||!(cloudMode?accountClasses:F.classes).includes(e.turma)||![2,3].includes(e.count)||!Number.isInteger(e.year)||!['1','2','3','4'].includes(e.period)||!['1','2','3','r1','r2','r3','f'].includes(e.slot))throw Error('Configuração inválida.');E.score(e.key,e.key.map(()=>''),e.total);const ctx={year:e.year,turma:e.turma,subject:e.subject,period:e.slot==='f'?'annual':e.period,count:GradeRules.usesEnteredGrades(e.year)?3:e.count},loaded=cloudMode?await ExamCloud.load(ctx):F.rows(ctx),nextModel=drawModel(e.n),nextResults=new Map();for(const [sid,v] of Object.entries(entry.results||{})){const answers=v.details?.map(x=>x.answer);if(!Array.isArray(answers))throw Error('Resultado inválido.');const score=E.score(e.key,answers,e.total);nextResults.set(sid,v.launch?.confirmed===true?confirmedResult(score,v.launch.previous):score)}closeEdit();launchPending.clear();stopCamera();resetSource();exam=e;examRevision=cloudMode?entry.revision:null;savedSignature=JSON.stringify([e,[...nextResults]]);fixtureContext=ctx;fixtureRows=loaded;cards=new Map(loaded.map(r=>[r.s.id,r.s.nome]));results=nextResults;if(cloudMode&&results.size){for(const x of ExamTransfer.plan(packet(),ctx,loaded))if(x.draft||(!entry.notes_launched_at&&nextResults.get(x.id)?.launch?.confirmed&&x.status==='Nota já igual'))launchPending.add(x.id)}model=nextModel;EduQRSubjects.configure($('subject'),uiExamOwner,e.subject,false,true);for(const [key,field] of [['turma','class'],['subject','subject'],['period','period'],['slot','slot'],['n','n'],['total','total']])$(field).value=e[key];keyForm(e.key);$('cards').replaceChildren(model);for(const id of ['print','scan','report'])$(id).hidden=false;clearTransfer();renderFixture();report();$('setup').hidden=true;$('scan').scrollIntoView({block:'start'});say([...cards.keys()].some(isPendingStudent)?'Avaliação recuperada. Selecione o próximo estudante.':'Avaliação recuperada. Nenhum estudante pendente de correção.');rememberExamUI()}catch(e){say(e.message)}finally{busy=false;pending();scorePreview();updateRecovery()}};
+async function restoreEvaluation(id){if(busy||reading)return;if(!id)return;if(exam&&!confirm('Abrir outra avaliação e encerrar a sessão atual?'))return;busy=true;try{const entry=cloudMode?await ExamCloud.restore(id):localHistory().find(x=>x.config.id===id);if(!entry)throw Error('Avaliação não encontrada.');const e=entry.config;E.layout(e.n);if(!Array.isArray(e.key)||e.key.length!==e.n||!(cloudMode?accountClasses:F.classes).includes(e.turma)||![2,3].includes(e.count)||!Number.isInteger(e.year)||!['1','2','3','4'].includes(e.period)||!['1','2','3','r1','r2','r3','f'].includes(e.slot))throw Error('Configuração inválida.');E.score(e.key,e.key.map(()=>''),e.total);const ctx={year:e.year,turma:e.turma,subject:e.subject,period:e.slot==='f'?'annual':e.period,count:GradeRules.usesEnteredGrades(e.year)?3:e.count},loaded=cloudMode?await ExamCloud.load(ctx):F.rows(ctx),nextModel=drawModel(e.n),nextResults=new Map();for(const [sid,v] of Object.entries(entry.results||{})){const answers=v.details?.map(x=>x.answer);if(!Array.isArray(answers))throw Error('Resultado inválido.');const score=E.score(e.key,answers,e.total);nextResults.set(sid,v.launch?.confirmed===true?confirmedResult(score,v.launch.previous):score)}closeEdit();launchPending.clear();stopCamera();resetSource();exam=e;examRevision=cloudMode?entry.revision:null;savedSignature=JSON.stringify([e,[...nextResults]]);fixtureContext=ctx;fixtureRows=loaded;cards=new Map(loaded.map(r=>[r.s.id,r.s.nome]));results=nextResults;if(cloudMode&&results.size){for(const x of ExamTransfer.plan(packet(),ctx,loaded))if(hasRecordedGrade(x.id)&&(x.draft||(!entry.notes_launched_at&&nextResults.get(x.id)?.launch?.confirmed&&x.status==='Nota já igual')))launchPending.add(x.id)}model=nextModel;EduQRSubjects.configure($('subject'),uiExamOwner,e.subject,false,true);for(const [key,field] of [['turma','class'],['subject','subject'],['period','period'],['slot','slot'],['n','n'],['total','total']])$(field).value=e[key];keyForm(e.key);$('cards').replaceChildren(model);for(const id of ['print','scan','report'])$(id).hidden=false;clearTransfer();renderFixture();report();$('setup').hidden=true;$('scan').scrollIntoView({block:'start'});say([...cards.keys()].some(isPendingStudent)?'Avaliação recuperada. Selecione o próximo estudante.':'Avaliação recuperada. Nenhum estudante pendente de correção.');rememberExamUI()}catch(e){say(e.message)}finally{busy=false;pending();scorePreview();updateRecovery()}};
 
 
 
