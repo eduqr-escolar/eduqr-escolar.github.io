@@ -4,6 +4,34 @@ function activitySeriesName(value){
  const grade=text.match(/\b([123])\s*[ªº°O]?\s*(?:SERIE|ANO)\b/)?.[1]||text.match(/^\s*([123])\s*[ªº°O]?\s*[-–—:]?\s*[A-Z](?:\b|$)/)?.[1];
  return grade?grade+'ª Série':'Outras turmas';
 }
+function activityTargetClassFields(){
+ const groups=new Map();for(const c of turmas){const series=activitySeriesName(c);if(!groups.has(series))groups.set(series,[]);groups.get(series).push(c);}
+ return '<fieldset id="activityTargetClasses" data-required-group="true"><legend>Turmas que farão a atividade</legend>'+[...groups].map(([series,classes])=>'<div class="activity-target-series"><h3>'+esc(series)+'</h3><div class="activity-target-options">'+classes.map(c=>'<label><input type="checkbox" name="turmas" value="'+esc(c)+'"><span>'+esc(c)+'</span></label>').join('')+'</div></div>').join('')+(turmas.length?'':'<p>Cadastre uma turma primeiro.</p>')+'<p id="activityClassHint">Selecione uma ou mais turmas. O acompanhamento será individual no Painel.</p></fieldset>';
+}
+function activitySyncClassOptions(){
+ const form=$('af'),box=$('activityTargetClasses');if(!form||!box)return;
+ const subject=form.elements.disciplina.value;
+ for(const input of box.querySelectorAll('input')){const linked=EduQRClasses.subject(db,user.id,input.value);input.disabled=!input.checked&&!!subject&&!!linked&&linked!==subject;}
+}
+function bindActivityCreation(){
+ const form=$('af'),owner=user.id,workspace=$('activityWorkspace');
+ activitySubject();$('activityTargetClasses').onchange=activitySubject;form.elements.disciplina.onchange=activitySyncClassOptions;
+ form.onsubmit=e=>{
+  e.preventDefault();if(!user||user.id!==owner||$('activityWorkspace')!==workspace)return;
+  const fields={titulo:form.elements.titulo.value.trim(),disciplina:form.elements.disciplina.value,bimestre:form.elements.bimestre.value,data:form.elements.data.value};
+  const targets=[...new Set([...form.querySelectorAll('#activityTargetClasses input:checked')].map(input=>input.value))];
+  if(!fields.titulo||!fields.disciplina.trim()||!validBim(fields.bimestre)||!fields.data||!targets.length||targets.some(t=>!turmas.includes(t))){msg('Preencha os campos e selecione ao menos uma turma.');return;}
+  if(targets.some(t=>{const linked=EduQRClasses.subject(db,user.id,t);return linked&&linked!==fields.disciplina;})){msg('Selecione turmas da mesma disciplina da atividade.');return;}
+  const key=activityCopyKey(fields),fresh=targets.filter(t=>!db.activities.some(a=>a.turma===t&&activityCopyKey(a)===key));
+  if(!fresh.length){msg('Esta atividade já está vinculada às turmas selecionadas.');return;}
+  const added=fresh.map(turma=>({...fields,turma,id:uid(),...(sharedSchool()?{school:true}:{})})),old=db.activities;
+  db.activities=[...old,...added];if(!save()){db.activities=old;return;}
+  uiPrefs.activitiesTab='list';uiPrefs.activityListPeriod=uiPrefs.activityListPeriod==='all'?'all':fields.bimestre;
+  if(targets.length===1){const a=added[0];selected=a.id;panelFilters=EduQRActivityFilters.fromActivity(a);filterTurma=a.turma;filterSubject=a.disciplina;filterBim=a.bimestre;page='Painel';render();}
+  else{uiSave();activities();}
+  msg('Atividade criada para '+fresh.length+' turma(s).'+(fresh.length<targets.length?' As turmas já vinculadas foram preservadas.':''));
+ };
+}
 function activityCopyKey(a){return JSON.stringify([normalName(a.titulo),normalName(a.disciplina),a.bimestre,a.data]);}
 function activityCatalogueGroups(rows){
  const buckets=new Map(),groups=[];
@@ -45,7 +73,7 @@ function drawActivityList(){
  const period=$('listPeriod').value,rows=schoolActivities().filter(a=>period==='all'||a.bimestre===period).slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||String(a.titulo).localeCompare(String(b.titulo),'pt-BR'));
  const buckets=new Map(['1ª Série','2ª Série','3ª Série'].map(name=>[name,[]]));
  for(const row of rows){const name=activitySeriesName(row.turma);if(!buckets.has(name))buckets.set(name,[]);buckets.get(name).push(row);}
- const card=a=>{const classes=a.members.map(row=>row.turma).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})),date=/^\d{4}-\d{2}-\d{2}$/.test(a.data||'')?a.data.split('-').reverse().join('/'):a.data||'Data não informada';return '<article class="activity-entry"><div class="activity-info"><h4>'+esc(a.titulo)+'</h4><div class="activity-meta"><span>Turmas: '+classes.map(c=>'<span class="activity-class-tag">'+esc(c)+'</span>').join(' ')+'</span><span>Disciplina: '+esc(a.disciplina)+'</span><span>'+esc(a.bimestre)+'º Bimestre</span><span>Data: '+esc(date)+'</span></div></div><div class="activity-actions">'+[['open','Abrir',''],['edit','Editar','alt'],['duplicate','Duplicar','alt'],['delete','Excluir','danger']].map(([action,label,kind])=>'<button type="button" class="'+kind+'" data-activity-action="'+action+'" data-id="'+esc(a.id)+'" aria-label="'+esc(label+' '+a.titulo+' — '+classes.join(', '))+'">'+label+'</button>').join('')+'</div></article>';};
+ const card=a=>{const classes=a.members.map(row=>row.turma).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})),date=/^\d{4}-\d{2}-\d{2}$/.test(a.data||'')?a.data.split('-').reverse().join('/'):a.data||'Data não informada';return '<article class="activity-entry"><div class="activity-info"><h4>'+esc(a.titulo)+'</h4><div class="activity-meta"><span>Turmas: '+classes.map(c=>'<span class="activity-class-tag">'+esc(c)+'</span>').join(' ')+'</span><span>Disciplina: '+esc(a.disciplina)+'</span><span>'+esc(a.bimestre)+'º Bimestre</span><span>Data: '+esc(date)+'</span></div></div><div class="activity-actions">'+[['open','Abrir',''],['edit','Editar','alt'],['duplicate','Adicionar turmas','alt'],['delete','Excluir','danger']].map(([action,label,kind])=>'<button type="button" class="'+kind+'" data-activity-action="'+action+'" data-id="'+esc(a.id)+'" aria-label="'+esc(label+' '+a.titulo+' — '+classes.join(', '))+'">'+label+'</button>').join('')+'</div></article>';};
  $('activityCount').textContent=activityCatalogueGroups(rows).length+' atividade(s) encontrada(s).';
  box.innerHTML=[...buckets].map(([name,rows],index)=>{const entries=activityCatalogueGroups(rows);return '<div class="activity-series" role="region" aria-labelledby="activitySeries'+index+'"><div class="activity-series-heading"><h3 id="activitySeries'+index+'">'+esc(name)+'</h3><span>'+entries.length+' atividade(s)</span></div>'+(entries.length?entries.map(card).join(''):'<p class="activity-empty">Nenhuma atividade cadastrada para este bimestre nesta série.</p>')+'</div>';}).join('');
 }
