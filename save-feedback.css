@@ -1,0 +1,12 @@
+@media screen {
+ #teacherSaveFeedback{display:block;min-width:0;max-width:100%;margin-top:5px;color:#52677b;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+ #teacherSaveText{display:block;font-weight:600}
+ #teacherSaveText::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:#64748b}
+ #teacherSaveFeedback[data-state="saving"] #teacherSaveText::before,#teacherSaveFeedback[data-state="checking"] #teacherSaveText::before{background:#2563eb}
+ #teacherSaveFeedback[data-state="pending"] #teacherSaveText::before{background:#d97706}
+ #teacherSaveFeedback[data-state="synced"] #teacherSaveText::before{background:#16a34a}
+ #teacherSaveFeedback[data-state="error"] #teacherSaveText::before{background:#dc2626}
+ #teacherSaveDetail{display:block;font-size:11px}
+ #teacherSaveRetry{margin:4px 0 0;padding:6px 9px;min-height:44px;font-size:12px}
+ :root[data-eduqr-theme="dark"] #teacherSaveFeedback{color:#b0c0d1}
+}
