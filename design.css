@@ -83,7 +83,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   white-space: nowrap;
 }
 .teacher-connection::before {
-  content: "";
+  content: none;
   display: inline-block;
   width: 8px;
   height: 8px;
