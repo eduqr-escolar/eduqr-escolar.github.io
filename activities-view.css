@@ -1,0 +1,26 @@
+/* Scoped catalogue layout; does not change QR controls, reports or printing. */
+@media screen {
+ #activityWorkspace{--activity-line:#d6e1ec;--activity-ink:#173b58;--activity-muted:#52677b;--activity-accent:#2563eb;--activity-paper:#fff}
+ :root[data-eduqr-theme="dark"] #activityWorkspace{--activity-line:#34485d;--activity-ink:#edf3fa;--activity-muted:#b0c0d1;--activity-accent:#8bb5ff;--activity-paper:#1a2737}
+ #activityWorkspace .activity-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
+ #activityWorkspace .activity-tabs button{margin:0;min-height:48px;background:var(--activity-paper);color:var(--activity-ink);border:1px solid var(--activity-line)}
+ #activityWorkspace .activity-tabs button[aria-selected="true"]{border-color:var(--activity-accent);box-shadow:inset 0 -2px var(--activity-accent);color:var(--activity-accent)}
+ #activityWorkspace .activity-period{width:100%;max-width:240px}
+ #activityWorkspace #activityCount,#activityWorkspace .activity-series-heading span,#activityWorkspace .activity-empty{font-size:13px;color:var(--activity-muted)}
+ #activityWorkspace .activity-series{min-width:0;margin-top:22px;padding-top:14px;border-top:1px solid var(--activity-line)}
+ #activityWorkspace .activity-series-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+ #activityWorkspace h3{margin:0;color:var(--activity-ink);font-size:18px}
+ #activityWorkspace .activity-entry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0;padding:12px 0;border-bottom:1px solid var(--activity-line)}
+ #activityWorkspace .activity-info{flex:1 1 260px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #activityWorkspace h4{margin:0 0 5px;font-size:15px;color:var(--activity-ink);white-space:pre-wrap}
+ #activityWorkspace .activity-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--activity-muted)}
+ #activityWorkspace .activity-meta span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ #activityWorkspace .activity-actions{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+ #activityWorkspace .activity-actions button{margin:0;min-height:44px;padding:8px 10px;font-size:13px}
+ @media(max-width:640px){
+  #activityWorkspace .activity-tabs button{font-size:13px;padding:9px 5px}
+  #activityWorkspace .activity-period{max-width:none}
+  #activityWorkspace .activity-entry{display:block}
+  #activityWorkspace .activity-actions{margin-top:10px}
+ }
+}
