@@ -34,7 +34,7 @@ function mockClient({failure=false,ownerChanged=false,delay=false}={}){
  assert.equal(d.querySelectorAll('button.summary-tile').length,6);
  assert.equal($('summary-classes').textContent,'5');assert.equal($('summary-students').textContent,'7');
  assert.equal($('summary-student-series'),null);
- assert.equal($('summary-student-caption').textContent,'Estudantes cadastrados');
+ assert.equal($('summary-student-caption').textContent,'Estudantes');
  assert.equal($('summary-students').closest('button'),$('summary-class-open'));
  assert.equal($('summary-student-caption').closest('button'),$('summary-class-open'));
  assert.equal($('summary-student-open').title,'Estudantes por turma');
@@ -50,7 +50,7 @@ function mockClient({failure=false,ownerChanged=false,delay=false}={}){
  assert.equal(d.activeElement,$('summary-student-open'));
  assert.equal($('summary-class-open').title,'Acompanhamento de médias');
  assert.equal($('summary-classes').closest('button'),$('summary-student-open'));
- assert.equal(d.querySelector('.summary-classes > span').textContent,'Turmas cadastradas');
+ assert.equal(d.querySelector('.summary-classes > span').textContent,'Turmas');
  assert.equal(d.querySelector('.summary-classes > span').closest('button'),$('summary-student-open'));
  const wait=()=>new Promise(resolve=>w.setTimeout(resolve,0));
  $('summary-student-caption').click();await wait();assert.equal($('summary-class-dialog').open,true);assert.equal($('summary-grade-period').value,'1');assert.equal($('summary-grade-subject').value,'Sociologia');assert.match($('summary-grade-status').textContent,/Consultando/);assert.equal(uiMock.calls[0].ids.includes('f'),false);

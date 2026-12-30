@@ -18,10 +18,12 @@ function mockClient({fail=false,changed=false,defer=false}={}){
  w.user={id:'teacher'};w.db=state;w.$=$;w.eduqrMenuIcon=()=>'<svg></svg>';w.schoolRoster=()=>state.students;w.schoolActivities=()=>state.activities;w.EduQRClasses={list:()=>classes};w.client=mock.client;
  w.eval(read('pedagogical-summary.js'));$('view').innerHTML=w.summaryMarkup();w.refreshPedagogicalSummary();
  const cards=[...d.querySelectorAll('.summary-grid > button.summary-tile')];
- assert.equal(cards.length,6);assert.equal(d.querySelectorAll('.summary-tile > button,.summary-tile a,.summary-tile small').length,0);
- for(const card of cards){
+ assert.equal(cards.length,6);assert.equal(d.querySelectorAll('.summary-tile > button,.summary-tile a').length,0);
+ const expected=[['Turmas','Estudantes por turma'],['Estudantes','Acompanhamento de médias'],['Atividades','Atividades por turma'],['Conclusão','Entregas e pendências'],['Registros de aulas','Acompanhamento por turma'],['Avaliações corrigidas','Correções por turma']];
+ for(const [i,card] of cards.entries()){
   assert.equal(card.type,'button');assert.equal(card.getAttribute('aria-haspopup'),'dialog');assert.equal(card.tabIndex,0);
-  assert.deepEqual([...card.children].map(el=>el.localName),['svg','strong','span']);
+  assert.deepEqual([...card.children].map(el=>el.localName),['svg','strong','span','small']);
+  assert.equal(card.querySelector('span').textContent,expected[i][0]);assert.equal(card.querySelector('small').textContent.replace(/\u00ad/g,''),expected[i][1]);assert.equal($(card.getAttribute('aria-describedby')),card.querySelector('small'));
   for(const id of card.getAttribute('aria-labelledby').split(' '))assert.ok(card.contains($(id)));
   assert.ok(card.title);
  }
@@ -31,7 +33,7 @@ function mockClient({fail=false,changed=false,defer=false}={}){
  w.client=countClient;await w.loadSummaryExams();assert.equal($('summary-exams').textContent,'104');assert.match($('summary-exams-open').title,/lançamento confirmado/);assert.equal($('summary-exams-open').hasAttribute('aria-busy'),false);
  w.client=null;await w.loadSummaryExams();assert.equal($('summary-exams').textContent,'—');assert.match($('summary-exams-open').title,/Consulta indisponível/);w.client=mock.client;
  const wait=()=>new Promise(resolve=>w.setTimeout(resolve,0));
- const detail=()=> $('summary-detail-dialog'),status=()=> $('summary-breakdown-status').textContent,contents=()=> $('summary-breakdown-results').textContent,open=kind=>$('summary-'+kind+'-open').querySelector('strong').click(),close=()=>detail().close();
+ const detail=()=> $('summary-detail-dialog'),status=()=> $('summary-breakdown-status').textContent,contents=()=> $('summary-breakdown-results').textContent,open=kind=>$('summary-'+kind+'-open').querySelector('small').click(),close=()=>detail().close();
  open('activities');assert.match(status(),/4 atividades cadastradas/);assert.match(contents(),/1ª Série A2 atividades/);assert.match(contents(),/3ª Série A0 atividades/);close();
  open('percent');assert.match(status(),/60% · 3 de 5 entregas concluídas · 2 pendentes/);assert.match(contents(),/1ª Série A75%3 entregas concluídas · 1 pendente · 4 esperadas/);assert.match(contents(),/Sem entregas esperadas/);close();
  open('lessonDone');assert.match(status(),/4 registros realizados/);assert.match(contents(),/1ª Série A2 registrosAula: 1 · Trabalho: 1/);assert.match(contents(),/2ª Série A1 registroAvaliação: 1/);assert.match(contents(),/Nenhum registro realizado/);close();
@@ -39,5 +41,5 @@ function mockClient({fail=false,changed=false,defer=false}={}){
  w.client=mockClient({fail:true}).client;open('exams');await wait();assert.match(status(),/Consulta de avaliações indisponível/);assert.equal(contents(),'');close();
  const late=mockClient({defer:true});w.client=late.client;open('exams');await wait();assert.match(status(),/Consultando/);close();open('activities');assert.match(status(),/4 atividades cadastradas/);late.pendingCalls[0]();await wait();late.pendingCalls[1]();await wait();assert.match(status(),/4 atividades cadastradas/);close();
  assert.equal(JSON.stringify(state),initial);assert.equal(d.querySelectorAll('.summary-tile').length,6);dom.window.close();
- console.log('PASS: six fully clickable cards without lower links, exact totals, eligible delivery pairs, checked lesson categories, confirmed exam pagination/ownership, error and stale completion handling, and read-only data.');
+ console.log('PASS: six fully clickable cards with explanatory subtitles and no separate links, exact totals, eligible delivery pairs, checked lesson categories, confirmed exam pagination/ownership, error and stale completion handling, and read-only data.');
 })().catch(e=>{console.error(e);process.exitCode=1});

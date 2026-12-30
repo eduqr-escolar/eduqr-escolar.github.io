@@ -85,11 +85,12 @@ if(typeof module!=='undefined')module.exports=EduQRSummary;
 let summaryExamRequest=0;
 const summaryDetailModes={activities:'Atividades por turma',percent:'Acompanhamento de entregas',lessonDone:'Registros por turma',exams:'Correções por turma'};
 function summaryMarkup(){
- return '<section id="pedagogicalSummary" class="noprint" aria-label="Resumo pedagógico"><h2>Resumo pedagógico</h2><p class="summary-scope">Todos os registros da sua conta · todas as turmas e períodos</p><div class="summary-grid">'+[['classes','Turmas cadastradas','Painel'],['students','Estudantes cadastrados','Turmas'],['activities','Atividades cadastradas','Atividades'],['percent','Conclusão de atividades','Atividades'],['lessonDone','Aulas e registros realizados','Painel'],['exams','Avaliações com correção','Correção de provas']].map(([k,label,icon])=>{
+ return '<section id="pedagogicalSummary" class="noprint" aria-label="Resumo pedagógico"><h2>Resumo pedagógico</h2><p class="summary-scope">Todos os registros da sua conta · todas as turmas e períodos</p><div class="summary-grid">'+[['classes','Turmas','Painel','Estudantes por turma'],['students','Estudantes','Turmas','Acompanhamento de médias'],['activities','Atividades','Atividades','Atividades por turma'],['percent','Conclusão','Atividades','Entregas e pendências'],['lessonDone','Registros de aulas','Painel','Acompanhamento por turma'],['exams','Avaliações corrigidas','Correção de provas','Correções por turma']].map(([k,label,icon,description])=>{
   const captionId=k==='students'?'summary-student-caption':'summary-'+k+'-caption';
   const actionId=k==='classes'?'summary-student-open':k==='students'?'summary-class-open':'summary-'+k+'-open';
   const action=k==='classes'?'Estudantes por turma':k==='students'?'Acompanhamento de médias':summaryDetailModes[k];
-  return '<button type="button" id="'+actionId+'" class="summary-tile summary-'+k+'" aria-haspopup="dialog" aria-labelledby="'+captionId+' summary-'+k+'" title="'+action+(k==='exams'?' · Consultando...':'')+'">'+eduqrMenuIcon(icon)+'<strong id="summary-'+k+'"'+(k==='exams'?' aria-live="polite"':'')+'>—</strong><span id="'+captionId+'">'+label+'</span></button>';
+  const descriptionId='summary-'+k+'-description';
+  return '<button type="button" id="'+actionId+'" class="summary-tile summary-'+k+'" aria-haspopup="dialog" aria-labelledby="'+captionId+' summary-'+k+'" aria-describedby="'+descriptionId+'" title="'+action+(k==='exams'?' · Consultando...':'')+'">'+eduqrMenuIcon(icon)+'<strong id="summary-'+k+'"'+(k==='exams'?' aria-live="polite"':'')+'>—</strong><span id="'+captionId+'">'+label+'</span><small id="'+descriptionId+'" class="summary-description">'+description.replace('Acompanhamento','Acompanha&shy;mento')+'</small></button>';
  }).join('')+'</div></section>';
 }
 function refreshPedagogicalSummary(){
