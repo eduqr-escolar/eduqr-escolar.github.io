@@ -267,3 +267,24 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 #pedagogicalSummary .summary-student-open{order:1}
 #pedagogicalSummary #summary-student-series{order:2;width:100%;min-height:44px;height:auto;padding:3px 0}
 }
+
+/* Turmas: detalhamento pedagógico sem alterar a grade de seis indicadores. */
+#pedagogicalSummary .summary-class-open{display:flex;flex:1;flex-direction:column;gap:5px;align-items:flex-start;justify-content:flex-start;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent!important;color:inherit;box-shadow:none;text-align:left}
+#pedagogicalSummary .summary-class-open:hover span{text-decoration:underline}
+#pedagogicalSummary .summary-class-open:focus-visible{outline:3px solid var(--summary-accent);outline-offset:3px}
+.summary-class-dialog{width:min(600px,calc(100% - 24px))}
+.summary-grade-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px;margin-top:12px}
+.summary-grade-filters label{min-width:0;font-size:13px;font-weight:600;margin:0}
+.summary-grade-filters select{display:block;width:100%;min-width:0;min-height:44px;margin-top:5px;font-size:14px}
+.summary-grade-class{border-top:1px solid var(--appearance-border,#d6e1ec);padding:10px 0}
+.summary-grade-class summary{cursor:pointer;overflow-wrap:anywhere;line-height:1.4}
+.summary-grade-class summary strong{font-size:15px}
+.summary-grade-class summary small{display:block;margin:4px 0;color:var(--appearance-muted,#52677b)}
+.summary-grade-state{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--appearance-soft,#e9eff5);color:var(--appearance-text,#173b58);font-weight:600}
+.summary-grade-state.has-alert{background:#fff1dd;color:#914600}
+.summary-grade-class table{margin-top:10px;width:100%;table-layout:fixed}
+.summary-grade-class p{font-size:13px;color:var(--appearance-muted,#52677b);margin:8px 0 0}
+.summary-grade-mean{color:#a12c32;font-weight:600;font-variant-numeric:tabular-nums}
+:root[data-eduqr-theme="dark"] .summary-grade-state.has-alert{background:#49351f;color:#ffcf7c}
+:root[data-eduqr-theme="dark"] .summary-grade-mean{color:#ffafb4}
+@media screen and (max-width:440px){.summary-grade-filters{grid-template-columns:minmax(0,1fr)}}
