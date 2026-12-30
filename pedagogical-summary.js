@@ -86,14 +86,35 @@ let summaryExamRequest=0;
 const summaryDetailModes={activities:'Atividades por turma',percent:'Acompanhamento de entregas',lessonDone:'Registros por turma',exams:'Correções por turma'};
 function summaryMarkup(){
  return '<section id="pedagogicalSummary" class="noprint" aria-label="Resumo pedagógico"><h2>Resumo pedagógico</h2><p class="summary-scope">Todos os registros da sua conta · todas as turmas e períodos</p><div class="summary-grid">'+[['classes','Turmas cadastradas','Painel'],['students','Estudantes cadastrados','Turmas'],['activities','Atividades cadastradas','Atividades'],['percent','Conclusão de atividades','Atividades'],['lessonDone','Aulas e registros realizados','Painel'],['exams','Avaliações com correção','Correção de provas']].map(([k,label,icon])=>{
-  const caption=k==='students'?'<span id="summary-student-caption">'+label+'</span>':'<span>'+label+'</span>';
-  const info=k==='percent'?'<small id="summary-detail"></small>':k==='lessonDone'?'<small>Marcações por turma</small>':k==='exams'?'<small id="summary-exam-status" role="status">Consultando...</small>':'';
-  const link=k==='classes'?'<button type="button" id="summary-student-open" class="summary-student-open" aria-haspopup="dialog">Estudantes por turma</button>':k==='students'?'<button type="button" id="summary-class-open" class="summary-class-open" aria-haspopup="dialog">Acompanhamento de médias</button>':'<button type="button" id="summary-'+k+'-open" class="summary-detail-open" aria-haspopup="dialog">'+summaryDetailModes[k]+'</button>';
-  return '<div class="summary-tile summary-'+k+'">'+eduqrMenuIcon(icon)+'<strong id="summary-'+k+'">—</strong>'+caption+info+link+'</div>';
+  const captionId=k==='students'?'summary-student-caption':'summary-'+k+'-caption';
+  const actionId=k==='classes'?'summary-student-open':k==='students'?'summary-class-open':'summary-'+k+'-open';
+  const action=k==='classes'?'Estudantes por turma':k==='students'?'Acompanhamento de médias':summaryDetailModes[k];
+  return '<button type="button" id="'+actionId+'" class="summary-tile summary-'+k+'" aria-haspopup="dialog" aria-labelledby="'+captionId+' summary-'+k+'" title="'+action+(k==='exams'?' · Consultando...':'')+'">'+eduqrMenuIcon(icon)+'<strong id="summary-'+k+'"'+(k==='exams'?' aria-live="polite"':'')+'>—</strong><span id="'+captionId+'">'+label+'</span></button>';
  }).join('')+'</div></section>';
 }
-function refreshPedagogicalSummary(){if(!user||!$('pedagogicalSummary'))return;const v=EduQRSummary.calculate({...db,students:schoolRoster(),activities:schoolActivities()},EduQRClasses.list(db,user.id));for(const k of ['classes','students','activities','lessonDone'])$('summary-'+k).textContent=String(v[k]);refreshSummaryStudents();for(const kind of Object.keys(summaryDetailModes)){const button=$('summary-'+kind+'-open');if(button)button.onclick=()=>openSummaryDetail(kind)}const classButton=$('summary-class-open');if(classButton){classButton.onclick=openSummaryClassGrades;classButton.setAttribute('aria-label','Acompanhamento de médias: consultar estudantes abaixo da média nas '+v.classes+' turmas cadastradas')}$('summary-percent').textContent=v.percent===null?'—':v.percent+'%';$('summary-detail').textContent=v.expected?v.done+' de '+v.expected+' entregas esperadas':'Sem entregas esperadas'}
-async function loadSummaryExams(){const root=$('pedagogicalSummary');if(!root||!user)return;const owner=user.id,request=++summaryExamRequest;const active=()=>user?.id===owner&&$('pedagogicalSummary')===root&&request===summaryExamRequest;try{if(!client||!navigator.onLine)throw Error('Offline');const n=await EduQRSummary.correctedExams(client,owner);if(active()){$('summary-exams').textContent=String(n);$('summary-exam-status').textContent='Com lançamento confirmado na planilha de notas'}}catch{if(active()){$('summary-exams').textContent='—';$('summary-exam-status').textContent='Consulta indisponível'}}}
+function refreshPedagogicalSummary(){
+ if(!user||!$('pedagogicalSummary'))return;
+ const v=EduQRSummary.calculate({...db,students:schoolRoster(),activities:schoolActivities()},EduQRClasses.list(db,user.id));
+ for(const k of ['classes','students','activities','lessonDone'])$('summary-'+k).textContent=String(v[k]);
+ refreshSummaryStudents();
+ for(const kind of Object.keys(summaryDetailModes)){const button=$('summary-'+kind+'-open');if(button)button.onclick=()=>openSummaryDetail(kind)}
+ const classButton=$('summary-class-open');if(classButton)classButton.onclick=openSummaryClassGrades;
+ $('summary-percent').textContent=v.percent===null?'—':v.percent+'%';
+ $('summary-percent-open').title=summaryDetailModes.percent+' · '+(v.expected?v.done+' de '+v.expected+' entregas esperadas':'Sem entregas esperadas');
+}
+async function loadSummaryExams(){
+ const root=$('pedagogicalSummary');if(!root||!user)return;
+ const owner=user.id,request=++summaryExamRequest,button=$('summary-exams-open');
+ const active=()=>user?.id===owner&&$('pedagogicalSummary')===root&&request===summaryExamRequest;
+ button.title=summaryDetailModes.exams+' · Consultando...';
+ button.setAttribute('aria-busy','true');
+ try{
+  if(!client||!navigator.onLine)throw Error('Offline');
+  const n=await EduQRSummary.correctedExams(client,owner);
+  if(active()){$('summary-exams').textContent=String(n);button.title=summaryDetailModes.exams+' · Com lançamento confirmado na planilha de notas'}
+ }catch{if(active()){$('summary-exams').textContent='—';button.title=summaryDetailModes.exams+' · Consulta indisponível'}}
+ finally{if(active())button.removeAttribute('aria-busy')}
+}
 function mountPedagogicalSummary(){if(!user||page!=='Painel'||['lessons','siage'].includes(uiPrefs.panelMode))return;const view=$('view');if(!$('pedagogicalSummary'))view.insertAdjacentHTML('afterbegin',summaryMarkup());refreshPedagogicalSummary();loadSummaryExams()}
 
 function summaryStudentData(){return EduQRSummary.studentGroups(schoolRoster(),EduQRClasses.list(db,user.id))}
@@ -101,7 +122,6 @@ function refreshSummaryStudents(){
  const button=$('summary-student-open');if(!button)return;
  const data=summaryStudentData();
  $('summary-students').textContent=String(data.total);
- button.setAttribute('aria-label','Estudantes por turma: consultar a distribuição dos '+data.total+' estudantes por série e turma');
  button.onclick=openSummaryStudents;
 }
 function openSummaryStudents(){
@@ -184,7 +204,7 @@ function openSummaryClassGrades(){
  root.append(dialog);dialog.showModal();void refreshGrades();
 }
 
-// The four additional links open a compact, read-only breakdown of the same totals.
+// The four additional cards open a compact, read-only breakdown of the same totals.
 function openSummaryDetail(kind){
  const root=$('pedagogicalSummary');if(!root||!user||!Object.hasOwn(summaryDetailModes,kind))return;
  const existing=$('summary-detail-dialog');if(existing)existing.remove();
