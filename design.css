@@ -258,11 +258,11 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 
 }
 
-/* Links de detalhamento de turmas e estudantes sem alterar a grade de seis indicadores. */
-#pedagogicalSummary :is(.summary-class-open,.summary-student-open){display:block;width:100%;min-height:36px;margin:0;padding:7px 0 0;border:0;border-top:1px solid var(--appearance-border,#dce5ed);border-radius:0;background:transparent!important;color:var(--summary-accent);box-shadow:none;text-align:left;font-size:12px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-#pedagogicalSummary :is(.summary-class-open,.summary-student-open):hover{text-decoration:underline}
-#pedagogicalSummary :is(.summary-class-open,.summary-student-open):focus-visible{outline:3px solid var(--summary-accent);outline-offset:3px;border-radius:4px}
-@media screen and (max-width:640px){#pedagogicalSummary :is(.summary-class-open,.summary-student-open){min-height:44px;padding-top:5px}}
+/* Links de detalhamento dos seis indicadores. */
+#pedagogicalSummary :is(.summary-class-open,.summary-student-open,.summary-detail-open){display:block;width:100%;min-height:36px;margin:auto 0 0;padding:7px 0 0;border:0;border-top:1px solid var(--appearance-border,#dce5ed);border-radius:0;background:transparent!important;color:var(--summary-accent);box-shadow:none;text-align:left;font-size:12px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#pedagogicalSummary :is(.summary-class-open,.summary-student-open,.summary-detail-open):hover{text-decoration:underline}
+#pedagogicalSummary :is(.summary-class-open,.summary-student-open,.summary-detail-open):focus-visible{outline:3px solid var(--summary-accent);outline-offset:3px;border-radius:4px}
+@media screen and (max-width:640px){#pedagogicalSummary :is(.summary-class-open,.summary-student-open,.summary-detail-open){min-height:44px;padding-top:5px}}
 .summary-class-dialog{width:min(600px,calc(100% - 24px))}
 .summary-grade-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px;margin-top:12px}
 .summary-grade-filters label{min-width:0;font-size:13px;font-weight:600;margin:0}
@@ -279,3 +279,10 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 :root[data-eduqr-theme="dark"] .summary-grade-state.has-alert{background:#49351f;color:#ffcf7c}
 :root[data-eduqr-theme="dark"] .summary-grade-mean{color:#ffafb4}
 @media screen and (max-width:440px){.summary-grade-filters{grid-template-columns:minmax(0,1fr)}}
+
+.summary-detail-dialog{width:min(600px,calc(100% - 24px))}
+.summary-breakdown-row{padding:10px 0;border-top:1px solid var(--appearance-border,#d6e1ec)}
+.summary-breakdown-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+.summary-breakdown-top strong{font-size:14px}
+.summary-breakdown-value{font-size:14px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.summary-breakdown-row small{display:block;margin-top:5px;line-height:1.45;color:var(--appearance-muted,#52677b);overflow-wrap:anywhere}
