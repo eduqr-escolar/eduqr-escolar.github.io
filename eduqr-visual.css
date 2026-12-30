@@ -1,0 +1,248 @@
+/* EduQR 2027 — independent visual identity.
+   Screen only: no changes to geometry, data, navigation, image processing or print. */
+@font-face {
+  font-family: "EduQR Inter";
+  src: url("./fonts/Inter-Regular.woff") format("woff");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "EduQR Inter";
+  src: url("./fonts/Inter-Bold.woff") format("woff");
+  font-style: normal;
+  font-weight: 600 900;
+  font-display: swap;
+}
+
+@media screen {
+  :root {
+    --visual-bg: #eef3f9;
+    --visual-paper: #ffffff;
+    --visual-subtle: #f3f7fc;
+    --visual-ink: #162c44;
+    --visual-muted: #50627a;
+    --visual-line: #d6e1ee;
+    --visual-field-line: #afc1d5;
+    --visual-primary: #2457bd;
+    --visual-accent: #087182;
+    --visual-focus: #2457bd;
+    --visual-glow: #dce9ff;
+    --visual-gradient: linear-gradient(135deg,#2457bd,#086f82);
+    --visual-shadow: 0 3px 14px #173b5810;
+    --visual-highlight: #2457bd18;
+    --eduqr-navy: var(--visual-ink);
+    --eduqr-deep: var(--visual-ink);
+    --eduqr-bg: var(--visual-bg);
+    --eduqr-border: var(--visual-line);
+    --eduqr-muted: var(--visual-muted);
+    --eduqr-accent: var(--visual-primary);
+  }
+  :root[data-eduqr-theme="dark"] {
+    --visual-bg: #0c1628;
+    --visual-paper: #172339;
+    --visual-subtle: #1c2b43;
+    --visual-ink: #eaf2ff;
+    --visual-muted: #a8b8cf;
+    --visual-line: #384963;
+    --visual-field-line: #59718f;
+    --visual-primary: #94baff;
+    --visual-accent: #84cfee;
+    --visual-focus: #94baff;
+    --visual-glow: #192947;
+    --visual-gradient: linear-gradient(135deg,#2859b2,#5140a2);
+    --visual-shadow: 0 3px 16px #03091645;
+    --visual-highlight: #94baff20;
+    --eduqr-navy: var(--visual-ink);
+    --eduqr-deep: var(--visual-ink);
+    --eduqr-bg: var(--visual-bg);
+    --eduqr-border: var(--visual-line);
+    --eduqr-muted: var(--visual-muted);
+    --eduqr-accent: var(--visual-primary);
+    --appearance-paper: var(--visual-paper);
+    --appearance-soft: var(--visual-subtle);
+    --appearance-text: var(--visual-ink);
+    --appearance-muted: var(--visual-muted);
+    --appearance-border: var(--visual-line);
+  }
+  body, input, select, textarea, button {
+    font-family: "EduQR Inter", "Segoe UI", system-ui, sans-serif;
+  }
+  body, :root[data-eduqr-theme="dark"] body {
+    background: radial-gradient(ellipse at 85% 0%,var(--visual-glow),transparent 46%),var(--visual-bg);
+    background-repeat: no-repeat;
+    color: var(--visual-ink);
+  }
+  header, :root[data-eduqr-theme="dark"] header {
+    background: linear-gradient(110deg,var(--visual-paper),var(--visual-subtle));
+    border-color: var(--visual-line);
+    color: var(--visual-ink);
+    box-shadow: 0 2px 14px #173b5810;
+  }
+  header :is(h1,a), header [data-eduqr-version], header small {color: var(--visual-ink)}
+  header :is([data-eduqr-version],small) {color: var(--visual-muted)}
+  header .brand-lockup img {box-shadow: 0 3px 10px #173b5820}
+  main section, :root[data-eduqr-theme="dark"] main section {
+    background-color: var(--visual-paper);
+    border-color: var(--visual-line);
+    border-radius: 18px;
+    box-shadow: var(--visual-shadow);
+  }
+  :is(main h1,main h2,main h3,main h4,label,legend) {color: var(--visual-ink)}
+  main a {color: var(--visual-primary)}
+  :root[data-eduqr-theme="dark"] main a {color: var(--visual-primary)}
+  :is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(:disabled):not([data-validation-attempted]:invalid),
+  :root[data-eduqr-theme="dark"] :is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(:disabled):not([data-validation-attempted]:invalid) {
+    background-color: var(--visual-paper);
+    border-color: var(--visual-field-line);
+    color: var(--visual-ink);
+    border-radius: 11px;
+  }
+  :is(input,textarea)::placeholder {color: var(--visual-muted);opacity: 1}
+  :is(input[type=checkbox],input[type=radio]) {accent-color: var(--visual-primary)}
+  button {border-radius: 12px}
+  :is(button.alt,button.secondary) {
+    background-color: var(--visual-subtle);
+    color: var(--visual-ink);
+    border-color: var(--visual-line);
+  }
+  button.danger {box-shadow: 0 2px 5px #9a233b18}
+  /* Primary workflows only; selected tabs, answer bubbles and special states retain their rules. */
+  #login button:not(.alt):not(.secondary):not(.danger):not(:disabled),
+  button:is(#submit,#openCamera,#cameraStart,#createExam,#confirmScore,#confirmEdit,#load,#loadReport,#save,#publish,#printReport,#keySave,#issueCards,#printCards,#manualRead,#cameraCapture,#print,#png):not(.alt):not(.secondary):not(.danger):not(:disabled),
+  :root[data-eduqr-theme="dark"] #login button:not(.alt):not(.secondary):not(.danger):not(:disabled),
+  :root[data-eduqr-theme="dark"] button:is(#submit,#openCamera,#cameraStart,#createExam,#confirmScore,#confirmEdit,#load,#loadReport,#save,#publish,#printReport,#keySave,#issueCards,#printCards,#manualRead,#cameraCapture,#print,#png):not(.alt):not(.secondary):not(.danger):not(:disabled) {
+    background: var(--visual-gradient);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 3px 9px #2457bd26;
+  }
+  :is(button,input,select,textarea,a):focus-visible {
+    outline-color: var(--visual-focus);
+  }
+  :root[data-eduqr-theme="dark"] :is(button,input,select,textarea,a):focus-visible {
+    outline-color: var(--visual-focus);
+  }
+  :is(nav,.panel-tabs), :root[data-eduqr-theme="dark"] :is(nav,.panel-tabs) {
+    background: transparent;
+  }
+  /* Preserves the original responsive shortcut grid and existing icons. */
+  #nav button, #nav button.alt, :root[data-eduqr-theme="dark"] #nav button {
+    background: linear-gradient(155deg,var(--visual-paper),var(--visual-subtle));
+    border-color: var(--visual-line);
+    color: var(--visual-ink);
+    box-shadow: var(--visual-shadow);
+    border-radius: 16px;
+  }
+  #nav button[aria-current="page"], :root[data-eduqr-theme="dark"] #nav button[aria-current="page"] {
+    color: var(--visual-ink);
+    border-color: var(--visual-primary);
+    box-shadow: inset 0 0 0 1px var(--visual-primary),var(--visual-shadow);
+    background: linear-gradient(145deg,var(--visual-paper),var(--visual-glow));
+  }
+  #nav button svg {box-shadow: inset 0 1px 1px #ffffff60,0 4px 9px #122d4e30}
+  #cloud:has(#cloudActions:not([hidden])),
+  :root[data-eduqr-theme="dark"] #cloud:has(#cloudActions:not([hidden])) {
+    background: linear-gradient(115deg,var(--visual-paper),var(--visual-subtle));
+    border-color: var(--visual-line);
+    box-shadow: inset 5px 0 var(--visual-accent),var(--visual-shadow);
+  }
+  #cloudActions :is(.teacher-avatar,.teacher-settings,#appUpdate,#teacherAppearanceButton),
+  :root[data-eduqr-theme="dark"] #cloudActions :is(.teacher-avatar,.teacher-settings,#appUpdate,#teacherAppearanceButton) {
+    background-color: var(--visual-paper);
+    border-color: var(--visual-line);
+    color: var(--visual-ink);
+    box-shadow: 0 2px 6px #173b5810;
+  }
+  #cloudActions .teacher-settings[aria-current="page"],
+  :root[data-eduqr-theme="dark"] #cloudActions .teacher-settings[aria-current="page"] {
+    background-color: var(--visual-glow);
+    color: var(--visual-ink);
+    border-color: var(--visual-focus);
+  }
+  #teacherIdentity {color: var(--visual-ink)}
+  #pedagogicalSummary .summary-tile,
+  :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-tile {
+    background: linear-gradient(155deg,var(--visual-paper),var(--visual-subtle));
+    background: linear-gradient(155deg,var(--visual-paper) 40%,color-mix(in srgb,var(--summary-accent) 8%,var(--visual-paper)));
+    border-color: var(--visual-line);
+    color: var(--visual-ink);
+    border-radius: 15px;
+    box-shadow: var(--visual-shadow),inset 0 2px color-mix(in srgb,var(--summary-accent) 50%,transparent);
+  }
+  #pedagogicalSummary .summary-tile svg {
+    background: color-mix(in srgb,var(--summary-accent) 10%,transparent);
+    border-radius: 7px;
+  }
+  #pedagogicalSummary .summary-tile small {color: var(--visual-muted)}
+  #pedagogicalSummary :is(.summary-class-open,.summary-student-open,.summary-detail-open) {
+    border-top-color: var(--visual-line);
+    hyphens: auto;
+  }
+  :is(thead th,.lesson-table th:first-child,.lesson-table td:first-child),
+  :root[data-eduqr-theme="dark"] :is(thead th,.lesson-table th:first-child,.lesson-table td:first-child) {
+    background-color: var(--visual-subtle);
+    color: var(--visual-ink);
+    border-color: var(--visual-line);
+  }
+  :is(td,th,.line,#roster .line) {border-color: var(--visual-line)}
+  :is(dialog,.summary-student-dialog) {
+    background-color: var(--visual-paper);
+    color: var(--visual-ink);
+    border-color: var(--visual-line);
+    border-radius: 18px;
+    box-shadow: 0 15px 45px #07182f38;
+  }
+  dialog::backdrop {background: #07142687}
+  :is(#keyLibrary,.settings-actions .settings-action,.teacher-row,.result-bims div,.result-metrics div),
+  :root[data-eduqr-theme="dark"] :is(#keyLibrary,.settings-actions .settings-action,.teacher-row,.result-bims div,.result-metrics div) {
+    background-color: var(--visual-subtle);
+    border-color: var(--visual-line);
+    border-radius: 13px;
+    color: var(--visual-ink);
+  }
+  #lessonDiary, :root[data-eduqr-theme="dark"] #lessonDiary {
+    --diary-paper: var(--visual-paper);
+    --diary-ink: var(--visual-ink);
+    --diary-muted: var(--visual-muted);
+    --diary-line: var(--visual-line);
+    --diary-accent: #2457bd;
+    --diary-on-accent: #fff;
+  }
+  :root[data-eduqr-theme="dark"] #lessonDiary {
+    --diary-accent: #94baff;
+    --diary-on-accent: #10213a;
+  }
+  #activityWorkspace, :root[data-eduqr-theme="dark"] #activityWorkspace {
+    --activity-paper: var(--visual-paper);
+    --activity-ink: var(--visual-ink);
+    --activity-muted: var(--visual-muted);
+    --activity-line: var(--visual-line);
+    --activity-accent: var(--visual-primary);
+  }
+  #keys, :root[data-eduqr-theme="dark"] #keys {
+    --key-paper: var(--visual-paper);
+    --key-ink: var(--visual-ink);
+    --key-muted: var(--visual-muted);
+    --key-line: var(--visual-field-line);
+    --key-active: #2457bd;
+    --key-on-active: #fff;
+  }
+  :root[data-eduqr-theme="dark"] #keys {
+    --key-active: #94baff;
+    --key-on-active: #10213a;
+  }
+  main > .controls {
+    background-color: var(--visual-paper);
+    border-radius: 16px;
+    border-color: var(--visual-line);
+    box-shadow: var(--visual-shadow);
+  }
+  @media (max-width: 640px) {
+    main section, :root[data-eduqr-theme="dark"] main section {border-radius: 15px}
+    #nav button, #nav button.alt, :root[data-eduqr-theme="dark"] #nav button {border-radius: 13px}
+    #pedagogicalSummary .summary-tile,
+    :root[data-eduqr-theme="dark"] #pedagogicalSummary .summary-tile {border-radius: 13px}
+    #pedagogicalSummary :is(.summary-class-open,.summary-student-open,.summary-detail-open) {font-weight: 400;letter-spacing: -.02em}
+  }
+}
