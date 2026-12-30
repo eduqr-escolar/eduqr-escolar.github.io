@@ -303,7 +303,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function paintRecognition(answers){if(!current?.image||!exam)return;const c=$('normalized'),g=c.getContext('2d'),im=current.image;g.putImageData(im,0,0);const geometry=im.height===E.H?E.layout(exam.n):ExamCompact.geometry(exam.n).layout;g.save();try{g.lineWidth=3.5;g.lineJoin='round';g.font='bold 15px Arial';g.textAlign='center';g.textBaseline='middle';for(let i=0;i<geometry.length;i++){const q=geometry[i],f=E.feedback(exam.key[i],answers[i],current.marks[i]?.values);g.strokeStyle=f.color;g.fillStyle=f.color;for(const j of f.indices){const p=q.options[j];g.beginPath();g.arc(p.x,p.y,p.r+3.5,0,Math.PI*2);g.stroke()}g.fillText(f.label,q.x-19,q.y)}}finally{g.restore()}}
 function scorePreview(){$('markAnswer').disabled=busy||reading;try{if(!current)throw Error('Leia o gabarito.');const a=current.answers;paintRecognition(a);const v=E.score(exam.key,a,exam.total);$('scorePreview').textContent=v.hits+'/'+exam.n+' acertos · '+v.misses+' erros · Nota '+v.grade.toLocaleString('pt-BR');$('confirmScore').disabled=busy||reading||current.studentId!==$('studentChoice').value||!isPendingStudent(current.studentId)}catch(e){$('scorePreview').textContent=current?'Resolva as marcações duvidosas na foto para confirmar.':'';$('confirmScore').disabled=true}}
 $('studentChoice').onchange=()=>{pending();scorePreview();rememberExamUI()};
-let source=null,points=[],stream=null,sourceExam=null,sourceStudent=null,cameraStudent=null,guideBounds=null,autoTimer=null,autoLast=null,autoSince=0,autoCanvas=null,autoFrameTime=-1,autoAttempt=0,autoQRAt=-Infinity,autoFullAt=-Infinity,autoQRFound=null,cameraGeneration=0;const markerNames=['superior esquerdo','superior direito','inferior direito','inferior esquerdo'];
+let source=null,points=[],stream=null,sourceExam=null,sourceStudent=null,cameraStudent=null,guideBounds=null,autoTimer=null,autoLast=null,autoSince=0,autoCanvas=null,autoFrameTime=-1,autoAttempt=0,autoQRAt=-Infinity,autoFullAt=-Infinity,autoQRFound=null,autoRecovery=false,cameraGeneration=0;const markerNames=['superior esquerdo','superior direito','inferior direito','inferior esquerdo'];
 function resetRead(){current=null;closeMarkAdjustment();$('confirmScore').disabled=true;$('identity').textContent='';$('normalized').hidden=true;const legend=$('correctionLegend');if(legend)legend.hidden=true;pending();scorePreview()}
 function stopCamera(){cameraGeneration++;stopAuto();guideBounds=null;$('cameraFrame').hidden=true;$('cameraGuide').replaceChildren();cameraStudent=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('camera').srcObject=null;$('camera').hidden=true;$('cameraStart').hidden=false;$('cameraCapture').hidden=true;$('cameraStop').hidden=true;pending()}
 function resetSource(){source=null;points=[];$('alignHint').textContent='Toque no centro do quadrado '+markerNames[0]+'.';sourceExam=null;sourceStudent=null;$('discardPhoto').hidden=true;$('alignment').hidden=true;resetRead()}
@@ -372,7 +372,7 @@ function alignedMarkers(image,expected,size,tolerance,threshold=330){
  if(!best)return null;out.push(best)}return out
 }
 function stableAlignment(prev,next,tolerance){return !!prev&&!!next&&prev.length===4&&next.length===4&&next.every((p,i)=>Math.hypot(p[0]-prev[i][0],p[1]-prev[i][1])<=tolerance)}
-function stopAuto(){if(autoTimer!==null)clearInterval(autoTimer);autoTimer=null;autoLast=null;autoSince=0;autoFrameTime=-1;autoAttempt=0;autoQRAt=-Infinity;autoFullAt=-Infinity;autoQRFound=null;autoCanvas=null}
+function stopAuto(){if(autoTimer!==null)clearInterval(autoTimer);autoTimer=null;autoLast=null;autoSince=0;autoFrameTime=-1;autoAttempt=0;autoQRAt=-Infinity;autoFullAt=-Infinity;autoQRFound=null;autoRecovery=false;autoCanvas=null}
 function startAuto(){stopAuto();autoCanvas=node('canvas');autoTimer=setInterval(autoTick,140)}
 function cameraMessage(text){const el=$('cameraHint');if(el.textContent!==text)el.textContent=text}
 function cameraOverlay(state,qrPoints=null,markers=null,k=1){
@@ -382,13 +382,85 @@ function cameraOverlay(state,qrPoints=null,markers=null,k=1){
  const valid=p=>Array.isArray(p)&&p.length===4&&p.every(q=>q.length===2&&q.every(Number.isFinite))&&Number.isFinite(k)&&k>0;
  for(const [el,p] of [[polygon,qrPoints],[border,markers]]){if(!el)continue;el.setAttribute('points',valid(p)?p.map(([x,y])=>(x/k)+','+(y/k)).join(' '):'');}
 }
-function autoTick(){const v=$('camera'),g=guideBounds;if(!stream||busy||reading||!exam||!g||!v.videoWidth||v.readyState<2||document.hidden||!autoCanvas)return;if(v.currentTime===autoFrameTime)return;autoFrameTime=v.currentTime;try{const f=ExamCompact.geometry(exam.n),k=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight));const aw=Math.round(v.videoWidth*k),ah=Math.round(v.videoHeight*k);if(autoCanvas.width!==aw||autoCanvas.height!==ah){autoCanvas.width=aw;autoCanvas.height=ah}const ctx=autoCanvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,autoCanvas.width,autoCanvas.height);const image=ctx.getImageData(0,0,autoCanvas.width,autoCanvas.height),sx=g.width/f.width,sy=g.height/f.height,expected=f.markers.map(([x,y])=>[(g.left+x*sx)*k,(g.top+y*sy)*k]),size=20*sx*k,tol=Math.max(8,size*1.8);const now=performance.now();let fresh=false;if(now-autoQRAt>=(autoQRFound?.found?280:140)){fresh=true;autoQRAt=now;const full=now-autoFullAt>=650;if(full)autoFullAt=now;autoQRFound=findQRMarkers(image,f,ExamCompact.code(exam.n),{x:(g.left+400*sx)*k,y:(g.top+80*sy)*k,size:120*sx*k},autoQRFound?.outline,full)}const hybrid=autoQRFound?.found;let found=null;if(hybrid){if(fresh)found=hybrid;else{const localSize=Math.hypot(hybrid[0][0]-hybrid[1][0],hybrid[0][1]-hybrid[1][1])*20/760;found=alignedMarkers(image,hybrid,localSize,Math.max(8,localSize*1.5))}}if(!found)found=alignedMarkers(image,expected,size,tol);
- if(!found){autoLast=null;autoSince=0;cameraOverlay(autoQRFound?.identified?'found':'search',autoQRFound?.outline,null,k);cameraMessage(autoQRFound?.identified?'QR Code localizado. Mostre o gabarito inteiro, incluindo as bordas.':'Aponte para o QR Code central, mantendo todo o gabarito visível.');$('cameraGuide').classList.remove('aligned');return}
- if(!stableAlignment(autoLast,found,Math.max(3,size*.40)))autoSince=now;autoLast=found;cameraOverlay('ready',autoQRFound?.outline,found,k);cameraMessage('Gabarito localizado. Mantenha o celular firme.');if(now-autoSince<160||now-autoAttempt<280)return;autoAttempt=now;
- const normalized=ExamAlign.warp(image,found,f),qr=locateExamQR(normalized,ExamCompact.code(exam.n),{x:400,y:80,size:120},null,true);if(qr?.data!==ExamCompact.code(exam.n)){cameraMessage('Alinhado. Melhore a iluminação ou a nitidez do QR Code.');return}
- const marks=ExamCompact.read(normalized,exam.n);cameraOverlay('capture',autoQRFound?.outline,found,k);if(!isPendingStudent(cameraStudent)||$('studentChoice').value!==cameraStudent)throw Error('Estudante alterado.');$('cameraHint').textContent='Capturando automaticamente...';const sid=cameraStudent;resetSource();source=image;points=found;sourceExam=exam.id;sourceStudent=sid;$('discardPhoto').hidden=false;showRecognition(normalized,marks);stopCamera();scorePreview()
- }catch(e){autoLast=null;autoSince=0;$('cameraHint').textContent='Ajuste a posição ou use Capturar manualmente.';cameraOverlay('search')}}
-function drawGuide(){const v=$('camera'),w=v.videoWidth,h=v.videoHeight;if(!w||!h||!exam)return;const f=ExamCompact.geometry(exam.n),scale=Math.min(w*.92/f.width,h*.88/f.height),left=(w-f.width*scale)/2,top=(h-f.height*scale)/2;guideBounds={left,top,width:f.width*scale,height:f.height*scale,frameW:w,frameH:h};const svg=$('cameraGuide');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.replaceChildren();svg.dataset.state='search';autoQRFound=null;autoQRAt=-Infinity;autoFullAt=-Infinity;autoLast=null;autoSince=0;const add=(tag,attrs)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));svg.append(el)};const r=Math.max(8,Math.min(w,h)*.018);add('rect',{class:'card-guide',x:left,y:top,width:f.width*scale,height:f.height*scale,fill:'none',stroke:'#cbd5e1','stroke-width':Math.max(2,r*.18),'stroke-dasharray':r+' '+r*.5});for(const [x,y] of [[400,80]]){const cx=left+x*scale,cy=top+y*scale;add('path',{class:'guide-shade',d:'M0 0H'+w+'V'+h+'H0Z M'+(cx-70*scale)+' '+(cy-70*scale)+'h'+(140*scale)+'v'+(140*scale)+'h-'+(140*scale)+'Z',fill:'#000','fill-opacity':'.19','fill-rule':'evenodd'});add('rect',{class:'qr-target',x:cx-70*scale,y:cy-70*scale,width:140*scale,height:140*scale,rx:r*.18,fill:'none',stroke:'#fff','stroke-width':Math.max(3,r*.25)});add('path',{d:'M'+(cx-r*.4)+' '+cy+'H'+(cx+r*.4)+'M'+cx+' '+(cy-r*.4)+'V'+(cy+r*.4),stroke:'#fff','stroke-width':Math.max(1,r*.1)})}add('polygon',{id:'detectedQR',fill:'none','stroke-width':Math.max(3,r*.3)});add('polygon',{id:'detectedCard',fill:'none','stroke-width':Math.max(2,r*.22),'stroke-dasharray':r+' '+r*.5})};
+// Live ROI uses the same pixel scale as the old full-frame canvas. All tracked
+// positions stay in scaled video coordinates; only the image being read is cropped.
+function liveRect(w,h,left,top,right,bottom){
+ const x=Math.max(0,Math.min(w-1,Math.floor(left))),y=Math.max(0,Math.min(h-1,Math.floor(top))),r=Math.min(w,Math.max(x+1,Math.ceil(right))),b=Math.min(h,Math.max(y+1,Math.ceil(bottom)));
+ return {x,y,width:r-x,height:b-y};
+}
+function liveCardRegion(w,h,guide,k,tracked=null){
+ if(tracked?.length===4&&tracked.every(p=>p.length===2&&p.every(Number.isFinite))){
+  const xs=tracked.map(p=>p[0]),ys=tracked.map(p=>p[1]),left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  const marker=Math.hypot(tracked[0][0]-tracked[1][0],tracked[0][1]-tracked[1][1])*20/760,pad=Math.max(24,marker*3,Math.min(right-left,bottom-top)*.12);
+  if(right>left&&bottom>top)return liveRect(w,h,left-pad,top-pad,right+pad,bottom+pad);
+ }
+ const pad=Math.max(24,guide.width*k*20/800*2.5);
+ return liveRect(w,h,guide.left*k-pad,guide.top*k-pad,(guide.left+guide.width)*k+pad,(guide.top+guide.height)*k+pad);
+}
+function livePoints(points,region,direction=1){return points?.map(([x,y])=>[x+direction*region.x,y+direction*region.y])||null}
+function liveCameraImage(v,canvas,region,w,h){
+ if(canvas.width!==region.width||canvas.height!==region.height){canvas.width=region.width;canvas.height=region.height}
+ const ctx=canvas.getContext('2d',{willReadFrequently:true}),sx=v.videoWidth/w,sy=v.videoHeight/h;
+ ctx.drawImage(v,region.x*sx,region.y*sy,region.width*sx,region.height*sy,0,0,region.width,region.height);
+ return ctx.getImageData(0,0,region.width,region.height);
+}
+function liveSearch(image,region,f,code,hint,expected,size,tol,now,force=false){
+ const local=p=>livePoints(p,region,-1),global=p=>livePoints(p,region);
+ const fresh=force||now-autoQRAt>=(autoQRFound?.found?280:140);
+ if(fresh){
+  autoQRAt=now;
+  const found=findQRMarkers(image,f,code,{x:hint.x-region.x,y:hint.y-region.y,size:hint.size},local(autoQRFound?.outline),true);
+  autoQRFound={identified:found.identified,outline:global(found.outline),found:global(found.found)};
+ }
+ let found=null;
+ if(autoQRFound?.found){
+  if(fresh)found=autoQRFound.found;
+  else{
+   const previous=autoLast||autoQRFound.found,localSize=Math.hypot(previous[0][0]-previous[1][0],previous[0][1]-previous[1][1])*20/760;
+   found=global(alignedMarkers(image,local(previous),localSize,Math.max(8,localSize*1.5)));
+  }
+ }
+ if(!found)found=global(alignedMarkers(image,local(expected),size,tol));
+ return found;
+}
+function liveCropCoversCard(found,region,f,w,h){
+ // A crop must not truncate any portion of the card that is visible in the
+ // full video. A small perspective-projected margin covers the printed edges.
+ try{
+  const map=ExamAlign.transform(f.markers,found),corners=[[0,0],[f.width-1,0],[f.width-1,f.height-1],[0,f.height-1]].map(p=>map(...p));
+  return corners.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&(region.x===0||x>=region.x-.01)&&(region.y===0||y>=region.y-.01)&&(region.x+region.width===w||x<region.x+region.width+.01)&&(region.y+region.height===h||y<region.y+region.height+.01));
+ }catch{return false}
+}
+function autoTick(){
+ const v=$('camera'),g=guideBounds;if(!stream||busy||reading||!exam||!g||!v.videoWidth||v.readyState<2||document.hidden||!autoCanvas)return;
+ if(v.currentTime===autoFrameTime)return;autoFrameTime=v.currentTime;
+ try{
+  const f=ExamCompact.geometry(exam.n),code=ExamCompact.code(exam.n),k=Math.min(1,2000/Math.max(v.videoWidth,v.videoHeight)),aw=Math.round(v.videoWidth*k),ah=Math.round(v.videoHeight*k);
+  const sx=g.width/f.width,sy=g.height/f.height,expected=f.markers.map(([x,y])=>[(g.left+x*sx)*k,(g.top+y*sy)*k]),size=20*sx*k,tol=Math.max(8,size*1.8),hint={x:(g.left+400*sx)*k,y:(g.top+80*sy)*k,size:120*sx*k},now=performance.now();
+  let region=liveCardRegion(aw,ah,g,k,autoLast||autoQRFound?.found),image=liveCameraImage(v,autoCanvas,region,aw,ah),found=liveSearch(image,region,f,code,hint,expected,size,tol,now);
+  const whole=region.x===0&&region.y===0&&region.width===aw&&region.height===ah;
+  if(whole){autoFullAt=now;autoRecovery=false}
+  // Escaped crop / lost tracking: throttle full-frame recovery, never crop the video preview.
+  if(found&&!liveCropCoversCard(found,region,f,aw,ah))found=null;
+  if((!found||!autoQRFound?.identified||autoRecovery)&&!whole&&now-autoFullAt>=650){
+   autoFullAt=now;autoRecovery=false;region=liveRect(aw,ah,0,0,aw,ah);image=liveCameraImage(v,autoCanvas,region,aw,ah);
+   found=liveSearch(image,region,f,code,hint,expected,size,tol,now,true);
+   if(found&&!liveCropCoversCard(found,region,f,aw,ah))found=null;
+  }
+  if(!found){
+   autoLast=null;autoSince=0;if(autoQRFound)autoQRFound.found=null;
+   cameraOverlay(autoQRFound?.identified?'found':'search',autoQRFound?.outline,null,k);cameraMessage(autoQRFound?.identified?'QR Code localizado. Mostre o gabarito inteiro, incluindo as bordas.':'Aponte para o QR Code central, mantendo todo o gabarito visível.');return;
+  }
+  if(!stableAlignment(autoLast,found,Math.max(3,size*.40)))autoSince=now;
+  autoLast=found;cameraOverlay('ready',autoQRFound?.outline,found,k);cameraMessage('Gabarito localizado. Mantenha o celular firme.');if(now-autoSince<160||now-autoAttempt<280)return;autoAttempt=now;
+  // Preserve the old full-frame minimum side test as well as warp's local checks.
+  if(found.some((p,i)=>Math.hypot(p[0]-found[(i+1)%4][0],p[1]-found[(i+1)%4][1])<Math.min(aw,ah)*.25))return;
+  const local=livePoints(found,region,-1),normalized=ExamAlign.warp(image,local,f),qr=locateExamQR(normalized,code,{x:400,y:80,size:120},null,true);
+  if(qr?.data!==ExamCompact.code(exam.n)){cameraMessage('Alinhado. Melhore a iluminação ou a nitidez do QR Code.');autoQRFound=null;autoQRAt=-Infinity;autoLast=null;autoSince=0;autoRecovery=true;return}
+  const marks=ExamCompact.read(normalized,exam.n);cameraOverlay('capture',autoQRFound?.outline,found,k);if(!isPendingStudent(cameraStudent)||$('studentChoice').value!==cameraStudent)throw Error('Estudante alterado.');$('cameraHint').textContent='Capturando automaticamente...';const sid=cameraStudent;resetSource();source=image;points=local;sourceExam=exam.id;sourceStudent=sid;$('discardPhoto').hidden=false;showRecognition(normalized,marks);stopCamera();scorePreview();
+ }catch(e){autoLast=null;autoSince=0;autoQRFound=null;autoQRAt=-Infinity;autoRecovery=true;$('cameraHint').textContent='Ajuste a posição ou use Capturar manualmente.';cameraOverlay('search')}
+}
+function drawGuide(){const v=$('camera'),w=v.videoWidth,h=v.videoHeight;if(!w||!h||!exam)return;const f=ExamCompact.geometry(exam.n),scale=Math.min(w*.92/f.width,h*.88/f.height),left=(w-f.width*scale)/2,top=(h-f.height*scale)/2;guideBounds={left,top,width:f.width*scale,height:f.height*scale,frameW:w,frameH:h};const svg=$('cameraGuide');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.replaceChildren();svg.dataset.state='search';autoQRFound=null;autoRecovery=false;autoQRAt=-Infinity;autoFullAt=-Infinity;autoLast=null;autoSince=0;const add=(tag,attrs)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));svg.append(el)};const r=Math.max(8,Math.min(w,h)*.018);add('rect',{class:'card-guide',x:left,y:top,width:f.width*scale,height:f.height*scale,fill:'none',stroke:'#cbd5e1','stroke-width':Math.max(2,r*.18),'stroke-dasharray':r+' '+r*.5});for(const [x,y] of [[400,80]]){const cx=left+x*scale,cy=top+y*scale;add('path',{class:'guide-shade',d:'M0 0H'+w+'V'+h+'H0Z M'+(cx-70*scale)+' '+(cy-70*scale)+'h'+(140*scale)+'v'+(140*scale)+'h-'+(140*scale)+'Z',fill:'#000','fill-opacity':'.19','fill-rule':'evenodd'});add('rect',{class:'qr-target',x:cx-70*scale,y:cy-70*scale,width:140*scale,height:140*scale,rx:r*.18,fill:'none',stroke:'#fff','stroke-width':Math.max(3,r*.25)});add('path',{d:'M'+(cx-r*.4)+' '+cy+'H'+(cx+r*.4)+'M'+cx+' '+(cy-r*.4)+'V'+(cy+r*.4),stroke:'#fff','stroke-width':Math.max(1,r*.1)})}add('polygon',{id:'detectedQR',fill:'none','stroke-width':Math.max(3,r*.3)});add('polygon',{id:'detectedCard',fill:'none','stroke-width':Math.max(2,r*.22),'stroke-dasharray':r+' '+r*.5})};
 $('camera').addEventListener('loadedmetadata',drawGuide);$('camera').addEventListener('resize',drawGuide);
 function drawSource(){const c=$('sourcePreview');if(!source)return;c.width=source.width;c.height=source.height;const g=c.getContext('2d');g.putImageData(source,0,0);g.fillStyle='#e12d39';g.font='bold 24px Arial';points.forEach(([x,y],i)=>{g.beginPath();g.arc(x,y,7,0,Math.PI*2);g.fill();g.fillText(String(i+1),x+12,y-8)})}
 function readPoints(){if(busy)throw Error('Aguarde a operação atual.');resetRead();if(!source||sourceExam!==exam?.id||!isPendingStudent(sourceStudent))throw Error('Capture novamente para esta prova.');let d,marks;const candidates=[{code:ExamCompact.code(exam.n),geometry:ExamCompact.geometry(exam.n),read:im=>ExamCompact.read(im,exam.n)},{code:U.code(exam.n),geometry:undefined,read:im=>E.readAligned(im,exam.n)}];for(const f of candidates){try{const im=ExamAlign.warp(source,points,f.geometry),qr=f.geometry?locateExamQR(im,f.code,{x:400,y:80,size:120},null,true):jsQR(im.data,im.width,im.height,{inversionAttempts:'dontInvert'});if(qr?.data!==f.code)continue;marks=f.read(im);d=im;break}catch(e){continue}}if(!d||!marks)throw Error('Modelo U1/U2 incompatível ou marcadores inválidos. Confira quantidade e alinhamento.');showRecognition(d,marks)}
