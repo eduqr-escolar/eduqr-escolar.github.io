@@ -269,9 +269,10 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 }
 
 /* Turmas: detalhamento pedagógico sem alterar a grade de seis indicadores. */
-#pedagogicalSummary .summary-class-open{display:flex;flex:1;flex-direction:column;gap:5px;align-items:flex-start;justify-content:flex-start;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent!important;color:inherit;box-shadow:none;text-align:left}
-#pedagogicalSummary .summary-class-open:hover span{text-decoration:underline}
-#pedagogicalSummary .summary-class-open:focus-visible{outline:3px solid var(--summary-accent);outline-offset:3px}
+#pedagogicalSummary .summary-class-open{display:block;width:100%;min-height:36px;margin:0;padding:7px 0 0;border:0;border-top:1px solid var(--appearance-border,#dce5ed);border-radius:0;background:transparent!important;color:var(--summary-accent);box-shadow:none;text-align:left;font-size:12px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#pedagogicalSummary .summary-class-open:hover{text-decoration:underline}
+#pedagogicalSummary .summary-class-open:focus-visible{outline:3px solid var(--summary-accent);outline-offset:3px;border-radius:4px}
+@media screen and (max-width:640px){#pedagogicalSummary .summary-class-open{min-height:44px;padding-top:5px}}
 .summary-class-dialog{width:min(600px,calc(100% - 24px))}
 .summary-grade-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px;margin-top:12px}
 .summary-grade-filters label{min-width:0;font-size:13px;font-weight:600;margin:0}
