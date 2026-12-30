@@ -14,7 +14,7 @@ Deno.serve(async(req)=>{
  if(authError||!user||user.id!==adminId||user.banned_until&&Date.parse(user.banned_until)>Date.now())return respond(403,{error:"Acesso restrito"});
  const b=await req.json();
  const defaultPassword=Deno.env.get("EDUQR_INITIAL_PASSWORD")||"";
- const passwordConfigured=defaultPassword.length>=12&&defaultPassword.length<=128;
+ const passwordConfigured=defaultPassword.length>=8&&defaultPassword.length<=128;
  if(b.action==="check")return respond(200,{admin:true,passwordConfigured});
  if(b.action==="setBlocked"){
  const id=typeof b.id==="string"?b.id:"";
@@ -52,7 +52,7 @@ Deno.serve(async(req)=>{
  const name=typeof b.name==="string"?b.name.trim().replace(/\s+/g," "):"";
  if(name.length<2||name.length>120)return respond(400,{error:"Informe o nome do professor (2 a 120 caracteres)"});
  const email=String(b.email||"").trim().toLowerCase(),password=passwordConfigured?defaultPassword:String(b.password||"");
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12||password.length>128)return respond(400,{error:"Informe e-mail válido e senha inicial de 12 a 128 caracteres"});
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8||password.length>128)return respond(400,{error:"Informe e-mail válido e senha inicial de 8 a 128 caracteres"});
  const {data,error}=await api.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{name}});
  if(error)return respond(400,{error:"Cadastro não concluído. Confira e-mail e requisitos de senha."});
  return respond(200,{id:data.user.id});

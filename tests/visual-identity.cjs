@@ -26,6 +26,6 @@ test('offline cache includes both local fonts and the new style',()=>{
     assert.ok(cache.includes("'./"+file+"'"),file);
     assert.ok(fs.statSync(path.join(root,file)).size>100,file);
   }
-  assert.match(cache,/v180-resumo-descritivo/);
+  assert.match(cache,/v181-senha-minima-8/);
   assert.ok(fs.existsSync(path.join(root,'fonts/OFL-Inter.txt')));
 });
