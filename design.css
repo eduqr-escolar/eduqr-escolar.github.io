@@ -228,14 +228,7 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 @media(max-width:640px){.siage-shortcut .siage-steps{grid-template-columns:1fr}}
 }
 
-/* Student breakdown shares the existing summary card rows. */
-#pedagogicalSummary .summary-student-tools{display:flex;align-items:center;gap:4px;min-width:0;height:25px}
-#pedagogicalSummary .summary-student-tools svg{flex:0 0 25px}
-#pedagogicalSummary #summary-student-series{width:calc(100% - 29px);min-width:0;min-height:25px;height:25px;margin:0;padding:1px 0 1px 3px;font-size:11px;border:0;border-radius:4px;background:transparent;color:var(--eduqr-muted)}
-#pedagogicalSummary .summary-student-open{display:flex;flex-direction:column;gap:5px;align-items:flex-start;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent!important;color:inherit;box-shadow:none;text-align:left}
-#pedagogicalSummary #summary-student-caption{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:normal}
-#pedagogicalSummary .summary-student-open:hover #summary-student-caption{text-decoration:underline}
-#pedagogicalSummary .summary-student-open:focus-visible{outline:3px solid #6d28d9;outline-offset:3px}
+/* Student breakdown dialog. */
 .summary-student-dialog{width:min(560px,calc(100% - 24px));max-height:80dvh;margin:auto;padding:20px;border:1px solid #d6e1ec;border-radius:16px;color:#173b58;box-shadow:0 16px 48px #173b5833;overflow:auto}
 .summary-student-dialog::backdrop{background:#102b4666}
 .summary-student-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -262,17 +255,14 @@ nav button.alt{background:#fff;color:var(--eduqr-navy)}
 @media screen and (max-width:640px){
 #pedagogicalSummary .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 #pedagogicalSummary .summary-tile{padding:9px 7px;gap:6px}
-#pedagogicalSummary #summary-student-caption{overflow:visible;white-space:normal;text-overflow:clip;overflow-wrap:anywhere}
-#pedagogicalSummary .summary-student-tools{display:contents}
-#pedagogicalSummary .summary-student-open{order:1}
-#pedagogicalSummary #summary-student-series{order:2;width:100%;min-height:44px;height:auto;padding:3px 0}
+
 }
 
-/* Turmas: detalhamento pedagógico sem alterar a grade de seis indicadores. */
-#pedagogicalSummary .summary-class-open{display:block;width:100%;min-height:36px;margin:0;padding:7px 0 0;border:0;border-top:1px solid var(--appearance-border,#dce5ed);border-radius:0;background:transparent!important;color:var(--summary-accent);box-shadow:none;text-align:left;font-size:12px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-#pedagogicalSummary .summary-class-open:hover{text-decoration:underline}
-#pedagogicalSummary .summary-class-open:focus-visible{outline:3px solid var(--summary-accent);outline-offset:3px;border-radius:4px}
-@media screen and (max-width:640px){#pedagogicalSummary .summary-class-open{min-height:44px;padding-top:5px}}
+/* Links de detalhamento de turmas e estudantes sem alterar a grade de seis indicadores. */
+#pedagogicalSummary :is(.summary-class-open,.summary-student-open){display:block;width:100%;min-height:36px;margin:0;padding:7px 0 0;border:0;border-top:1px solid var(--appearance-border,#dce5ed);border-radius:0;background:transparent!important;color:var(--summary-accent);box-shadow:none;text-align:left;font-size:12px;font-weight:600;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#pedagogicalSummary :is(.summary-class-open,.summary-student-open):hover{text-decoration:underline}
+#pedagogicalSummary :is(.summary-class-open,.summary-student-open):focus-visible{outline:3px solid var(--summary-accent);outline-offset:3px;border-radius:4px}
+@media screen and (max-width:640px){#pedagogicalSummary :is(.summary-class-open,.summary-student-open){min-height:44px;padding-top:5px}}
 .summary-class-dialog{width:min(600px,calc(100% - 24px))}
 .summary-grade-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px;margin-top:12px}
 .summary-grade-filters label{min-width:0;font-size:13px;font-weight:600;margin:0}
